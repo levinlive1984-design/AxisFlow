@@ -55,8 +55,16 @@ export async function getPionexContracts(args = {}, { getJSON, monitorOrigin, bu
   const warnings = [];
   let rows = [], fetchedAt = null, apiTimestamp = null, source = null, partial = false;
 
-  // Prefer live direct official API, not the monitor's periodically updated R2 mirror.
+  let sharedRead;
+  const readShared = () => sharedRead ??= loadR2Universe(bucket);
+  // The browser uses the shared universe; do not ask the official endpoint again when it is present.
   try {
+    const payload=await readShared();
+    if(payload.partial===true||!payload.fetched_at||String(payload.schema_version||'').includes('fallback'))throw Error('partial shared universe');
+    const found=[];for(const t of types)found.push(...cleanRows(payload.symbols.filter(row=>String(row.type||'').toUpperCase()===t),t));
+    rows=found;source='SSTATE_R2_DIRECT';fetchedAt=payload.fetched_at;
+  }catch(_){}
+  if(!rows.length)try {
     for (const t of types) {
       const url = OFFICIAL_URL + `?type=${t}` + (t === 'PERP' ? '&status=TRADING' : '');
       const payload = await getJSON(url);
@@ -71,7 +79,7 @@ export async function getPionexContracts(args = {}, { getJSON, monitorOrigin, bu
     rows = [];
     const problems = [];
     const origins = [
-      { name: 'SSTATE_R2_DIRECT', read: () => loadR2Universe(bucket) }
+      { name: 'SSTATE_R2_DIRECT', read: readShared }
     ];
     if (monitorOrigin) origins.push({
       name: 'SSTATE_MONITOR_R2',

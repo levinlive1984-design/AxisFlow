@@ -14,7 +14,7 @@ INTERNAL_KLINES_PATH = "/api/internal/monitor/klines/batch"
 TW = timezone(timedelta(hours=8))
 LIMIT = int(os.environ.get("MONITOR_KLINE_LIMIT", "180"))
 INTERVAL = float(os.environ.get("PIONEX_REQUEST_INTERVAL", "1.0"))
-COOLDOWN = int(os.environ.get("PIONEX_429_COOLDOWN", "45"))
+COOLDOWN = int(os.environ.get("PIONEX_429_COOLDOWN", "65"))
 
 
 def cfg() -> tuple[str, str]:
@@ -42,7 +42,11 @@ def fetch_one(session: requests.Session, symbol: str) -> list[dict[str, Any]]:
         started = time.monotonic()
         r = session.get(KLINES_API, params={"symbol": symbol, "interval": "1D", "limit": LIMIT}, timeout=(8, 30))
         if r.status_code == 429:
-            wait = COOLDOWN + attempt * 15
+            try:
+                retry_after = float(r.headers.get("Retry-After") or 0)
+            except (ValueError, TypeError):
+                retry_after = 0
+            wait = max(COOLDOWN, int(retry_after)) + attempt * 15
             print(f"{symbol}: 429, wait {wait}s", flush=True)
             time.sleep(wait)
             continue

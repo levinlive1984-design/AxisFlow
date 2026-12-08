@@ -15,7 +15,7 @@ function eventQuotes(msg,desired){
  const out=[];
  for(const d of data){const symbol=String(d?.symbol||msg.symbol||'').toUpperCase(),price=Number(d?.price),at=ms(d?.timestamp??msg.timestamp);
    if(!desired.has(symbol)||!Number.isFinite(price)||price<=0||!at||at>Date.now()+60000||Date.now()-at>90000)continue;
-   out.push({symbol,price,trade_at:new Date(at).toISOString(),fetched_at:nowIso(),source:'PIONEX_WEBSOCKET_TRADE',is_live_quote:true});
+   out.push({symbol,price,high:price,low:price,trade_at:new Date(at).toISOString(),fetched_at:nowIso(),source:'PIONEX_WEBSOCKET_TRADE',is_live_quote:true});
  }
  return out;
 }
@@ -42,7 +42,7 @@ export async function websocketQuotes(symbols,{relay,fetcher=fetch,waitMs=7500}=
        for(const msg of parts){
          if(String(msg?.op||'').toUpperCase()==='PING')continue; // Relay answers PIONEX upstream PING.
          if(['ERROR','SUBSCRIBE_ERROR'].includes(String(msg?.op||'').toUpperCase())){messages.push('Pionex WS '+String(msg.symbol||'')+': '+String(msg.message||msg.error||'subscription error'));continue;}
-         for(const row of eventQuotes(msg,new Set(wanted))){const prior=quotes.get(row.symbol);if(!prior||Date.parse(row.trade_at)>=Date.parse(prior.trade_at))quotes.set(row.symbol,row);}
+         for(const row of eventQuotes(msg,new Set(wanted))){const prior=quotes.get(row.symbol);if(!prior){quotes.set(row.symbol,row);continue;}const pt=Date.parse(prior.trade_at),rt=Date.parse(row.trade_at);const latest=rt>=pt?row:prior;const sameDay=Math.floor(pt/86400000)===Math.floor(rt/86400000);quotes.set(row.symbol,sameDay?{...latest,high:Math.max(prior.high,row.high),low:Math.min(prior.low,row.low)}:latest);}
        }
        if(quotes.size===wanted.length)finish(messages.join(' | '));
      });
@@ -69,7 +69,7 @@ export async function officialTickerQuotes(symbols,{relay,fetchJson}={}){
       quotes.set(symbol,{symbol,price,trade_at:new Date(t).toISOString(),fetched_at:nowIso(),source,is_live_quote:false});
     }
     if(quotes.size===wanted.size)break;
-  }catch(e){warnings.push('Pionex same-exchange ticker: '+String(e?.message||e));}
+  }catch(e){warnings.push('Pionex same-exchange ticker: '+String(e?.message||e));if(e.status===429||/HTTP 429|rate.limit|cooling/i.test(String(e.message||e)))break;}
  }
  return {quotes,warnings};
 }

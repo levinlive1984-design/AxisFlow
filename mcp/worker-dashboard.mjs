@@ -1,4 +1,4 @@
-// AxisFlow MCP v1.0.0-rc.2 single-file dashboard deployment.
+// AxisFlow MCP v1.0.0-rc.4 single-file dashboard deployment.
 (function (root, factory) {
   const api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -432,6 +432,62 @@
 });
 
 ;
+/* AxisFlow shared daily projection and list indicator formulas (browser + MCP). */
+(function(root){'use strict';
+ const DAY=86400000,valid=n=>Number.isFinite(n)&&n>0,dayOf=t=>Math.floor(t/DAY)*DAY;
+ const normalized=rows=>[...new Map((Array.isArray(rows)?rows:[]).filter(b=>Number.isFinite(b?.t)&&[b.o,b.h,b.l,b.c].every(valid)&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c)).map(b=>[b.t,{...b}])).values()].sort((a,b)=>a.t-b.t);
+ function projectDaily(daily,bars4h,livePrice,nowTime=Date.now(),scannerDay=null){
+   const days=normalized(daily),day=dayOf(nowTime);
+   const four=normalized(bars4h).filter(b=>dayOf(b.t)===day&&b.t<=nowTime);
+   const d=days.at(-1),existing=d&&dayOf(d.t)===day?d:null;
+   const feed=scannerDay&&dayOf(scannerDay.day)===day&&
+     [scannerDay.o,scannerDay.h,scannerDay.l,scannerDay.c].every(valid)&&
+     scannerDay.h>=Math.max(scannerDay.o,scannerDay.c)&&scannerDay.l<=Math.min(scannerDay.o,scannerDay.c)?scannerDay:null;
+   // Do not invent a daily OHLC candle from a close alone when no current-day
+   // 1D, 4H or scanner OHLC exists; do not use yesterday as today's open.
+   if(!existing&&!feed&&four[0]?.t!==day)return days;
+   const first=four[0],last4=four.at(-1);
+   const open=existing?.o??feed?.o??first?.o;
+   const close=valid(livePrice)?livePrice:(last4?.c??feed?.c??existing?.c);
+   if(!valid(open)||!valid(close))return days;
+   const highs=[open,close,existing?.h,feed?.h,...four.map(b=>b.h)].filter(valid);
+   const lows=[open,close,existing?.l,feed?.l,...four.map(b=>b.l)].filter(valid);
+   const row={t:day,o:open,h:Math.max(...highs),l:Math.min(...lows),c:close,
+     v:existing?.v??four.reduce((sum,b)=>sum+(Number(b.v)||0),0)};
+   if(existing)days[days.length-1]=row;
+   else if(!d||dayOf(d.t)<day)days.push(row);
+   return days;
+ }
+ function dailyHA(days){
+   if(days.length<26)return null;
+   let po=null,pc=null,before=null,cur=null;
+   const history=[];
+   for(const b of days){const ho=po===null?(b.o+b.c)/2:(po+pc)/2,hc=(b.o+b.h+b.l+b.c)/4;before=cur;cur={color:hc>=ho?'黃':'紫',ho,hc,t:b.t};history.push(cur);po=ho;pc=hc;}
+   // Keep the same complete, formed HA history as the list
+   // and chart, including today's evolving candle. No independent API fetch.
+   return cur?{...cur,priorColor:before?.color||'--',priorHc:before?.hc??null,priorT:before?.t??null,history}:null;
+ }
+ function dailyMidline(days){
+   if(days.length<40)return null;
+   const engine=root.SStateMonitorEngine;
+   const rows=engine.normalizeKlines(days.map(x=>({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c,volume:x.v||0})));
+   const points=engine.rollingBollinger(rows).slice(-30).filter(b=>Number.isFinite(b.mid)).map(b=>({mid:b.mid}));
+   return points.length>=6?engine.midlineRegime(points):null;
+ }
+ function fromExchange(rows){
+   return normalized((Array.isArray(rows)?rows:[]).map(x=>{const r=Array.isArray(x)?{time:x[0],open:x[1],high:x[2],low:x[3],close:x[4],volume:x[5]}:x||{};let t=Number(r.time??r.t??r.ts);if(t>0&&t<1e12)t*=1000;return {t,o:Number(r.open??r.o),h:Number(r.high??r.h),l:Number(r.low??r.l),c:Number(r.close??r.c),v:Number(r.volume??r.v)||0};})).filter(x=>x.t>0&&x.t<=Date.now());
+ }
+ function todayRows(rows,now=Date.now()){return normalized(rows).filter(b=>dayOf(b.t)===dayOf(now)&&b.t<=now);}
+ function hasToday(rows,now=Date.now()){return rows?.some(b=>b.t===dayOf(now))===true;}
+ function indicators(days){
+   const ha=dailyHA(days),midline=dailyMidline(days),rows=days.map(b=>({time:b.t,open:b.o,high:b.h,low:b.l,close:b.c,volume:b.v}));
+   const bb=root.SStateMonitorEngine.rollingBollinger(rows).at(-1)||null;
+   return {ha,midline,bb,ma3:days.length>=3?days.slice(-3).reduce((sum,b)=>sum+b.c,0)/3:null};
+ }
+ root.AxisFlowDaily=Object.freeze({projectDaily,dailyHA,dailyMidline,fromExchange,todayRows,hasToday,indicators,dayOf});
+})(typeof window!=='undefined'?window:globalThis);
+
+;
 
 const __pionex_live=(()=>{
 /**
@@ -451,7 +507,7 @@ function eventQuotes(msg,desired){
  const out=[];
  for(const d of data){const symbol=String(d?.symbol||msg.symbol||'').toUpperCase(),price=Number(d?.price),at=ms(d?.timestamp??msg.timestamp);
    if(!desired.has(symbol)||!Number.isFinite(price)||price<=0||!at||at>Date.now()+60000||Date.now()-at>90000)continue;
-   out.push({symbol,price,trade_at:new Date(at).toISOString(),fetched_at:nowIso(),source:'PIONEX_WEBSOCKET_TRADE',is_live_quote:true});
+   out.push({symbol,price,high:price,low:price,trade_at:new Date(at).toISOString(),fetched_at:nowIso(),source:'PIONEX_WEBSOCKET_TRADE',is_live_quote:true});
  }
  return out;
 }
@@ -478,7 +534,7 @@ async function websocketQuotes(symbols,{relay,fetcher=fetch,waitMs=7500}={}){
        for(const msg of parts){
          if(String(msg?.op||'').toUpperCase()==='PING')continue; // Relay answers PIONEX upstream PING.
          if(['ERROR','SUBSCRIBE_ERROR'].includes(String(msg?.op||'').toUpperCase())){messages.push('Pionex WS '+String(msg.symbol||'')+': '+String(msg.message||msg.error||'subscription error'));continue;}
-         for(const row of eventQuotes(msg,new Set(wanted))){const prior=quotes.get(row.symbol);if(!prior||Date.parse(row.trade_at)>=Date.parse(prior.trade_at))quotes.set(row.symbol,row);}
+         for(const row of eventQuotes(msg,new Set(wanted))){const prior=quotes.get(row.symbol);if(!prior){quotes.set(row.symbol,row);continue;}const pt=Date.parse(prior.trade_at),rt=Date.parse(row.trade_at);const latest=rt>=pt?row:prior;const sameDay=Math.floor(pt/86400000)===Math.floor(rt/86400000);quotes.set(row.symbol,sameDay?{...latest,high:Math.max(prior.high,row.high),low:Math.min(prior.low,row.low)}:latest);}
        }
        if(quotes.size===wanted.length)finish(messages.join(' | '));
      });
@@ -505,7 +561,7 @@ async function officialTickerQuotes(symbols,{relay,fetchJson}={}){
       quotes.set(symbol,{symbol,price,trade_at:new Date(t).toISOString(),fetched_at:nowIso(),source,is_live_quote:false});
     }
     if(quotes.size===wanted.size)break;
-  }catch(e){warnings.push('Pionex same-exchange ticker: '+String(e?.message||e));}
+  }catch(e){warnings.push('Pionex same-exchange ticker: '+String(e?.message||e));if(e.status===429||/HTTP 429|rate.limit|cooling/i.test(String(e.message||e)))break;}
  }
  return {quotes,warnings};
 }
@@ -579,8 +635,16 @@ async function getPionexContracts(args = {}, { getJSON, monitorOrigin, bucket } 
   const warnings = [];
   let rows = [], fetchedAt = null, apiTimestamp = null, source = null, partial = false;
 
-  // Prefer live direct official API, not the monitor's periodically updated R2 mirror.
+  let sharedRead;
+  const readShared = () => sharedRead ??= loadR2Universe(bucket);
+  // The browser uses the shared universe; do not ask the official endpoint again when it is present.
   try {
+    const payload=await readShared();
+    if(payload.partial===true||!payload.fetched_at||String(payload.schema_version||'').includes('fallback'))throw Error('partial shared universe');
+    const found=[];for(const t of types)found.push(...cleanRows(payload.symbols.filter(row=>String(row.type||'').toUpperCase()===t),t));
+    rows=found;source='SSTATE_R2_DIRECT';fetchedAt=payload.fetched_at;
+  }catch(_){}
+  if(!rows.length)try {
     for (const t of types) {
       const url = OFFICIAL_URL + `?type=${t}` + (t === 'PERP' ? '&status=TRADING' : '');
       const payload = await getJSON(url);
@@ -595,7 +659,7 @@ async function getPionexContracts(args = {}, { getJSON, monitorOrigin, bucket } 
     rows = [];
     const problems = [];
     const origins = [
-      { name: 'SSTATE_R2_DIRECT', read: () => loadR2Universe(bucket) }
+      { name: 'SSTATE_R2_DIRECT', read: readShared }
     ];
     if (monitorOrigin) origins.push({
       name: 'SSTATE_MONITOR_R2',
@@ -1024,9 +1088,10 @@ return {normalizeSymbol,extractCoinGlass,resolveCoinGlass,candidateZones,getLiqu
 
 const __worker=(()=>{
 /**
- * AxisFlow MCP v1.0.0-rc.2 – Pionex-only quote and indicator Worker.
+ * AxisFlow MCP v1.0.0-rc.4 – Pionex-only quote and indicator Worker.
  * Imports the ORIGINAL root monitor-engine.js without changing any indicator formulas.
  */
+
 
 const { getPionexQuotes }=__pionex_live;
 
@@ -1036,15 +1101,17 @@ const { getPionexContracts }=__pionex_contracts;
 
 const Engine = globalThis.SStateMonitorEngine;
 const DEFAULT_UPSTREAM = 'https://axisflow.levinlive1984.workers.dev';
-const VERSION = '1.0.0-rc.2';
+const VERSION = '1.0.0-rc.4';
+const Daily=globalThis.AxisFlowDaily;
+const DAY=86400000;
 const SCHEMA = {type:'object',additionalProperties:false};
 const symbolList = n => ({type:'array',items:{type:'string',minLength:1,maxLength:45},minItems:1,maxItems:n});
 const symProps = {symbols:symbolList(20),type:{type:'string',enum:['PERP','SPOT']},use_live:{type:'boolean'}};
 const TOOLS=[
 {name:'get_liquidation_bounds',description:'CoinGlass original 7D bounds ONLY. Estimated/15m proxy zones are disabled, including when allow_proxy=true.',inputSchema:{...SCHEMA,properties:{symbol:{type:'string',minLength:1,maxLength:45},allow_proxy:{type:'boolean'}},required:['symbol']}},
 {name:'get_fear_greed_today',description:'Read today latest CMC cryptocurrency Fear and Greed index (0-100) from the original radar CMC Worker; include sentiment classification, date, update time, stale marker and six-color semantics. Not Alternative.me.',inputSchema:{...SCHEMA,properties:{}}},
-{name:'get_pionex_contracts',description:'Search Pionex official contract universe, then the existing Pionex-sourced R2 universe when rate limited; source, timestamp, staleness and partial flags are explicit. No third-party symbol source.',inputSchema:{...SCHEMA,properties:{type:{type:'string',enum:['PERP','SPOT','ALL']},query:{type:'string',maxLength:50},offset:{type:'integer',minimum:0,maximum:20000},limit:{type:'integer',minimum:1,maximum:2000}}}},
-{name:'get_market_states',description:'Pionex-only daily midline and HA, using original indicator engine; Pionex WebSocket TRADE quotes + Pionex 1D OHLC (R2/direct). Never cross-exchange spot proxies; missing data remains unavailable.',inputSchema:{...SCHEMA,properties:symProps,required:['symbols']}},
+{name:'get_pionex_contracts',description:'Search the shared AxisFlow Pionex R2 contract universe, with official fallback when unavailable; source, timestamp, staleness and partial flags are explicit. No third-party symbol source.',inputSchema:{...SCHEMA,properties:{type:{type:'string',enum:['PERP','SPOT','ALL']},query:{type:'string',maxLength:50},offset:{type:'integer',minimum:0,maximum:20000},limit:{type:'integer',minimum:1,maximum:2000}}}},
+{name:'get_market_states',description:'Pionex-only daily midline and HA, using original indicator engine; Pionex WebSocket TRADE or official ticker + shared AxisFlow R2 daily OHLC. Never cross-exchange spot proxies; missing data remains unavailable.',inputSchema:{...SCHEMA,properties:symProps,required:['symbols']}},
 {name:'scan_market_states',description:'Filter Pionex-only technical states; does not match cross-exchange proxies or stale signal rows. Uses original daily indicator engine.',inputSchema:{...SCHEMA,properties:{...symProps,symbols:symbolList(30),source:{type:'string',enum:['symbols','watchlist']},midline:{type:'string',enum:['rising','flat','flattening','falling','unknown']},average_k:{type:'string',enum:['yellow','purple','gray']},limit:{type:'integer',minimum:1,maximum:30},sort_by:{type:'string',enum:['symbol','day_change_pct','midline']}},required:[]}},
 {name:'get_symbol_detail',description:'Pionex-only market detail and daily original indicators; token stock aliases like NVDA resolve to NVDAX, only when confirmed by the unified Pionex contract universe. No third-party indicator proxy.',inputSchema:{...SCHEMA,properties:{symbol:{type:'string'},type:{type:'string',enum:['PERP','SPOT']},use_live:{type:'boolean'}},required:['symbol']}},
 {name:'get_pionex_quotes',description:'One-shot Pionex TRADE WebSocket snapshot via the same radar Worker relay; only Pionex official tickers as same-exchange fallback; never Gate/other exchanges. Returns source per price.',inputSchema:{...SCHEMA,properties:{symbols:symbolList(20)},required:['symbols']}},
@@ -1070,7 +1137,7 @@ async function readJson(url,options={},fetcher=fetch){
  const timer = setTimeout(()=>controller.abort(),13000);
  try{
   const res=await fetcher(url,{...options,signal:controller.signal,headers:{accept:'application/json',...(options.headers||{})}});
-  if(!res.ok)throw Error('upstream HTTP '+res.status+' '+new URL(url).hostname);
+  if(!res.ok){const e=Error('upstream HTTP '+res.status+' '+new URL(url).hostname);e.status=res.status;e.retryAfter=Number(res.headers.get('Retry-After'))||0;throw e;}
   const p=await res.json();
   if(p&&p.ok===false)throw Error(String(p.error||p.message||'upstream rejected'));
   return p;
@@ -1118,79 +1185,79 @@ async function resolveMany(raw,type,max,stock){
  return [...new Map(values.map(x=>[x.symbol,x])).values()];
 }
 function normalizePionexBars(rows){
- const entries=(Array.isArray(rows)?rows:[]).map(row=>{
-  if(Array.isArray(row))return {time:Number(row[0]),open:row[1],high:row[2],low:row[3],close:row[4],volume:row[5]};
-  return row;
- });
- return Engine.normalizeKlines(entries.map(x=>({...x,time:Number(x.time)<1e12?Number(x.time)*1000:Number(x.time)}))).filter(x=>x.time>1e12&&x.time<Date.now()+86400000&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close));
+ return Daily.fromExchange(rows).filter(x=>x.t>1e12&&x.t<=Date.now()).map(x=>({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c,volume:x.v}));
 }
 function validPionexHistory(p,origin){
  if(p?.cross_exchange_proxy || /PROXY/i.test(String(p?.market_basis||'')) || /(GATE|BINANCE|OKX|BYBIT|COINBASE|KRAKEN|CROSS[_-]?EXCHANGE|SPOT[_-]?PROXY)/i.test(String(p?.source||'')))throw Error('cross-exchange OHLC rejected');
- const normalized=normalizePionexBars(p?.klines||p?.data?.klines||p?.data);
+ const normalized=normalizePionexBars(p?.klines||p?.data?.klines||p?.data).slice(-200);
  if(normalized.length<40)throw Error('fewer than 40 valid Pionex daily OHLC bars');
  return {...p,klines:normalized,source:origin||p.source||'PIONEX_UNKNOWN'};
 }
-async function loadDailyBars(env,item){
- const errors=[];let cached=null;
- // Same persisted Pionex OHLC used by the radar's existing SState Worker.
- try{
-  const obj=await env.JSON_BUCKET?.get('pionex/cache/monitor_klines/1D/'+encodeURIComponent(item.symbol)+'.json');
-  if(obj){const p=JSON.parse(await obj.text());cached=validPionexHistory(p,'PIONEX_R2_DIRECT');cached.fetched_at=p.fetched_at||null;}
- }catch(e){errors.push('R2 Pionex: '+String(e.message||e));}
- // Use cached Pionex OHLC immediately when recent, without hitting blocked endpoints.
- const age=cached?.fetched_at?Date.now()-Date.parse(cached.fetched_at):Infinity;
- if(cached && age>=0 && age<15*60_000)return cached;
- try{
-  const p=await api(env,'/api/monitor/klines?symbol='+encodeURIComponent(item.symbol)+'&interval=1D&limit=180');
-  return validPionexHistory(p,p.source==='R2_STALE'?'PIONEX_WORKER_R2_STALE':'PIONEX_WORKER_'+String(p.source||'DIRECT'));
- }catch(e){errors.push('SSTATE: '+String(e.message||e));}
- try{
-  const url='https://api.pionex.com/api/v1/market/klines?symbol='+encodeURIComponent(item.symbol)+'&interval=1D&limit=180';
-  const p=await readJson(url),bars=p?.data?.klines;
-  if(p?.result!==true)throw Error('Pionex official API rejected');
-  return validPionexHistory({klines:bars,source:'PIONEX_OFFICIAL_REST',fetched_at:new Date().toISOString()},'PIONEX_OFFICIAL_REST');
- }catch(e){errors.push('PIONEX: '+String(e.message||e));}
- if(cached)return {...cached,source:'PIONEX_R2_STALE',refresh_error:errors.join(' | ')};
+async function cachedHistory(env,item,interval){
+ const obj=await env.JSON_BUCKET?.get('pionex/cache/monitor_klines/'+interval+'/'+encodeURIComponent(item.symbol)+'.json');
+ return obj?JSON.parse(await obj.text()):null;
+}
+async function loadDailyBars(env,item,batch){
+ let cached=null,four=[];const errors=[];
+ try{const p=await cachedHistory(env,item,'1D');if(p)cached=validPionexHistory(p,'PIONEX_R2_DIRECT');}catch(e){errors.push('R2: '+e.message);}
+ try{const p=await cachedHistory(env,item,'4H');if(p&&!p.cross_exchange_proxy&&!/(GATE|BINANCE|OKX|BYBIT|PROXY)/i.test(String(p.source||'')))four=Daily.todayRows(Daily.fromExchange(p.klines));}catch(_){}
+ // If only the service binding is configured, read the same cache-only route before refreshing.
+ if(!cached&&!env.JSON_BUCKET){try{const p=await api(env,'/api/monitor/klines?symbol='+encodeURIComponent(item.symbol)+'&interval=1D&limit=200&cache_only=1');if(p.source==='R2_SHARED_DAILY')cached=validPionexHistory(p,'PIONEX_WORKER_R2_SHARED_DAILY');}catch(_){} }
+ const now=Date.now(),today=Daily.dayOf(now);
+ const hasToday=p=>p?.klines?.at(-1)?.time===today;
+ // Current UTC-day R2 OHLC is the base, not an old signal: price is projected on it below.
+ // Real 00:00 UTC 4H can supply today's open if 1D has not rolled yet.
+ if(cached&&(hasToday(cached)||cached.klines.at(-1)?.time===today-DAY&&Daily.hasToday(four,now)))return {...cached,four};
+ if(!batch.cooling&&Date.now()<batch.deadline){try{
+   const p=await api(env,'/api/monitor/klines?symbol='+encodeURIComponent(item.symbol)+'&interval=1D&limit=200'+(cached?'&refresh=1':''));
+   const result=validPionexHistory(p,'PIONEX_WORKER_'+String(p.source||'DIRECT'));
+   if(/rate.limit|cooling|429/i.test(String(p.refresh_error||'')))batch.cooling=true;
+   return {...result,four};
+ }catch(e){errors.push('AxisFlow: '+e.message);if(e.status===429||/rate.limit|cooling|429/i.test(e.message))batch.cooling=true;}}
+ else errors.push(batch.cooling?'AxisFlow daily refresh skipped after 429 in this batch':'AxisFlow daily refresh budget exceeded; cache miss remains unavailable');
+ if(cached)return {...cached,four,source:'PIONEX_R2_STALE',refresh_error:errors.join(' | ')};
  throw Error('Pionex daily OHLC unavailable; other-exchange proxies disabled: '+errors.join(' | '));
 }
 function analysis(item,p,tick,detail){
- const bars=p.klines.map(x=>({...x}));
- const utcDay=Math.floor(Date.now()/86400000)*86400000;
- const last=bars.at(-1);const hasToday=last.time===utcDay;
- const quoted=Number(tick?.price),usableQuote=Number.isFinite(quoted)&&quoted>0;
- // Never create a fictitious daily candle from a single WebSocket trade.
- // If Pionex supplied today's OHLC, only advance its close/high/low from the actual TRADE.
- if(hasToday && usableQuote && tick.is_live_quote===true && Date.parse(tick.trade_at)>=last.time){
-  last.close=quoted;last.high=Math.max(last.high,quoted);last.low=Math.min(last.low,quoted);
- }
- const normalized=Engine.normalizeKlines(bars),lastBar=normalized.at(-1),ha=Engine.calculateHeikinAshi(normalized).at(-1);
- if(!lastBar||!ha)throw Error('indicator calculation returned null');
- const points=Engine.rollingBollinger(normalized).slice(-30).filter(x=>Number.isFinite(x.mid));
- const a={price:lastBar.close,day_open:lastBar.open,average_k:ha.close>ha.open?'yellow':ha.close<ha.open?'purple':'gray',midline:points.length>=6?Engine.midlineRegime(points):{state:'unknown',symbol:'?',label:'未知'}};
- const signalFresh=hasToday && !String(p.source||'').includes('STALE') && Number.isFinite(Date.parse(p.fetched_at||'')) && Date.now()-Date.parse(p.fetched_at)<24*60*60_000;
- const marketPrice=usableQuote?quoted:a.price,dayPct=hasToday&&Number.isFinite(marketPrice)&&a.day_open>0?(marketPrice/a.day_open-1)*100:null;
- const out={symbol:item.symbol,market_type:item.type,price:marketPrice,day_change_pct:dayPct,indicator_last_close:a.price,indicator_as_of:new Date(last.time).toISOString(),signal_usable:signalFresh,
-  midline:a.midline?.state||'unknown',midline_details:a.midline,
-  average_k:a.average_k,kline_source:p.source||null,kline_fetched_at:p.fetched_at||null,cross_exchange_proxy:false,
-  indicator_market_basis:item.type==='PERP'?'PIONEX_PERP':'PIONEX_SPOT',indicator_quote_currency:'USDT',
-  market_quote_price:usableQuote?quoted:null,indicator_quote_applied:hasToday&&!!tick?.is_live_quote,
-  quote_source:tick?.source||null,quote_fetched_at:tick?.fetched_at||null,quote_trade_at:tick?.trade_at||null,
-  last_kline_time:new Date(last.time).toISOString(),is_live_quote:!!tick?.is_live_quote,
-  stale_kline:!signalFresh,refresh_error:p.refresh_error||null,calculation_engine:Engine.constants.ENGINE_VERSION,
-  indicator_timeframe:'1D',daily_reset_timezone:'Asia/Taipei 08:00 (UTC 00:00)'};
- if(detail)Object.assign(out,{day_open:a.day_open,chart_30d:Engine.buildChart30d(normalized,false)});
+ const now=Date.now(),today=Daily.dayOf(now),days=Daily.fromExchange(p.klines);
+ const quoted=Number(tick?.price),quoteAt=Date.parse(tick?.trade_at||'');
+ const freshQuote=Number.isFinite(quoted)&&quoted>0&&Number.isFinite(quoteAt)&&quoteAt<=now+60000&&now-quoteAt<90000;
+ const usableQuote=freshQuote&&quoteAt>=today;
+ const existing=days.at(-1)?.t===today;
+ const four=Daily.todayRows(p.four||[],now);
+ const realOpen=existing?days.at(-1).o:days.at(-1)?.t===today-DAY&&Daily.hasToday(four,now)?four.find(b=>b.t===today).o:null;
+ const qHigh=Number(tick?.high),qLow=Number(tick?.low);
+ const liveOHLC=usableQuote&&realOpen?{day:today,o:realOpen,h:Math.max(realOpen,quoted,Number.isFinite(qHigh)&&qHigh>0?qHigh:quoted),l:Math.min(realOpen,quoted,Number.isFinite(qLow)&&qLow>0?qLow:quoted),c:quoted}:null;
+ // Use the exact chart/list projection. A later 4H bar alone cannot establish daily open.
+ const projected=Daily.projectDaily(days,realOpen?four:[],usableQuote?quoted:null,now,liveOHLC);
+ const last=projected.at(-1);if(!last)throw Error('indicator calculation returned null');
+ const hasToday=last.t===today,applied=hasToday&&usableQuote&&!!realOpen;
+ const stats=Daily.indicators(projected),age=now-Date.parse(p.fetched_at||'');
+ const freshObservation=Number.isFinite(age)&&age>=0&&age<15*60_000&&!String(p.source).includes('STALE');
+ const signalFresh=hasToday&&!!stats.ha&&!!stats.midline&&(applied||freshObservation);
+ const marketPrice=freshQuote?quoted:last.c;
+ const dayPct=hasToday&&last.o>0&&(!freshQuote||usableQuote)?(marketPrice/last.o-1)*100:null;
+ const out={symbol:item.symbol,market_type:item.type,price:marketPrice,day_change_pct:dayPct,indicator_last_close:last.c,indicator_as_of:new Date(last.t).toISOString(),signal_usable:signalFresh,
+  midline:stats.midline?.state||'unknown',midline_details:stats.midline||null,average_k:stats.ha?.color==='黃'?'yellow':stats.ha?.color==='紫'?'purple':'gray',
+  ma3:stats.ma3,bb_midline:stats.bb?.mid??null,bb_upper:stats.bb?.upper??null,bb_lower:stats.bb?.lower??null,day_open:hasToday?last.o:null,day_high:hasToday?last.h:null,day_low:hasToday?last.l:null,
+  kline_source:p.source||null,kline_fetched_at:p.fetched_at||null,history_age_seconds:Number.isFinite(age)&&age>=0?Math.floor(age/1000):null,
+  intraday_ohlc_may_be_incomplete:!hasToday||!freshObservation||(applied&&quoteAt>Date.parse(p.fetched_at||'')),indicator_market_basis:item.type==='PERP'?'PIONEX_PERP':'PIONEX_SPOT',indicator_quote_currency:'USDT',cross_exchange_proxy:false,
+  market_quote_price:freshQuote?quoted:null,indicator_quote_applied:applied,quote_source:tick?.source||null,quote_fetched_at:tick?.fetched_at||null,quote_trade_at:tick?.trade_at||null,
+  last_kline_time:new Date(last.t).toISOString(),is_live_quote:freshQuote&&!!tick?.is_live_quote,stale_kline:!signalFresh,refresh_error:p.refresh_error||null,calculation_engine:Engine.constants.ENGINE_VERSION,indicator_timeframe:'1D',daily_reset_timezone:'Asia/Taipei 08:00 (UTC 00:00)'};
+ if(detail)out.chart_30d=Engine.buildChart30d(projected.map(x=>({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c,volume:x.v})),false);
  return out;
 }
 async function collect(env,items,opts={}){
+ // First obtain history through the shared cache. Sequential misses only; no duplicate direct Pionex retries.
+ const batch={cooling:false,deadline:Date.now()+20000},histories=[];
+ for(const item of items){try{histories.push({p:await loadDailyBars(env,item,batch)});}catch(e){histories.push({error:String(e.message||e)});}}
+ // Quote last so a slow cache miss cannot make an earlier quote appear fresh.
  const quotes=opts.live===false?{quotes:new Map(),warnings:[],received_ws:0,received_pionex_rest:0,missing:[]}:
    await getPionexQuotes(items.filter(x=>x.type==='PERP').map(x=>x.symbol),{relay:upstream(env),fetcher:marketFetch(env),fetchJson:(url,options)=>readJson(url,options,marketFetch(env))});
- const results=await Promise.all(items.map(async(item)=>{
-  try{const p=await loadDailyBars(env,item);return analysis(item,p,quotes.quotes.get(item.symbol),opts.detail);}
-  catch(e){return {symbol:item.symbol,available:false,signal_usable:false,error:String(e.message||e)};}
- }));
+ const results=items.map((item,i)=>{try{if(histories[i].error)throw Error(histories[i].error);return analysis(item,histories[i].p,quotes.quotes.get(item.symbol),opts.detail);}catch(e){return {symbol:item.symbol,available:false,signal_usable:false,error:String(e.message||e)};}});
  return {as_of:new Date().toISOString(),count:items.length,success:results.filter(x=>!x.error).length,results,
   quote_diagnostics:{websocket:quotes.received_ws,pionex_rest:quotes.received_pionex_rest,missing:quotes.missing||[],warnings:quotes.warnings},
-  price_data_note:'Pionex-only: TRADE from existing radar WebSocket relay, Pionex official tickers as same-exchange fallback; OHLC from Pionex official/R2 only. No cross-exchange indicator proxies. A WebSocket trade does not replace historical OHLC. signal_usable=false when daily data is stale.'};
+  price_data_note:'Shared AxisFlow daily projection and R2 Pionex history + current-day Pionex TRADE/official ticker. Old fetch time alone is not a stale signal when today has a real OHLC base and a fresh quote. Show quote time and intraday_ohlc_may_be_incomplete; independent WS sessions may observe different intraday extremes. No invented daily open or cross-exchange OHLC.'};
 }
 function authorized(request,env){const actual=String(env.MCP_READ_TOKEN||'');return !!actual && request.headers.get('Authorization')==='Bearer '+actual;}
 async function privateWatchlist(env,req){
@@ -1206,7 +1273,7 @@ function validate(name,args){
  for(const k of tool.inputSchema.required||[])if(!(k in args))throw Error('missing argument: '+k);
 }
 async function invoke(name,args,env,req){
- if(name==='get_liquidation_bounds'){if(args.allow_proxy===true)throw Error('Proxy liquidation zones disabled; CoinGlass 7D only');return getLiquidityBounds(args.symbol,{allowProxy:false,upstream:upstream(env)});}
+ if(name==='get_liquidation_bounds'){if(args.allow_proxy===true)throw Error('Proxy liquidation zones disabled; CoinGlass 7D only');return getLiquidityBounds(args.symbol,{allowProxy:false,upstream:upstream(env),priceReader:async raw=>{let dir=null;try{dir=await contractDirectory(env)}catch(_){}const item=await resolveSymbol(raw,'PERP',dir);const d=await getPionexQuotes([item.symbol],{relay:upstream(env),fetcher:marketFetch(env),fetchJson:(url,options)=>readJson(url,options,marketFetch(env))});const q=d.quotes.get(item.symbol);if(!q||Date.now()-Date.parse(q.trade_at)>90000)throw Error('No fresh Pionex quote');return q;}});}
  if(name==='get_fear_greed_today')return getFearGreedToday();
  if(name==='get_pionex_contracts')return getPionexContracts(args,{getJSON:(url,options)=>readJson(url,options,marketFetch(env)),monitorOrigin:upstream(env),bucket:env.JSON_BUCKET});
  if(name==='get_pionex_quotes'){let dir=null;try{dir=await contractDirectory(env)}catch(_){};const items=await resolveMany(args.symbols,'PERP',20,dir);const d=await getPionexQuotes(items.map(x=>x.symbol),{relay:upstream(env),fetcher:marketFetch(env),fetchJson:(url,options)=>readJson(url,options,marketFetch(env))});return {as_of:new Date().toISOString(),results:items.map(x=>d.quotes.get(x.symbol)||{symbol:x.symbol,available:false}),websocket_count:d.received_ws,pionex_rest_count:d.received_pionex_rest,missing:d.missing,warnings:d.warnings};}
@@ -1243,7 +1310,7 @@ const worker={
   if(!p||Array.isArray(p)||p.jsonrpc!=='2.0'||typeof p.method!=='string')return j(error(p?.id??null,-32600,'Invalid Request'),400);
   if(p.method.startsWith('notifications/'))return new Response(null,{status:202});
   if(!Object.hasOwn(p,'id'))return j(error(null,-32600,'Missing JSON-RPC id'),400);
-  if(p.method==='initialize')return j(good(p.id,{protocolVersion:['2025-03-26','2025-06-18','2025-11-25'].includes(p.params?.protocolVersion)?p.params.protocolVersion:'2025-03-26',capabilities:{tools:{listChanged:false}},serverInfo:{name:'axisflow',version:VERSION},instructions:'Read-only. Pionex TRADE WebSocket/same-exchange official tickers; Pionex historical OHLC only. No Gate/Binance/OKX/Bybit indicator proxies. Original daily indicator engine; disclose source/freshness. Taiwan reset 08:00.'}));
+  if(p.method==='initialize')return j(good(p.id,{protocolVersion:['2025-03-26','2025-06-18','2025-11-25'].includes(p.params?.protocolVersion)?p.params.protocolVersion:'2025-03-26',capabilities:{tools:{listChanged:false}},serverInfo:{name:'axisflow',version:VERSION},instructions:'Read-only. Pionex TRADE WebSocket/same-exchange official tickers; Pionex historical OHLC only. No Gate/Binance/OKX/Bybit indicator proxies. Shared AxisFlow daily indicator engine. Report current quote timestamp, history age and incomplete intraday OHLC separately; do not call a current-day quote-projected R2 candle stale solely due to history fetch age. Taiwan reset 08:00.'}));
   if(p.method==='ping')return j(good(p.id,{}));
   if(p.method==='tools/list')return j(good(p.id,{tools:TOOLS.map(t=>({...t,annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:true}}))}));
   if(p.method==='tools/call'){

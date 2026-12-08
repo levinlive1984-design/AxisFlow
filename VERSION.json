@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0-rc.3",
+  "version": "1.0.0-rc.4",
   "baseVersion": "2.3.1-rc.1",
-  "title": "AxisFlow MouseTraderAI endpoint migration candidate",
+  "title": "AxisFlow shared daily indicators and MCP live quote synchronization",
   "releaseDate": "2026-12-08"
 }

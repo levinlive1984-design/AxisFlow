@@ -18,7 +18,7 @@ TW = timezone(timedelta(hours=8))
 
 KLINE_LIMIT = int(os.environ.get("MONITOR_KLINE_LIMIT", "180"))
 REQUEST_INTERVAL = float(os.environ.get("PIONEX_REQUEST_INTERVAL", "0.85"))
-COOLDOWN_429 = int(os.environ.get("PIONEX_429_COOLDOWN", "45"))
+COOLDOWN_429 = int(os.environ.get("PIONEX_429_COOLDOWN", "65"))
 BATCH_SIZE = int(os.environ.get("MONITOR_KLINE_BATCH", "20"))
 FRESH_SKIP_HOURS = float(os.environ.get("MONITOR_CACHE_FRESH_HOURS", "10"))
 MAX_KLINE_RETRY = 3

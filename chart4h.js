@@ -49,28 +49,7 @@
  // OHLC stream. Unlike taking 20 recent 4H closes, this keeps BB(20,2) strictly
  // daily while the latest daily close follows each fresh market quote.
  // UTC 00:00 equals Asia/Taipei 08:00; completed daily candles are immutable.
- function projectDaily(daily,bars4h,livePrice,nowTime=Date.now(),scannerDay=null){
-   const days=normalized(daily),day=dayOf(nowTime);
-   const four=normalized(bars4h).filter(b=>dayOf(b.t)===day&&b.t<=nowTime);
-   const d=days.at(-1),existing=d&&dayOf(d.t)===day?d:null;
-   const feed=scannerDay&&dayOf(scannerDay.day)===day&&
-     [scannerDay.o,scannerDay.h,scannerDay.l,scannerDay.c].every(valid)&&
-     scannerDay.h>=Math.max(scannerDay.o,scannerDay.c)&&scannerDay.l<=Math.min(scannerDay.o,scannerDay.c)?scannerDay:null;
-   // Do not invent a daily OHLC candle from a close alone when no current-day
-   // 1D, 4H or scanner OHLC exists; do not use yesterday as today's open.
-   if(!existing&&!four.length&&!feed)return days;
-   const first=four[0],last4=four.at(-1);
-   const open=existing?.o??feed?.o??first?.o;
-   const close=valid(livePrice)?livePrice:(last4?.c??feed?.c??existing?.c);
-   if(!valid(open)||!valid(close))return days;
-   const highs=[open,close,existing?.h,feed?.h,...four.map(b=>b.h)].filter(valid);
-   const lows=[open,close,existing?.l,feed?.l,...four.map(b=>b.l)].filter(valid);
-   const row={t:day,o:open,h:Math.max(...highs),l:Math.min(...lows),c:close,
-     v:existing?.v??four.reduce((sum,b)=>sum+(Number(b.v)||0),0)};
-   if(existing)days[days.length-1]=row;
-   else if(!d||dayOf(d.t)<day)days.push(row);
-   return days;
- }
+ const projectDaily=(...args)=>root.AxisFlowDaily.projectDaily(...args);
  // SMA of three actual K-line closes, computed before viewport slicing.
  // The first two bars have no value; never substitute HA or 4H closes.
  function ma3(rows){

@@ -200,21 +200,29 @@
   }
   // Exactly the SState monitor's daily CCI(20) + SMA(14) color rule.
  // Clone fetched candles; never change the cached historical source while the quote refreshes.
- function dailyAsOf(r){
-   // Share the same forming UTC daily candle across BB chart, daily HA, CCI,
-   // S state and midline badge. A 1D REST/TV feed can lag until its refresh;
-   // today's 4H OHLC plus a fresh quote must still advance today's 1D bands.
-   return window.LiqRadar4H.projectDaily(r.daily,r.bars4h,livePrice(r),Date.now(),r.liveOHLC);
+ function sharedDaily(r,now=Date.now()){
+   const x=r.syncDaily;
+   return x&&x.length>=40&&x.at(-1)?.t===window.AxisFlowDaily.dayOf(now)?x:null;
  }
- function dailyHA(days){
-   if(days.length<26)return null;
-   let po=null,pc=null,before=null,cur=null;
-   const history=[];
-   for(const b of days){const ho=po===null?(b.o+b.c)/2:(po+pc)/2,hc=(b.o+b.h+b.l+b.c)/4;before=cur;cur={color:hc>=ho?'黃':'紫',ho,hc,t:b.t};history.push(cur);po=ho;pc=hc;}
-   // Keep the same complete, formed HA history as the list
-   // and chart, including today's evolving candle. No independent API fetch.
-   return cur?{...cur,priorColor:before?.color||'--',priorHc:before?.hc??null,priorT:before?.t??null,history}:null;
+ function dailyAsOf(r,indicatorsOnly=false){
+   const now=Date.now(),shared=sharedDaily(r,now);
+   // Use the same verified R2 tail as MCP; retain older chart pages and the
+   // browser's actual intraday 4H/trade extremes. Mouse inputs stay separate.
+   const base=shared?(indicatorsOnly?shared:mergeHistory(r.daily,shared,'day')):r.daily;
+   const local=shared&&r.daily.findLast(b=>b.t===window.AxisFlowDaily.dayOf(now));
+   let intraday=r.liveOHLC;
+   if(local){const day=window.AxisFlowDaily.dayOf(now),old=intraday?.day===day?intraday:null,o=shared.at(-1).o,c=livePrice(r)??local.c;
+     intraday={day,o,c,h:Math.max(o,c,local.h,old?.h??c),l:Math.min(o,c,local.l,old?.l??c)};
+   }
+   return window.AxisFlowDaily.projectDaily(base,r.bars4h,livePrice(r),now,intraday);
  }
+ async function readSharedDaily(r){
+   const u=new URL('/api/monitor/klines',WORKER);u.searchParams.set('symbol',r.s.pionex);u.searchParams.set('interval','1D');u.searchParams.set('limit','200');u.searchParams.set('cache_only','1');
+   try{const p=await json(u.toString(),{},8000);if(p.source!=='R2_SHARED_DAILY')return null;
+     const rows=window.AxisFlowDaily.fromExchange(p.klines);return rows.length>=40&&rows.at(-1)?.t===window.AxisFlowDaily.dayOf(Date.now())?rows:null;
+   }catch(_){return null;}
+ }
+ const dailyHA=days=>window.AxisFlowDaily.dailyHA(days);
  // v2.0.6: the prior-day dot is positioned on the same HA staircase price scale:
  // prior HA CLOSE above today's -> upper dot; below today's -> lower dot.
  // A yellow->purple transition cannot rise and a purple->yellow transition cannot
@@ -243,14 +251,8 @@
    return {position:'left-'+vertical,state:'valid',meaning,delta};
  }
  const reportedHaDotConflicts=new Set();
- function dailyMidline(days){
-   if(days.length<40)return null;
-   const engine=window.SStateMonitorEngine;
-   const rows=engine.normalizeKlines(days.map(x=>({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c,volume:x.v||0})));
-   const points=engine.rollingBollinger(rows).slice(-30).filter(b=>Number.isFinite(b.mid)).map(b=>({mid:b.mid}));
-   return points.length>=6?engine.midlineRegime(points):null;
- }
- function updateDerived(r){const days=dailyAsOf(r);r.ha=dailyHA(days);
+ const dailyMidline=days=>window.AxisFlowDaily.dailyMidline(days);
+ function updateDerived(r){const days=dailyAsOf(r,true);r.ha=dailyHA(days);
    try{r.midline=dailyMidline(days);r.errors.midline=r.midline?'':'日線歷史不足或中軌資料無效';}catch(e){r.midline=null;r.errors.midline=String(e?.message||e);}
 
    // Strict 7D source isolation: market prices NEVER control whether
@@ -637,7 +639,7 @@
  // safe fallback; a later 4H candle is not today's actual open.
  function navDayOpen(r,now=Date.now()){
    const start=Math.floor(now/DAY)*DAY;
-   const currentDaily=(r.daily||[]).findLast(b=>b&&Number.isFinite(b.t)&&Math.floor(b.t/DAY)*DAY===start&&priceEnough(b.o));
+   const currentDaily=(sharedDaily(r,now)||r.daily||[]).findLast(b=>b&&Number.isFinite(b.t)&&Math.floor(b.t/DAY)*DAY===start&&priceEnough(b.o));
    if(currentDaily)return currentDaily.o;
    const first4h=(r.bars4h||[]).find(b=>b&&b.t===start&&priceEnough(b.o));
    return first4h?first4h.o:null;
@@ -786,7 +788,7 @@
  function updateLiveBar(r,price,receivedAt,tickHigh=price,tickLow=price){
    const day=Math.floor(receivedAt/DAY)*DAY, h4Start=Math.floor(receivedAt/(4*H))*(4*H);
    // Never manufacture a day's open from the first websocket tick.
-   const daily=(r.daily||[]).findLast(b=>b.t===day&&priceEnough(b.o));
+   const daily=(sharedDaily(r)||r.daily||[]).findLast(b=>b.t===day&&priceEnough(b.o));
    const first4h=(r.bars4h||[]).find(b=>b.t===day&&priceEnough(b.o));
    const todayOpen=daily?.o??first4h?.o;
    const old=r.liveOHLC?.day===day?r.liveOHLC:null;
@@ -941,7 +943,14 @@
        const usable=!!mouseCached?.bars?.length&&mouseCached.bars.length>=(kind==='day'?199:kind==='bar'?300:129);
        const recent=usable&&Date.now()-mouseCached.bars.at(-1).t<(kind==='day'?3*DAY:kind==='bar'?3*MS:12*H);
        const fetchCount=recent?kind==='day'?16:kind==='bar'?120:36:count;
-       let received=await loadHistory(r.s,interval,fetchCount);
+       const sharedTask=kind==='day'?readSharedDaily(r):Promise.resolve(null);
+       let received;try{received=await loadHistory(r.s,interval,fetchCount);}catch(e){
+         const shared=await sharedTask;if(!shared)throw e;
+         // Display fallback only: do not feed a truncated/unverified dataset to MouseTrader.
+         r.syncDaily=shared;r.daily=mergeHistory(r.daily,shared,'day');r.dailyAt=Date.now();r.errors.day='';updateDerived(r);renderRow(r);reorder();renderOverview();return;
+       }
+       if(kind==='day'){const shared=await sharedTask;if(shared)r.syncDaily=shared;}
+
        let mouseRows=received.bars;
        const mainCacheOK=kind==='bar'?recent:cached?.provider===received.provider&&!!cached?.bars?.length&&(()=>{const by=new Map(cached.bars.map(b=>[b.t,b]));const overlap=received.bars.filter(b=>by.has(b.t));return overlap.length>=2&&overlap.every(b=>['o','h','l','c'].every(k=>Math.abs(b[k]-by.get(b.t)[k])<=Math.max(1e-9,Math.abs(by.get(b.t)[k])*.00001)));})();
        let merged=mainCacheOK?mergeHistory(cached.bars,received.bars,kind):received.bars;
@@ -1349,7 +1358,7 @@
    // Signal readiness after publishing the complete live records context.
    window.dispatchEvent(new Event('liq-radar-alert-context-ready'));
    window.LIQ_CHART_API={getData:chartPayload,getPrice:chartPricePayload,hasSymbol:id=>records.some(r=>r.id===id),getWeeklySpec:id=>{const r=records.find(x=>x.id===id);return r?{tv:r.s.tv,pionex:r.s.pionex}:null;},updateActiveSelection,loadExtra4H,loadExtraHistory,primeVisibleHistory,getHistoryState:historyState};
-   window.LIQ_TEST={version:'1.0.0-rc.1',setMarketPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
+   window.LIQ_TEST={version:'1.0.0-rc.4',setMarketPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
  }
  (window.LIQ_SHARED_STATE?.ready||Promise.resolve()).then(setup).catch(e=>console.error('[Radar setup]',e));
 })();

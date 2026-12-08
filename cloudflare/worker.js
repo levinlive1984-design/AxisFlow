@@ -41,7 +41,7 @@ export default {
 
     try {
       if (request.method === "GET" && url.pathname === "/api/health") {
-        return json({ ok: true, service: "AxisFlow", r2: true}, 200, origin);
+        return json({ ok: true, service: "AxisFlow", version:"1.0.0-rc.4", r2: true}, 200, origin);
       }
       // Radar CMC Fear & Greed: official keyless API, direct server-side request.
       // The independent legacy CMC Worker can be stale even after frontend refresh.
@@ -156,6 +156,7 @@ export default {
         // latest-only R2 cache for an endTime page, or advance an invented cursor.
         const rawEnd = url.searchParams.get("endTime");
         if (rawEnd !== null) {
+          if(url.searchParams.get("cache_only")==="1")throw httpError(400,"cache_only cannot be combined with endTime");
           const endTime=Number(rawEnd);
           if(!/^\d{13}$/.test(rawEnd)||!Number.isSafeInteger(endTime)||endTime<1262304000000||endTime>Date.now()+86400000)
             throw httpError(400,"invalid historical endTime");
@@ -165,6 +166,13 @@ export default {
           return json({ok:true,symbol,interval,endTime,klines:history.klines,
             source:"PIONEX_HISTORY",history_cache:history.cached,
             history_api_version:"2.1.29",fetched_at:history.fetched_at},200,origin);
+        }
+        if(url.searchParams.get("cache_only")==="1"){
+          const cached=await env.JSON_BUCKET.get(monitorKlineCacheKey(symbol,interval));
+          if(!cached)throw httpError(404,"shared Pionex history not cached");
+          const saved=JSON.parse(await cached.text());
+          if(!Array.isArray(saved.klines)||!saved.klines.length)throw httpError(404,"shared Pionex history empty");
+          return json({ok:true,...saved,klines:saved.klines.slice(-limit),source:interval==='1D'?"R2_SHARED_DAILY":"R2_SHARED_HISTORY"},200,origin);
         }
         const payload = await loadMonitorKlines(env, symbol, interval, limit, force);
         return json({ ok: true, ...payload }, 200, origin);
