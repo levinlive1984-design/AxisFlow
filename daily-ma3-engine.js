@@ -1,7 +1,7 @@
 /* Daily MA3 scanner: original monitor BB20 and five-day midline regime. */
 (function(root,factory){const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PionexDailyMA3=api;})(globalThis,function(){'use strict';
  const DAY=86400000, pct=(a,b)=>(a-b)/b*100;
- function calculate(raw,quote,stamp,Engine){
+ function calculate(raw,quote,stamp,Engine,Matrix=globalThis.AxisFlowMA3){
    const day=Math.floor(stamp/DAY)*DAY;
    if(!quote||![quote.close,quote.open,quote.high,quote.low].every(v=>Number.isFinite(v)&&v>0)||quote.high<Math.max(quote.close,quote.open)||quote.low>Math.min(quote.close,quote.open))throw Error('缺少有效 Scanner 即時行情');
    const days=[...new Map(Engine.normalizeKlines(raw).filter(b=>b.time%DAY===0&&b.time<=day&&[b.open,b.high,b.low,b.close].every(Number.isFinite)&&b.high>=Math.max(b.open,b.close)&&b.low<=Math.min(b.open,b.close)).map(b=>[b.time,b])).values()];
@@ -21,7 +21,9 @@
    const maAt=i=>(days[i].close+days[i-1].close+days[i-2].close)/3;
    const i=days.length-1, ma3=maAt(i),mid=bb[i].mid,maGap=pct(ma3,mid),priceGap=pct(quote.close,ma3),prevGap=pct(maAt(i-1),bb[i-1].mid);
    const gap=days.slice(-140).some((x,k,a)=>k>0&&x.time-a[k-1].time!==DAY);
-   return {price:quote.close,ma3,mid,midState:regime.state,midSlope:regime.recent_5d_slope_pct_per_day,flatDays,flatCapped:flatDays===points.length-9,compression,currentWidth,maGap,priceGap,crossUp:prevGap<=0&&maGap>0,gap};
+   if(!Matrix?.points)throw Error('MA3 結構引擎未能載入');
+   const ma3Points=Matrix.points(days.map(b=>({t:b.time,o:b.open,h:b.high,l:b.low,c:b.close,v:b.volume})),Engine,day);
+   return {ma3Points,price:quote.close,ma3,mid,midState:regime.state,midSlope:regime.recent_5d_slope_pct_per_day,flatDays,flatCapped:flatDays===points.length-9,compression,currentWidth,maGap,priceGap,crossUp:prevGap<=0&&maGap>0,gap};
  }
  function priorityCompare(a,b){const rank={flat:0,rising:1,flattening:2,falling:3};return rank[a.midState]-rank[b.midState]||b.flatDays-a.flatDays||a.compression-b.compression||a.base.localeCompare(b.base,'zh-Hant',{numeric:true});}
  return {calculate,priorityCompare};

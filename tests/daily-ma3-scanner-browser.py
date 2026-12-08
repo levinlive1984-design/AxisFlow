@@ -1,0 +1,46 @@
+"""Offline Playwright scanner acceptance. Run from repository root."""
+import csv, io, json, os, subprocess, sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]; OUT=Path(sys.argv[1] if len(sys.argv)>1 else '/tmp/axisflow-scanner-checks'); OUT.mkdir(parents=True,exist_ok=True)
+subprocess.run(['node',str(ROOT/'tests/daily-ma3-scanner.test.cjs'),str(OUT/'fixtures.json')],check=True)
+fixtures=json.loads((OUT/'fixtures.json').read_text()); names={f'T{i:02}':p for i,p in enumerate(fixtures)}; data={n:fixtures[p] for n,p in names.items()}; colors={'cross-up':'#ffd400','cross-down':'#b06cff','above-far':'#00e676','below-far':'#ff3030','above-near':'#c8efc8','below-near':'#ffc8de'}
+rows=[{'s':f'PIONEX:{n}USDT.P','d':[n,n,'PIONEX',d[-1]['close'],d[-1]['open'],d[-1]['high'],d[-1]['low']]} for n,d in data.items()]
+with sync_playwright() as pw:
+ browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--no-proxy-server']);
+ for w,h in [(1366,768),(1689,896),(390,844)]:
+  ctx=browser.new_context(viewport={'width':w,'height':h},accept_downloads=True); page=ctx.new_page(); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+  page.clock.install(time=__import__('datetime').datetime(2026,12,8,12,0,tzinfo=__import__('datetime').timezone.utc))
+  def scan(path):
+   import base64,re
+   source=(ROOT/path).read_text()
+   source=re.sub(r'<script src="([^"?]+)(?:\?[^" ]*)?"></script>',lambda m:'<script>'+ ((ROOT.parent/'old-engine.js') if path=='scanner-before-test.html' and m.group(1).endswith('daily-ma3-engine.js') else ROOT/m.group(1)).read_text().replace('</script','<\\/script')+'</script>',source)
+   source=source.replace('./axisflow-logo.webp','data:image/webp;base64,'+base64.b64encode((ROOT/'axisflow-logo.webp').read_bytes()).decode())
+   init="""<script>const fixture=__FIXTURE_DATA__;const mem=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,String(v))},configurable:true});window.fetch=async (url,opts)=>{const u=new URL(url);let d;if(u.hostname==='scanner.tradingview.com')d={totalCount:fixture.rows.length,data:fixture.rows};else if(u.pathname==='/api/monitor/klines')d={source:'FIXTURE',klines:fixture.data[u.searchParams.get('symbol').split('_')[0]]};else return new Response('{}',{status:404});return new Response(JSON.stringify(d),{status:200,headers:{'content-type':'application/json'}})};</script>""".replace('__FIXTURE_DATA__',json.dumps({'rows':rows,'data':data}))
+   # New page for baseline and updated page, preventing duplicate top-level declarations.
+   page.set_content(source.replace('<head>','<head>'+init,1));page.locator('#allStates').check();page.locator('#run').click();page.wait_for_function("document.querySelector('#status').textContent.startsWith('掃描完成')",timeout=15000);assert page.locator('#done').inner_text()==str(len(rows));assert page.locator('#failed').inner_text()=='0';assert page.locator('#rows tr').count()==len(rows)
+  if (ROOT/'scanner-before-test.html').exists() and w!=390:
+   scan('scanner-before-test.html');page.screenshot(path=str(OUT/f'before-{w}.png'));before=page.locator('thead th').evaluate_all('(xs)=>xs.map(x=>({w:x.getBoundingClientRect().width,h:x.getBoundingClientRect().height}))');before_rows=page.locator('#rows tr').evaluate_all('(xs)=>Object.fromEntries(xs.map(r=>[r.cells[0].innerText,[...r.cells].filter((_,i)=>i!==5).map(c=>c.innerText)]))');before_height=page.locator('#rows tr').first.bounding_box()['height']
+  if (ROOT/'scanner-before-test.html').exists() and w!=390:
+   page.close();page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.clock.install(time=__import__('datetime').datetime(2026,12,8,12,0,tzinfo=__import__('datetime').timezone.utc))
+  scan('PIONEX_DailyMA3_Scanner.html');assert page.locator('h1').inner_text().endswith('v1.0.0-rc.11');assert page.locator('.scanner-logo').evaluate('(e)=>e.complete&&e.naturalWidth>0');assert page.locator('thead th').count()==7;assert 'MA3與中軌差%' not in page.locator('thead').inner_text();assert page.locator('thead th').nth(5).inner_text().startswith('MA3 結構');assert page.locator('.ma3-tile').count()==len(rows)
+  if (ROOT/'scanner-before-test.html').exists() and w!=390:
+   after_rows=page.locator('#rows tr').evaluate_all('(xs)=>Object.fromEntries(xs.map(r=>[r.cells[0].innerText,[...r.cells].filter((_,i)=>i!==5).map(c=>c.innerText)]))');assert after_rows==before_rows;assert abs(page.locator('#rows tr').first.bounding_box()['height']-before_height)<=1
+  tiles=page.locator('.ma3-tile').evaluate_all('(xs)=>xs.map(x=>({kind:x.dataset.kind,pattern:x.dataset.pattern,dir:x.dataset.direction,color:x.style.getPropertyValue("--ma3-color"),side:x.dataset.side}))');assert all(any(t['kind']==k and t['color']==v for t in tiles) for k,v in colors.items());assert any(t['kind']=='missing' for t in tiles);assert any(t['kind']=='contact' for t in tiles)
+  for kind,color in colors.items():
+   t=page.locator(f'.ma3-tile[data-kind="{kind}"]').first;band=t.locator('.ma3-band');actual=band.evaluate('(e)=>getComputedStyle(e).backgroundColor');assert actual=='rgb('+', '.join(str(int(color[i:i+2],16)) for i in (1,3,5))+')';assert band.evaluate('(e)=>e.offsetHeight')==4
+  for n,pattern in names.items():
+   t=page.locator('#rows tr').filter(has=page.get_by_role('link',name=n,exact=True)).locator('.ma3-tile');assert t.get_attribute('data-pattern')==('missing' if pattern=='gap' else pattern),(n,pattern,t.get_attribute('data-pattern'))
+  page.locator('th[data-sort=ma3State] button').click();assert page.locator('.ma3-tile').first.get_attribute('data-kind')=='cross-up';page.locator('th[data-sort=ma3State] button').click();assert page.locator('th[data-sort=ma3State]').get_attribute('aria-sort')=='descending';page.locator('#resetSort').click();assert page.locator('th[data-sort=ma3State]').get_attribute('aria-sort')=='none';page.locator('th[data-sort=ma3State] button').click()
+  page.screenshot(path=str(OUT/f'matrix-{w}.png')); dims=page.locator('thead th').evaluate_all('(xs)=>xs.map(x=>({w:x.getBoundingClientRect().width,h:x.getBoundingClientRect().height}))'); print(w,'header widths',dims, 'before',before if w!=390 and (ROOT/'scanner-before-test.html').exists() else None)
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1');assert page.locator('.ma3-tile').first.evaluate('(e)=>e.getBoundingClientRect().width===43&&e.getBoundingClientRect().height===26')
+  page.locator('.ma3-tile').first.scroll_into_view_if_needed();page.locator('.ma3-tile').first.hover();tip=page.locator('#ma3Tooltip');assert tip.is_visible();assert '剛上穿' in tip.inner_text();assert tip.locator('svg').is_visible();b=tip.bounding_box();assert b['x']>=0 and b['y']>=0 and b['x']+b['width']<=w+1 and b['y']+b['height']<=h+1;page.screenshot(path=str(OUT/f'hover-{w}.png'));page.keyboard.press('Escape');assert not tip.is_visible()
+  with page.expect_download() as dl:page.locator('#csv').click()
+  assert dl.value.suggested_filename.startswith('PIONEX_DailyMA3_');exported=list(csv.DictReader(io.StringIO(Path(dl.value.path()).read_text(encoding='utf-8-sig'))));assert len(exported)==len(rows);assert 'MA3與中軌差%' not in exported[0];assert exported[0]['MA3狀態代碼']=='cross-up' and exported[0]['MA3色碼']=='#ffd400';assert '現價與MA3差%' in exported[0]
+
+  old_kinds=page.locator('.ma3-tile').evaluate_all('(xs)=>Object.fromEntries(xs.map(x=>[x.closest("tr").querySelector("a").textContent,x.dataset.kind]))');
+  for v in ['20','5']:
+   page.evaluate("v=>{localStorage.setItem('AxisFlow.ma3.friction.v1',v);window.dispatchEvent(new StorageEvent('storage',{key:'AxisFlow.ma3.friction.v1',newValue:v}));}",v);assert page.locator('#ma3Width').inner_text()==v+'%';assert page.locator('.ma3-tile').first.get_attribute('data-width')==v;new_kinds=page.locator('.ma3-tile').evaluate_all('(xs)=>Object.fromEntries(xs.map(x=>[x.closest("tr").querySelector("a").textContent,x.dataset.kind]))');assert (new_kinds!=old_kinds)==(v=='20')
+
+  page.locator('#allStates').uncheck();assert page.locator('#rows tr').count()<=len(rows);page.locator('#allStates').check();assert page.locator('.ma3-tile').count()==len(rows);assert not errors,errors;ctx.close();print(f'PASS {w}×{h} scan, colors, sort, tooltip, CSV, storage, filter, layout')
+ browser.close()
