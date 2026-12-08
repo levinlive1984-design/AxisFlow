@@ -1,8 +1,26 @@
-# AxisFlow MCP
+# AxisFlow MCP v1.0.0-rc.2
 
-本模組由原 SStateMarketTerminal MCP 精簡。保留 Pionex 原交易對、WS 報價、同交易所 OHLC / ticker fallback、日線中軌與 HA、CoinGlass 7D、恐懼貪婪以及原 watchlist 查詢。移除舊 snapshot／機率、S/CCI 欄位及相關掃描參數；日線詳細資料仍有 HA/BB `chart_30d`。不使用其他交易所行情替代。
+此版以 AxisFlow v1.0.0-rc.1 MCP 原始碼為基礎，只更新新帳號服務與移除每日美股專屬清單依賴。保留原有九項工具、原始日線中軌與平均 K 計算、Pionex TRADE WS／同交易所 ticker 與 OHLC、CoinGlass 7D、CMC 恐懼貪婪、受保護的 watchlist 查詢。無新增 Cron。
 
-- Worker `worker.mjs`（Wrangler）或 `worker-dashboard.mjs`（Dashboard 單檔）。修改模組後執行 `python mcp/build-dashboard.py`（在專案根目錄）重新產生單檔。
-- 更新 `wrangler.toml` 的 `UPSTREAM_BASE_URL`、service `SSTATE_MARKET` 與 `JSON_BUCKET`，指向已部署的 AxisFlow Worker 及原 R2。原 R2 公開美股清單為備援。
-- MCP HTTPS 端點 `/mcp`。如需私有 watchlist，原機制要求 `ENABLE_PRIVATE_WATCHLIST=true` 及 `MCP_READ_TOKEN`，預設不開放。
-- `node mcp/test.mjs` 和 `node mcp/test-shared-routes.mjs` 是模擬上游測試，不是已部署服務測試。詳細見根目錄 `TEST_REPORT.md`。
+## Cloudflare Dashboard 部署
+
+1. Worker 名稱：`axisflow-mcp`。
+2. Edit code → 用 `mcp/worker-dashboard.mjs` 全部覆蓋原本程式 → Deploy。此檔為獨立單檔，無外部 import，不需 npm 或 Wrangler。
+3. Settings → Bindings：R2 bucket `JSON_BUCKET` → `axisflow-data`；Service binding `SSTATE_MARKET` → `axisflow`（Production）。沿用原變數名稱。
+4. Settings → Variables：`UPSTREAM_BASE_URL` = `https://axisflow.levinlive1984.workers.dev`；`ENABLE_PRIVATE_WATCHLIST` = `false`（預設，不需額外 token）。
+5. 健康檢查 `https://axisflow-mcp.levinlive1984.workers.dev/health`；MCP URL `https://axisflow-mcp.levinlive1984.workers.dev/mcp`。
+6. 不需設定 Telegram、GitHub、Callback Token 或 CoinGlass API Key 於 MCP Worker。主 Worker 原設定獨立保留。既有 CMC Worker 若仍遇 429，MCP 可能無法提供該資料；不更換來源、不捏造資料。
+
+## GitHub 原始碼同步
+
+將 ZIP 中的 `mcp/` 資料夾覆蓋原 AxisFlow 專案同名目錄。根目錄 `monitor-engine.js` 保持原版。需要重新生成 dashboard 檔時，從專案根目錄執行 `python mcp/build-dashboard.py`。Wrangler 使用 `mcp/wrangler.toml`。
+
+`find_symbols` 現在直接搜尋統一的 Pionex PERP 清單（包含美股代幣），不再接受 `market` 參數。裸代碼別名仍可依完整派網清單解析，如 NVDA→NVDAX；已存在的精確代碼優先。R2 仍需要完整合約同步流程產生 `pionex/cache/monitor_universe.json`。
+
+## 驗收
+
+- `node mcp/test.mjs`：25 項通過。
+- `TEST_DASHBOARD=1 node mcp/test.mjs`：同一組 25 項通過，直接測試單檔部署產物。
+- `node mcp/test-shared-routes.mjs`：主 Worker 模擬上游路由測試通過（驗證時使用另行交付的新版 AxisFlow_worker.js）。
+- 正式網址：本地環境無法解析兩個 workers.dev 網域，未完成線上驗收。部署後須檢查實際 /health、MCP initialize / tools/list、真實 Pionex 行情與 CMC / CoinGlass 資料。
+- 這是 MCP 模組的版本號，不是全站 AxisFlow 版本升級；不修改前端。

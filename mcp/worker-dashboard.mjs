@@ -1,4 +1,4 @@
-// AxisFlow MCP v1.0.0-rc.1 single-file dashboard deployment.
+// AxisFlow MCP v1.0.0-rc.2 single-file dashboard deployment.
 (function (root, factory) {
   const api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -565,18 +565,6 @@ async function loadR2Universe(bucket){
  if(!Array.isArray(data?.symbols)||!data.symbols.length)throw Error('R2 universe invalid or empty');
  return data;
 }
-// A second Pionex-sourced R2 directory covers tokenized US stocks independently
-// of the all-contract universe mirror. Do not consult TradingView or other exchanges.
-async function loadR2StockUniverse(bucket){
- if(!bucket || typeof bucket.get!=='function')throw Error('R2 JSON_BUCKET binding unavailable');
- const object=await bucket.get('pionex/symbols/us_stock_symbols.json');
- if(!object)throw Error('Pionex US-stock R2 directory missing');
- const payload=JSON.parse(await object.text());
- if(!Array.isArray(payload?.symbols)||!payload?.symbol_map)throw Error('Invalid Pionex US-stock R2 directory');
- const symbols=payload.symbols.map(base=>({symbol:payload.symbol_map[base],base,quote:'USDT',type:'PERP',status:'TRADING'}));
- return {symbols,fetched_at:payload.generated_at,partial:true,schema_version:payload.schema_version};
-}
-
 async function getPionexContracts(args = {}, { getJSON, monitorOrigin, bucket } = {}) {
   if (typeof getJSON !== 'function') throw Error('getJSON is required');
   const type = args.type || 'PERP';
@@ -633,13 +621,6 @@ async function getPionexContracts(args = {}, { getJSON, monitorOrigin, bucket } 
         problems.push(candidate.name + ': ' + String(e.message || e));
       }
     }
-    if(!rows.length && type==='PERP'){
-      try{
-        const payload=await loadR2StockUniverse(bucket);
-        rows=cleanRows(payload.symbols,'PERP');source='PIONEX_US_STOCK_R2_ONLY';fetchedAt=payload.fetched_at||null;partial=true;
-        warnings.push('Only Pionex US-stock directory was available; full PERP universe unavailable (partial).');
-      }catch(e){problems.push('PIONEX_US_STOCK_R2: '+String(e.message||e));}
-    }
     if (!rows.length) throw Error('All Pionex symbol sources unavailable: ' + [...warnings, ...problems].join('; '));
     if (problems.length) warnings.push(...problems);
   }
@@ -654,9 +635,7 @@ async function getPionexContracts(args = {}, { getJSON, monitorOrigin, bucket } 
     symbols: results, warnings,
     source_note: source === 'PIONEX_OFFICIAL_API'
       ? 'Official Pionex publicly listed active USDT symbols at request time.'
-      : source === 'PIONEX_US_STOCK_R2_ONLY'
-        ? 'Pionex-sourced stock directory from R2; partial PERP coverage (stocks only), no other exchange.'
-        : 'Shared monitor universe from R2; complete only as of its fetched_at timestamp, not a live official API confirmation.'
+      : 'Shared monitor universe from R2; complete only as of its fetched_at timestamp, not a live official API confirmation.'
   };
 }
 
@@ -776,8 +755,8 @@ const __radar_data=(()=>{
  */
 const {fetchCoinGlass}=__coinglass_reader;
 
-const BASE='https://white-meadow-16bc.youjianchonglangshou.workers.dev';
-const CMC='https://cmc-fear-greed.youjianchonglangshou.workers.dev';
+const BASE='https://axisflow.levinlive1984.workers.dev';
+const CMC='https://cmc-fear-greed.levinlive1984.workers.dev';
 const CMC_PUBLIC='https://pro-api.coinmarketcap.com/public-api/v3/fear-and-greed';
 const SCANNER='https://scanner.tradingview.com/crypto/scan';
 const H=3600000,MS=900000;
@@ -1045,7 +1024,7 @@ return {normalizeSymbol,extractCoinGlass,resolveCoinGlass,candidateZones,getLiqu
 
 const __worker=(()=>{
 /**
- * AxisFlow MCP v0.3.4 – Pionex-only quote and indicator Worker.
+ * AxisFlow MCP v1.0.0-rc.2 – Pionex-only quote and indicator Worker.
  * Imports the ORIGINAL root monitor-engine.js without changing any indicator formulas.
  */
 
@@ -1056,10 +1035,8 @@ const { getLiquidityBounds, getFearGreedToday }=__radar_data;
 const { getPionexContracts }=__pionex_contracts;
 
 const Engine = globalThis.SStateMonitorEngine;
-const DEFAULT_UPSTREAM = 'https://white-meadow-16bc.youjianchonglangshou.workers.dev';
-const US_STOCK_R2_URL = 'https://pub-8840e93658904e0aabc7fbe666af2444.r2.dev/pionex/symbols/us_stock_symbols.json';
-const STOCK_R2_KEY='pionex/symbols/us_stock_symbols.json';
-const VERSION = '1.0.0-rc.1';
+const DEFAULT_UPSTREAM = 'https://axisflow.levinlive1984.workers.dev';
+const VERSION = '1.0.0-rc.2';
 const SCHEMA = {type:'object',additionalProperties:false};
 const symbolList = n => ({type:'array',items:{type:'string',minLength:1,maxLength:45},minItems:1,maxItems:n});
 const symProps = {symbols:symbolList(20),type:{type:'string',enum:['PERP','SPOT']},use_live:{type:'boolean'}};
@@ -1069,10 +1046,10 @@ const TOOLS=[
 {name:'get_pionex_contracts',description:'Search Pionex official contract universe, then the existing Pionex-sourced R2 universe when rate limited; source, timestamp, staleness and partial flags are explicit. No third-party symbol source.',inputSchema:{...SCHEMA,properties:{type:{type:'string',enum:['PERP','SPOT','ALL']},query:{type:'string',maxLength:50},offset:{type:'integer',minimum:0,maximum:20000},limit:{type:'integer',minimum:1,maximum:2000}}}},
 {name:'get_market_states',description:'Pionex-only daily midline and HA, using original indicator engine; Pionex WebSocket TRADE quotes + Pionex 1D OHLC (R2/direct). Never cross-exchange spot proxies; missing data remains unavailable.',inputSchema:{...SCHEMA,properties:symProps,required:['symbols']}},
 {name:'scan_market_states',description:'Filter Pionex-only technical states; does not match cross-exchange proxies or stale signal rows. Uses original daily indicator engine.',inputSchema:{...SCHEMA,properties:{...symProps,symbols:symbolList(30),source:{type:'string',enum:['symbols','watchlist']},midline:{type:'string',enum:['rising','flat','flattening','falling','unknown']},average_k:{type:'string',enum:['yellow','purple','gray']},limit:{type:'integer',minimum:1,maximum:30},sort_by:{type:'string',enum:['symbol','day_change_pct','midline']}},required:[]}},
-{name:'get_symbol_detail',description:'Pionex-only market detail and daily original indicators; token stock aliases like NVDA resolve to NVDAX, using R2 directory. No third-party indicator proxy.',inputSchema:{...SCHEMA,properties:{symbol:{type:'string'},type:{type:'string',enum:['PERP','SPOT']},use_live:{type:'boolean'}},required:['symbol']}},
+{name:'get_symbol_detail',description:'Pionex-only market detail and daily original indicators; token stock aliases like NVDA resolve to NVDAX, only when confirmed by the unified Pionex contract universe. No third-party indicator proxy.',inputSchema:{...SCHEMA,properties:{symbol:{type:'string'},type:{type:'string',enum:['PERP','SPOT']},use_live:{type:'boolean'}},required:['symbol']}},
 {name:'get_pionex_quotes',description:'One-shot Pionex TRADE WebSocket snapshot via the same radar Worker relay; only Pionex official tickers as same-exchange fallback; never Gate/other exchanges. Returns source per price.',inputSchema:{...SCHEMA,properties:{symbols:symbolList(20)},required:['symbols']}},
 {name:'get_watchlist',description:'Read private monitoring watchlist ONLY when ENABLE_PRIVATE_WATCHLIST=true and MCP_READ_TOKEN matches Authorization bearer token.',inputSchema:{...SCHEMA,properties:{}}},
-{name:'find_symbols',description:'For us-stock, search the actual Pionex tokenized-stock directory from the existing R2 source; crypto searches the official Pionex contract universe.',inputSchema:{...SCHEMA,properties:{market:{type:'string',enum:['crypto','us-stock']},query:{type:'string',minLength:1,maxLength:40},limit:{type:'integer',minimum:1,maximum:50}},required:['query']}},
+{name:'find_symbols',description:'Search all active Pionex USDT PERP contracts, including tokenized stocks, from the official or shared R2 universe. No separate stock directory.',inputSchema:{...SCHEMA,properties:{query:{type:'string',minLength:1,maxLength:40},limit:{type:'integer',minimum:1,maximum:50}},required:['query']}},
 ];
 const byName = new Map(TOOLS.map(t=>[t.name,t]));
 const j = (data,status=200,headers={}) => new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...headers}});
@@ -1112,27 +1089,27 @@ function canonMany(raw,type,max){
  if(!Array.isArray(raw)||raw.length<1||raw.length>max)throw Error('symbols must have 1 to '+max+' elements');
  return [...new Map(raw.map(x=>{let y=canonical(x,type);return [y.symbol,y]})).values()];
 }
-// R2 stock directory is generated from Pionex active stock contracts, not another exchange's market data.
-async function stockDirectory(env){
- let data=null,from=null;
- try{const object=await env.JSON_BUCKET?.get(STOCK_R2_KEY);if(object){data=JSON.parse(await object.text());from='PIONEX_STOCK_R2_DIRECT';}}catch(_){/* try public same R2 object */}
- if(!data){data=await readJson(US_STOCK_R2_URL);from='PIONEX_STOCK_R2_PUBLIC';}
- if(!Array.isArray(data?.symbols)||!data.symbols.length||typeof data?.symbol_map!=='object')throw Error('Pionex stock symbol directory missing');
+// Alias resolution uses the SAME complete contract directory as general search.
+// Prefer the shared R2 mirror for repeated quote/detail calls, then the existing official/Worker fallback.
+async function contractDirectory(env){
+ let rows=null;
+ try{
+  const obj=await env.JSON_BUCKET?.get('pionex/cache/monitor_universe.json');
+  if(obj){const p=JSON.parse(await obj.text());if(Array.isArray(p.symbols)&&p.symbols.length&&p.partial!==true&&p.fetched_at&&Date.now()-Date.parse(p.fetched_at)<8*3600000)rows=p.symbols;}
+ }catch(_){}
+ if(!rows){const p=await getPionexContracts({type:'PERP'},{getJSON:(url,options)=>readJson(url,options,marketFetch(env)),monitorOrigin:upstream(env),bucket:env.JSON_BUCKET});rows=p.symbols;}
  const symbols=new Map();
- for(const key of data.symbols){const short=String(key).toUpperCase(),full=String(data.symbol_map[short]||'').toUpperCase();
-  if(/^[A-Z0-9]{1,35}$/.test(short)&&/^[A-Z0-9]{1,35}_USDT_PERP$/.test(full))symbols.set(short,full);
- }
- return {symbols,source:from,generated_at:data.generated_at||null,verified_source:data.source||null};
+ for(const row of rows){const full=String(row?.symbol||'').toUpperCase(),base=full.replace(/_USDT_PERP$/,'');if(row?.active!==false&&row?.enable!==false&&(!row?.status||['TRADING','ACTIVE','ONLINE'].includes(String(row.status).toUpperCase()))&&/^[A-Z0-9._-]{1,45}_USDT_PERP$/.test(full))symbols.set(base,full);}
+ return {symbols};
 }
-async function resolveSymbol(raw,type,stock){
+async function resolveSymbol(raw,type,dir){
  const c=canonical(raw,type);
- if(c.type!=='PERP'||!stock?.symbols?.size)return c;
+ if(c.type!=='PERP'||!dir?.symbols?.size)return c;
  let name=c.symbol.replace(/_USDT_PERP$/,'');
- if(name==='CL')name='WTI';
- if(stock.symbols.has(name))return {symbol:stock.symbols.get(name),type:'PERP'};
- // Bare US equity ticker, e.g. NVDA -> NVDAX, MU -> MUX, INTC -> INTCX.
- // Map only if the actual Pionex directory contains that EXACT token pair.
- if(stock.symbols.has(name+'X'))return {symbol:stock.symbols.get(name+'X'),type:'PERP'};
+ // An explicitly named pair or existing exact ticker always wins over aliases.
+ if(dir.symbols.has(name)||/_PERP$|_USDT$/i.test(String(raw)))return c;
+ if(name==='CL'&&dir.symbols.has('WTI'))return {symbol:dir.symbols.get('WTI'),type:'PERP'};
+ if(dir.symbols.has(name+'X'))return {symbol:dir.symbols.get(name+'X'),type:'PERP'};
  return c;
 }
 async function resolveMany(raw,type,max,stock){
@@ -1229,26 +1206,20 @@ function validate(name,args){
  for(const k of tool.inputSchema.required||[])if(!(k in args))throw Error('missing argument: '+k);
 }
 async function invoke(name,args,env,req){
- const market=args.market==='us-stock'?'us-stock':'crypto';
  if(name==='get_liquidation_bounds'){if(args.allow_proxy===true)throw Error('Proxy liquidation zones disabled; CoinGlass 7D only');return getLiquidityBounds(args.symbol,{allowProxy:false,upstream:upstream(env)});}
  if(name==='get_fear_greed_today')return getFearGreedToday();
  if(name==='get_pionex_contracts')return getPionexContracts(args,{getJSON:(url,options)=>readJson(url,options,marketFetch(env)),monitorOrigin:upstream(env),bucket:env.JSON_BUCKET});
- if(name==='get_pionex_quotes'){let dir=null;try{dir=await stockDirectory(env)}catch(_){};const items=await resolveMany(args.symbols,'PERP',20,dir);const d=await getPionexQuotes(items.map(x=>x.symbol),{relay:upstream(env),fetcher:marketFetch(env),fetchJson:(url,options)=>readJson(url,options,marketFetch(env))});return {as_of:new Date().toISOString(),results:items.map(x=>d.quotes.get(x.symbol)||{symbol:x.symbol,available:false}),websocket_count:d.received_ws,pionex_rest_count:d.received_pionex_rest,missing:d.missing,warnings:d.warnings};}
+ if(name==='get_pionex_quotes'){let dir=null;try{dir=await contractDirectory(env)}catch(_){};const items=await resolveMany(args.symbols,'PERP',20,dir);const d=await getPionexQuotes(items.map(x=>x.symbol),{relay:upstream(env),fetcher:marketFetch(env),fetchJson:(url,options)=>readJson(url,options,marketFetch(env))});return {as_of:new Date().toISOString(),results:items.map(x=>d.quotes.get(x.symbol)||{symbol:x.symbol,available:false}),websocket_count:d.received_ws,pionex_rest_count:d.received_pionex_rest,missing:d.missing,warnings:d.warnings};}
  if(name==='get_watchlist')return privateWatchlist(env,req);
  if(name==='find_symbols'){
   const q=String(args.query||'').toUpperCase().trim();if(!q||q.length>40)throw Error('query required');
-  if(market==='us-stock'){
-   const dir=await stockDirectory(env),rows=[...dir.symbols].map(([base,symbol])=>({symbol:base,ticker:base,api_symbol:symbol,market:'PIONEX_US_STOCK_PERP'}));
-   const matches=rows.filter(x=>x.symbol.includes(q)||x.api_symbol.includes(q)||x.symbol.replace(/X$/,'')===q);
-   return {market,kind:'pionex_us_stock_directory',source:dir.source,generated_at:dir.generated_at,total:rows.length,matched_total:matches.length,rows:matches.slice(0,Math.min(50,Math.max(1,Number(args.limit)||20)))};
-  }
   const result=await getPionexContracts({type:'PERP',query:q,limit:Math.min(50,Math.max(1,Number(args.limit)||20))},{getJSON:(url,options)=>readJson(url,options,marketFetch(env)),monitorOrigin:upstream(env),bucket:env.JSON_BUCKET});
-  return {market,kind:'pionex_contract_universe',source:result.source,total:result.total,matched_total:result.matched_total,partial:result.partial,stale:result.stale,rows:result.symbols.map(x=>({symbol:x.base,api_symbol:x.symbol,market:'PIONEX_PERP'}))};
+  return {market:'PIONEX_PERP',kind:'pionex_contract_universe',source:result.source,total:result.total,matched_total:result.matched_total,partial:result.partial,stale:result.stale,rows:result.symbols.map(x=>({symbol:x.base,api_symbol:x.symbol,market:'PIONEX_PERP'}))};
  }
- if(name==='get_symbol_detail'){let dir=null;try{dir=await stockDirectory(env)}catch(_){};return collect(env,[await resolveSymbol(args.symbol,args.type,dir)],{detail:true,live:args.use_live!==false});}
- if(name==='get_market_states'){let dir=null;try{dir=await stockDirectory(env)}catch(_){};return collect(env,await resolveMany(args.symbols,args.type,20,dir),{live:args.use_live!==false});}
+ if(name==='get_symbol_detail'){let dir=null;try{dir=await contractDirectory(env)}catch(_){};return collect(env,[await resolveSymbol(args.symbol,args.type,dir)],{detail:true,live:args.use_live!==false});}
+ if(name==='get_market_states'){let dir=null;try{dir=await contractDirectory(env)}catch(_){};return collect(env,await resolveMany(args.symbols,args.type,20,dir),{live:args.use_live!==false});}
  if(name==='scan_market_states'){
-  let dir=null;try{dir=await stockDirectory(env)}catch(_){};const items=args.source==='watchlist'?await resolveMany((await privateWatchlist(env,req)).items.slice(0,30).map(x=>x.symbol),args.type,30,dir):await resolveMany(args.symbols,args.type,30,dir);
+  let dir=null;try{dir=await contractDirectory(env)}catch(_){};const items=args.source==='watchlist'?await resolveMany((await privateWatchlist(env,req)).items.slice(0,30).map(x=>x.symbol),args.type,30,dir):await resolveMany(args.symbols,args.type,30,dir);
   const data=await collect(env,items,{live:args.use_live!==false});
   let rows=data.results.filter(x=>!x.error && x.signal_usable);
   for(const key of ['midline','average_k'])if(args[key])rows=rows.filter(x=>x[key]===args[key]);
@@ -1272,7 +1243,7 @@ const worker={
   if(!p||Array.isArray(p)||p.jsonrpc!=='2.0'||typeof p.method!=='string')return j(error(p?.id??null,-32600,'Invalid Request'),400);
   if(p.method.startsWith('notifications/'))return new Response(null,{status:202});
   if(!Object.hasOwn(p,'id'))return j(error(null,-32600,'Missing JSON-RPC id'),400);
-  if(p.method==='initialize')return j(good(p.id,{protocolVersion:['2025-03-26','2025-06-18','2025-11-25'].includes(p.params?.protocolVersion)?p.params.protocolVersion:'2025-03-26',capabilities:{tools:{listChanged:false}},serverInfo:{name:'sstate-market-terminal',version:VERSION},instructions:'Read-only. Pionex TRADE WebSocket/same-exchange official tickers; Pionex historical OHLC only. No Gate/Binance/OKX/Bybit indicator proxies. Original daily indicator engine; disclose source/freshness. Taiwan reset 08:00.'}));
+  if(p.method==='initialize')return j(good(p.id,{protocolVersion:['2025-03-26','2025-06-18','2025-11-25'].includes(p.params?.protocolVersion)?p.params.protocolVersion:'2025-03-26',capabilities:{tools:{listChanged:false}},serverInfo:{name:'axisflow',version:VERSION},instructions:'Read-only. Pionex TRADE WebSocket/same-exchange official tickers; Pionex historical OHLC only. No Gate/Binance/OKX/Bybit indicator proxies. Original daily indicator engine; disclose source/freshness. Taiwan reset 08:00.'}));
   if(p.method==='ping')return j(good(p.id,{}));
   if(p.method==='tools/list')return j(good(p.id,{tools:TOOLS.map(t=>({...t,annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:true}}))}));
   if(p.method==='tools/call'){

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import worker from './worker.mjs';
+const worker=(await import(process.env.TEST_DASHBOARD==='1'?'./worker-dashboard.mjs':'./worker.mjs')).default;
 import {getPionexQuotes,websocketQuotes} from './pionex-live.mjs';
 import {getPionexContracts} from './pionex-contracts.mjs';
 import '../monitor-engine.js';
@@ -12,8 +12,7 @@ let r2Enabled=true, klineEnabled=true, wsEnabled=true, wsTradeEnabled=true, toda
 const env={JSON_BUCKET:{get:async(key)=>{
  if(!r2Enabled)return null;
  let p=null;
- if(key==='pionex/symbols/us_stock_symbols.json')p=stock;
- else if(key==='pionex/cache/monitor_universe.json')p=universe;
+ if(key==='pionex/cache/monitor_universe.json')p=universe;
  else if(key.startsWith('pionex/cache/monitor_klines/1D/'))p={symbol:decodeURIComponent(key.split('/').at(-1).replace(/\.json$/,'')),fetched_at:new Date().toISOString(),klines:todayPresent?candles:candles.slice(0,-1)};
  return p?{text:async()=>JSON.stringify(p)}:null;
 }}};
@@ -39,13 +38,13 @@ globalThis.fetch=async(url,opts={})=>{
  if(u.hostname==='api.pionex.com'&&u.pathname==='/api/v1/market/klines')return new Response('{}',{status:429});
  if(u.pathname==='/api/monitor/klines'){if(!upstreamAvailable)return new Response('{}',{status:404});return new Response(JSON.stringify({ok:true,source:'PIONEX_LIVE',fetched_at:new Date().toISOString(),klines:candles}));}
  if(u.pathname==='/api/monitor/symbols')return new Response('{}',{status:404});
- if(u.pathname.endsWith('us_stock_symbols.json'))return new Response(JSON.stringify(stock));
+ if(u.pathname.endsWith('us_stock_symbols.json'))throw Error('retired stock directory must not be requested');
  if(u.pathname==='/api/snapshot')return snapshotAvailable?new Response(JSON.stringify({records:[{symbol:'BTC',api_symbol:'BTC_USDT_PERP'}]})):new Response('{}',{status:404});
  if(u.pathname==='/api/champion/performance')return new Response(JSON.stringify({win_rate:.52}));
  if(u.pathname==='/api/model/active')return new Response(JSON.stringify({version:'test'}));
  if(u.hostname==='fapi.coinglass.com')return new Response('{}',{status:403});
- if(u.hostname==='cmc-fear-greed.youjianchonglangshou.workers.dev'&&u.pathname==='/api/latest')return new Response(JSON.stringify({data:{timestamp:Math.round(Date.now()/1000),value:42}}));
- if(u.hostname==='cmc-fear-greed.youjianchonglangshou.workers.dev'&&u.pathname==='/api/historical')return new Response(JSON.stringify({data:[{timestamp:Math.round(Date.now()/1000)-86400,value:35},{timestamp:Math.round(Date.now()/1000),value:42}]}));
+ if(u.hostname==='cmc-fear-greed.levinlive1984.workers.dev'&&u.pathname==='/api/latest')return new Response(JSON.stringify({data:{timestamp:Math.round(Date.now()/1000),value:42}}));
+ if(u.hostname==='cmc-fear-greed.levinlive1984.workers.dev'&&u.pathname==='/api/historical')return new Response(JSON.stringify({data:[{timestamp:Math.round(Date.now()/1000)-86400,value:35},{timestamp:Math.round(Date.now()/1000),value:42}]}));
  throw Error('unexpected upstream '+u);
 };
 const pass=[];
@@ -55,18 +54,19 @@ async function rpc(name,args={},opts=env){
  const out=await worker.fetch(req,opts);const json=await out.json();if(json.error)throw Error(JSON.stringify(json.error));return json.result;
 }
 try{
- await check('MCP AxisFlow healthy',async()=>{let r=await worker.fetch(new Request('https://sstate-mcp.test/health'));let p=await r.json();assert.equal(p.version,'1.0.0-rc.1')});
+ await check('MCP AxisFlow healthy',async()=>{let r=await worker.fetch(new Request('https://sstate-mcp.test/health'));let p=await r.json();assert.equal(p.version,'1.0.0-rc.2')});
  await check('MCP tool list contains Pionex WS quotes',async()=>{let r=await worker.fetch(new Request('https://sstate-mcp.test/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})}));let p=(await r.json()).result.tools;assert(p.some(x=>x.name==='get_pionex_quotes'));});
  await check('R2 original Pionex universe when official rate limits',async()=>{const r=await rpc('get_pionex_contracts',{query:'NVDAX'});assert.equal(r.isError,false);assert.equal(r.structuredContent.source,'SSTATE_R2_DIRECT');assert.equal(r.structuredContent.symbols[0].symbol,'NVDAX_USDT_PERP');});
- await check('stock-only R2 fallback with complete universe missing is partial, no other exchange',async()=>{
-  const stockOnly={get:async(key)=>key==='pionex/symbols/us_stock_symbols.json'?{text:async()=>JSON.stringify(stock)}:null};
-  const p=await getPionexContracts({query:'NVDAX'},{getJSON:async()=>{throw Error('Pionex 429')},monitorOrigin:null,bucket:stockOnly});
-  assert.equal(p.source,'PIONEX_US_STOCK_R2_ONLY');assert.equal(p.partial,true);
-  assert.equal(p.symbols[0].symbol,'NVDAX_USDT_PERP');
+ await check('retired stock-only R2 is never used',async()=>{
+  const keys=[];const stockOnly={get:async(key)=>{keys.push(key);return key==='pionex/symbols/us_stock_symbols.json'?{text:async()=>JSON.stringify(stock)}:null;}};
+  await assert.rejects(()=>getPionexContracts({query:'NVDAX'},{getJSON:async()=>{throw Error('Pionex 429')},monitorOrigin:null,bucket:stockOnly}),/All Pionex symbol sources unavailable/);
+  assert.deepEqual(keys,['pionex/cache/monitor_universe.json']);
  });
- await check('us-stock symbol lookup uses Pionex directory not broken snapshot',async()=>{const p=(await rpc('find_symbols',{market:'us-stock',query:'NVDAX'})).structuredContent;assert.equal(p.rows[0].api_symbol,'NVDAX_USDT_PERP');assert.equal(p.source,'PIONEX_STOCK_R2_DIRECT');});
- await check('us-stock bare NVDA lookup -> NVDAX real pair',async()=>{const p=(await rpc('find_symbols',{market:'us-stock',query:'NVDA'})).structuredContent;assert.equal(p.rows[0].api_symbol,'NVDAX_USDT_PERP');});
- await check('real websocket uses same relay and trade topic',async()=>{const d=await websocketQuotes(['NVDAX_USDT_PERP'],{relay:'https://white-meadow-16bc.youjianchonglangshou.workers.dev',waitMs:500});assert.equal(d.quotes.get('NVDAX_USDT_PERP').source,'PIONEX_WEBSOCKET_TRADE');});
+ await check('unified symbol lookup includes Pionex stock token',async()=>{const p=(await rpc('find_symbols',{query:'NVDAX'})).structuredContent;assert.equal(p.rows[0].api_symbol,'NVDAX_USDT_PERP');assert.equal(p.source,'SSTATE_R2_DIRECT');});
+ await check('bare NVDA lookup -> NVDAX real pair',async()=>{const p=(await rpc('find_symbols',{query:'NVDA'})).structuredContent;assert.equal(p.rows[0].api_symbol,'NVDAX_USDT_PERP');});
+ await check('new CMC route and no retired endpoints',async()=>{requests.length=0;const p=(await rpc('get_fear_greed_today')).structuredContent;assert.equal(p.value,42);assert(requests.some(x=>x.includes('cmc-fear-greed.levinlive1984.workers.dev/api/latest')));assert(!requests.some(x=>/youjianchonglangshou|us_stock_symbols/.test(x)));});
+ await check('MCP initializes with new brand and no separate market selector',async()=>{const req=(method,params)=>worker.fetch(new Request('https://axisflow-mcp.test/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}));const p=(await (await req('initialize',{protocolVersion:'2025-06-18'})).json()).result;assert.equal(p.serverInfo.name,'axisflow');const tools=(await (await req('tools/list')).json()).result.tools;assert.equal(tools.length,9);assert(!('market' in tools.find(t=>t.name==='find_symbols').inputSchema.properties));});
+ await check('real websocket uses same relay and trade topic',async()=>{const d=await websocketQuotes(['NVDAX_USDT_PERP'],{relay:'https://axisflow.levinlive1984.workers.dev',waitMs:500});assert.equal(d.quotes.get('NVDAX_USDT_PERP').source,'PIONEX_WEBSOCKET_TRADE');});
  await check('Pionex quote alias NVDA resolves to NVDAX',async()=>{const p=(await rpc('get_pionex_quotes',{symbols:['NVDA']})).structuredContent;assert.equal(p.results[0].symbol,'NVDAX_USDT_PERP');assert.equal(p.websocket_count,1);});
  await check('market states source Pionex-only even when main Worker OHLC 404',async()=>{const p=(await rpc('get_market_states',{symbols:['NVDA','HOODX','BTC']})).structuredContent;assert.equal(p.success,3);for(const x of p.results){assert.equal(x.cross_exchange_proxy,false);assert.equal(x.kline_source,'PIONEX_R2_DIRECT');assert.equal(x.indicator_market_basis,'PIONEX_PERP');assert.equal(x.signal_usable,true);assert(!x.kline_source.includes('GATE'));}assert.equal(p.quote_diagnostics.websocket,3);});
  await check('live quote updates same-day K line but not prior historical days',async()=>{const p=(await rpc('get_symbol_detail',{symbol:'NVDA'})).structuredContent.results[0];assert.equal(p.price,200);assert.equal(p.is_live_quote,true);assert.equal(p.indicator_quote_applied,true);assert.equal(p.last_kline_time,new Date(today).toISOString());});
@@ -82,10 +82,10 @@ try{
  await check('Pionex WS failure has typed warning',async()=>{wsEnabled=false;const p=(await rpc('get_pionex_quotes',{symbols:['HOODX']})).structuredContent;assert.equal(p.results[0].source,'PIONEX_WORKER_TICKERS');assert(p.warnings.some(x=>x.includes('WebSocket')));wsEnabled=true;});
  await check('never call third-party scan or spot proxies during scan',async()=>{requests.length=0;await rpc('scan_market_states',{symbols:['NVDAX','BTC']});assert.equal(requests.filter(x=>/scanner.tradingview|gateio.ws|binance.com|bybit.com|okx.com|cryptocompare/i.test(x)).length,0);});
  await check('service binding routes same-account WS and OHLC without public 404',async()=>{
-  let bound=[];const mock=globalThis.fetch;globalThis.fetch=async(url,opts)=>{if(new URL(url).hostname==='white-meadow-16bc.youjianchonglangshou.workers.dev')return new Response('{}',{status:404});return mock(url,opts);};
-  const binding={fetch:async(req)=>{let u=new URL(req.url);bound.push(u.pathname);assert.equal(req.method,'GET');if(u.pathname==='/api/monitor/ws'){assert.equal(req.headers.get('Upgrade'),'websocket');return {status:101,webSocket:new FakeWS()};}if(u.pathname==='/api/monitor/klines')return Response.json({ok:true,source:'PIONEX_LIVE',fetched_at:new Date().toISOString(),klines:candles});throw Error('unexpected binding '+u);}};
-  try{const p=(await rpc('get_symbol_detail',{symbol:'BTC'}, {SSTATE_MARKET:binding})).structuredContent.results[0];assert.equal(p.is_live_quote,true);assert.equal(p.signal_usable,true);assert.equal(p.kline_source,'PIONEX_WORKER_PIONEX_LIVE');assert.deepEqual(bound,['/api/monitor/ws','/api/monitor/klines']);}finally{globalThis.fetch=mock;}
+  let bound=[];const mock=globalThis.fetch;globalThis.fetch=async(url,opts)=>{if(new URL(url).hostname==='axisflow.levinlive1984.workers.dev')return new Response('{}',{status:404});return mock(url,opts);};
+  const binding={fetch:async(req)=>{let u=new URL(req.url);bound.push(u.pathname);assert.equal(req.method,'GET');if(u.pathname==='/api/monitor/symbols')return Response.json(universe);if(u.pathname==='/api/monitor/ws'){assert.equal(req.headers.get('Upgrade'),'websocket');return {status:101,webSocket:new FakeWS()};}if(u.pathname==='/api/monitor/klines')return Response.json({ok:true,source:'PIONEX_LIVE',fetched_at:new Date().toISOString(),klines:candles});throw Error('unexpected binding '+u);}};
+  try{const p=(await rpc('get_symbol_detail',{symbol:'BTC'}, {SSTATE_MARKET:binding})).structuredContent.results[0];assert.equal(p.is_live_quote,true);assert.equal(p.signal_usable,true);assert.equal(p.kline_source,'PIONEX_WORKER_PIONEX_LIVE');assert.deepEqual(bound,['/api/monitor/symbols','/api/monitor/ws','/api/monitor/klines']);}finally{globalThis.fetch=mock;}
  });
- await check('service binding ticker fallback stays on Pionex',async()=>{let paths=[];const p=(await rpc('get_pionex_quotes',{symbols:['BTC']},{SSTATE_MARKET:{fetch:async(req)=>{let u=new URL(req.url);paths.push(u.pathname);if(u.pathname==='/api/monitor/ws')return {status:502};return Response.json({tickers:[{symbol:'BTC_USDT_PERP',price:80000,time:Date.now()}]});}}})).structuredContent;assert.equal(p.results[0].source,'PIONEX_WORKER_TICKERS');assert.deepEqual(paths,['/api/monitor/ws','/api/monitor/tickers']);});
+ await check('service binding ticker fallback stays on Pionex',async()=>{let paths=[];const p=(await rpc('get_pionex_quotes',{symbols:['BTC']},{SSTATE_MARKET:{fetch:async(req)=>{let u=new URL(req.url);paths.push(u.pathname);if(u.pathname==='/api/monitor/symbols')return Response.json(universe);if(u.pathname==='/api/monitor/ws')return {status:502};return Response.json({tickers:[{symbol:'BTC_USDT_PERP',price:80000,time:Date.now()}]});}}})).structuredContent;assert.equal(p.results[0].source,'PIONEX_WORKER_TICKERS');assert.deepEqual(paths,['/api/monitor/symbols','/api/monitor/ws','/api/monitor/tickers']);});
  console.log('TOTAL',pass.length,'PASS');
 }finally{globalThis.fetch=oldFetch;}

@@ -6,8 +6,8 @@
  */
 import {fetchCoinGlass} from './coinglass-reader.mjs';
 
-const BASE='https://white-meadow-16bc.youjianchonglangshou.workers.dev';
-const CMC='https://cmc-fear-greed.youjianchonglangshou.workers.dev';
+const BASE='https://axisflow.levinlive1984.workers.dev';
+const CMC='https://cmc-fear-greed.levinlive1984.workers.dev';
 const CMC_PUBLIC='https://pro-api.coinmarketcap.com/public-api/v3/fear-and-greed';
 const SCANNER='https://scanner.tradingview.com/crypto/scan';
 const H=3600000,MS=900000;

@@ -41,18 +41,6 @@ async function loadR2Universe(bucket){
  if(!Array.isArray(data?.symbols)||!data.symbols.length)throw Error('R2 universe invalid or empty');
  return data;
 }
-// A second Pionex-sourced R2 directory covers tokenized US stocks independently
-// of the all-contract universe mirror. Do not consult TradingView or other exchanges.
-async function loadR2StockUniverse(bucket){
- if(!bucket || typeof bucket.get!=='function')throw Error('R2 JSON_BUCKET binding unavailable');
- const object=await bucket.get('pionex/symbols/us_stock_symbols.json');
- if(!object)throw Error('Pionex US-stock R2 directory missing');
- const payload=JSON.parse(await object.text());
- if(!Array.isArray(payload?.symbols)||!payload?.symbol_map)throw Error('Invalid Pionex US-stock R2 directory');
- const symbols=payload.symbols.map(base=>({symbol:payload.symbol_map[base],base,quote:'USDT',type:'PERP',status:'TRADING'}));
- return {symbols,fetched_at:payload.generated_at,partial:true,schema_version:payload.schema_version};
-}
-
 export async function getPionexContracts(args = {}, { getJSON, monitorOrigin, bucket } = {}) {
   if (typeof getJSON !== 'function') throw Error('getJSON is required');
   const type = args.type || 'PERP';
@@ -109,13 +97,6 @@ export async function getPionexContracts(args = {}, { getJSON, monitorOrigin, bu
         problems.push(candidate.name + ': ' + String(e.message || e));
       }
     }
-    if(!rows.length && type==='PERP'){
-      try{
-        const payload=await loadR2StockUniverse(bucket);
-        rows=cleanRows(payload.symbols,'PERP');source='PIONEX_US_STOCK_R2_ONLY';fetchedAt=payload.fetched_at||null;partial=true;
-        warnings.push('Only Pionex US-stock directory was available; full PERP universe unavailable (partial).');
-      }catch(e){problems.push('PIONEX_US_STOCK_R2: '+String(e.message||e));}
-    }
     if (!rows.length) throw Error('All Pionex symbol sources unavailable: ' + [...warnings, ...problems].join('; '));
     if (problems.length) warnings.push(...problems);
   }
@@ -130,8 +111,6 @@ export async function getPionexContracts(args = {}, { getJSON, monitorOrigin, bu
     symbols: results, warnings,
     source_note: source === 'PIONEX_OFFICIAL_API'
       ? 'Official Pionex publicly listed active USDT symbols at request time.'
-      : source === 'PIONEX_US_STOCK_R2_ONLY'
-        ? 'Pionex-sourced stock directory from R2; partial PERP coverage (stocks only), no other exchange.'
-        : 'Shared monitor universe from R2; complete only as of its fetched_at timestamp, not a live official API confirmation.'
+      : 'Shared monitor universe from R2; complete only as of its fetched_at timestamp, not a live official API confirmation.'
   };
 }

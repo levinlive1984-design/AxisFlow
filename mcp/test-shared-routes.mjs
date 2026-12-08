@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('../cloudflare/worker.js',import.meta.url),'utf8');
 const worker=(await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))).default;
-const ROOT='https://white-meadow-16bc.youjianchonglangshou.workers.dev';
+const ROOT='https://axisflow.levinlive1984.workers.dev';
 const mockStore=new Map();const env={JSON_BUCKET:{get:async key=>mockStore.has(key)?{text:async()=>mockStore.get(key)}:null,put:async(key,v)=>mockStore.set(key,v)}};
 const old=globalThis.fetch;let requests=[];
 globalThis.fetch=async(raw,opts)=>{const u=new URL(raw);requests.push(u);if(u.hostname==='ws.pionex.com')return new Response(null,{status:403});assert.equal(u.hostname,'api.pionex.com');if(u.pathname.endsWith('/tickers'))return Response.json({data:{tickers:[{symbol:'BTC_USDT_PERP',close:'48000',time:Date.now()}]}});if(u.pathname.endsWith('/klines'))return Response.json({result:true,data:{klines:[{time:Date.now()-14400000,open:'48000',high:'49000',low:'47000',close:'48500',volume:'3'}]}});throw Error('unexpected '+u);};
