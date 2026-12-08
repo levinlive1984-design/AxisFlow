@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "baseVersion": "2.3.1-rc.1",
-  "title": "AxisFlow new-account endpoint migration candidate",
+  "title": "AxisFlow MouseTraderAI endpoint migration candidate",
   "releaseDate": "2026-12-08"
 }
