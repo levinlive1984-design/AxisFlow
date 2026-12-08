@@ -1,7 +1,6 @@
 // AxisFlow Worker — extracted from original backup, original R2 keys preserved.
 const PIONEX_RWA_CACHE_KEY = "pionex/cache/rwa_trade_rules.json";
 const PIONEX_RWA_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-const PIONEX_US_STOCK_SYMBOLS_KEY = "pionex/symbols/us_stock_symbols.json";
 const SECTOR_FLOW_KEY = "market/us-stock/sector_flow.json";
 const MONITOR_WATCHLIST_KEY = "terminal/monitor_watchlist.json";
 const RADAR_COLOR_MARKS_KEY = "terminal/radar_color_marks.json";
@@ -48,9 +47,6 @@ export default {
       // The independent legacy CMC Worker can be stale even after frontend refresh.
       if (request.method === "GET" && url.pathname.startsWith("/api/monitor/cmc-fear-greed/")) {
         return await serveOfficialCmcFearGreed(url, origin);
-      }
-      if (request.method === "GET" && url.pathname === "/api/symbols/us-stock") {
-        return await objectResponse(env, PIONEX_US_STOCK_SYMBOLS_KEY, origin, false, "us_stock_symbols.json");
       }
       if (request.method === "GET" && url.pathname === "/api/sector-flow") {
         return await objectResponse(env, SECTOR_FLOW_KEY, origin, false, "sector_flow.json");
@@ -173,52 +169,6 @@ export default {
         const payload = await loadMonitorKlines(env, symbol, interval, limit, force);
         return json({ ok: true, ...payload }, 200, origin);
       }
-      if (request.method === "PUT" && url.pathname === "/api/internal/symbols/us-stock") {
-        requireInternal(request, env);
-        const text = await request.text();
-        const parsed = JSON.parse(text);
-        const symbolMap = parsed?.symbol_map;
-        const symbols = parsed?.symbols;
-        const klineGate = String(parsed?.kline_gate || "disabled");
-        if (!symbolMap || typeof symbolMap !== "object" || Array.isArray(symbolMap)) {
-          throw httpError(400, "us-stock symbol_map missing");
-        }
-        if (!Array.isArray(symbols) || symbols.length === 0) {
-          throw httpError(400, "us-stock symbols missing");
-        }
-        const cleanMap = {};
-        for (const [rawKey, rawValue] of Object.entries(symbolMap)) {
-          const key = String(rawKey || "").trim().toUpperCase();
-          const apiSymbol = String(rawValue || "").trim().toUpperCase();
-          if (!/^[A-Z0-9._-]{1,40}$/.test(key)) continue;
-          if (!/^[A-Z0-9._-]+_USDT_PERP$/.test(apiSymbol)) continue;
-          cleanMap[key] = apiSymbol;
-        }
-        const cleanSymbols = [...new Set(symbols.map(x => String(x || "").trim().toUpperCase()))]
-          .filter(x => cleanMap[x])
-          .sort();
-        if (!cleanSymbols.length || cleanSymbols.length !== Object.keys(cleanMap).length) {
-          throw httpError(400, "us-stock symbols/symbol_map mismatch");
-        }
-        const payload = {
-          ...parsed,
-          symbols: cleanSymbols,
-          symbol_map: Object.fromEntries(cleanSymbols.map(symbol => [symbol, cleanMap[symbol]])),
-          eligible_count: cleanSymbols.length,
-          stored_at: new Date().toISOString(),
-        };
-        const normalized = JSON.stringify(payload, null, 2);
-        await env.JSON_BUCKET.put(PIONEX_US_STOCK_SYMBOLS_KEY, normalized, {
-          httpMetadata: { contentType: "application/json; charset=utf-8" },
-        });
-        return json({
-          ok: true,
-          key: PIONEX_US_STOCK_SYMBOLS_KEY,
-          symbols: cleanSymbols.length,
-          kline_gate: klineGate,
-          generated_at: parsed?.generated_at || null,
-        }, 200, origin);
-      }
       if (request.method === "POST" && url.pathname === "/api/internal/monitor/klines/status") {
         requireInternal(request, env);
         const body = await request.json().catch(() => ({}));
@@ -330,12 +280,10 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
+    if (controller.cron !== "* * * * *") return;
     const source = `cron:${controller.cron}`;
 
-    // Always run the Telegram price-alert checker for every scheduled event.
-    // "* * * * *" is the primary 1-minute heartbeat; running it before the
-    // branch checks also makes the alert path robust if Cloudflare normalizes
-    // the cron string differently than expected.
+    // The only scheduled task is the one-minute Telegram price-alert heartbeat.
     ctx.waitUntil(
       checkMonitorPriceAlerts(env, source).catch(async (err) => {
         console.error("Scheduled price-alert check failed:", err?.message || String(err));
@@ -353,14 +301,7 @@ export default {
       })
     );
 
-    // Price alerts: Cloudflare's minimum cron interval is one minute.
-    // The monitor page also calls the same checker while it is open, so live pages react faster.
-    if (controller.cron === "* * * * *") {
-      return;
-    }
-    if (controller.cron === "1 0 * * *") {ctx.waitUntil(dispatchUsStockSymbolSync(env, source));return;}
-    if (controller.cron === "31 13 * * *") {ctx.waitUntil(dispatchSectorFlow(env, source));return;}
-    console.log(`Unhandled cron trigger: ${controller.cron}`);
+
   }
 };
 
@@ -597,61 +538,6 @@ async function pionexRwaMarketStatus(env, origin) {
     statuses,
   }, 200, origin);
 }
-
-async function dispatchSectorFlow(env, source = "cron") {
-  if (!env.GITHUB_TOKEN || !env.GITHUB_REPOSITORY) {
-    throw httpError(500, "Worker 缺少 GITHUB_TOKEN 或 GITHUB_REPOSITORY");
-  }
-  const endpoint = `https://api.github.com/repos/${env.GITHUB_REPOSITORY}/actions/workflows/sector-flow.yml/dispatches`;
-  const gh = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Accept": "application/vnd.github+json",
-      "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
-      "X-GitHub-Api-Version": "2026-03-10",
-      "User-Agent": "SStateMarketTerminal-SectorFlow-Worker",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ ref: env.GITHUB_BRANCH || "main" }),
-  });
-  if (!gh.ok) {
-    const text = await gh.text();
-    throw httpError(502, `Sector flow workflow_dispatch 失敗：${gh.status} ${text}`);
-  }
-  console.log(`Sector flow dispatched by ${source}`);
-  return { ok: true, source };
-}
-
-
-async function dispatchUsStockSymbolSync(env, source = "cron") {
-  if (!env.GITHUB_TOKEN || !env.GITHUB_REPOSITORY) {
-    throw httpError(500, "Worker 缺少 GITHUB_TOKEN 或 GITHUB_REPOSITORY");
-  }
-
-  const endpoint = `https://api.github.com/repos/${env.GITHUB_REPOSITORY}/actions/workflows/us-stock-symbol-sync.yml/dispatches`;
-  const gh = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Accept": "application/vnd.github+json",
-      "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
-      "X-GitHub-Api-Version": "2026-03-10",
-      "User-Agent": "SStateMarketTerminal-SymbolSync-Worker",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      ref: env.GITHUB_BRANCH || "main",
-    }),
-  });
-
-  if (!gh.ok) {
-    const text = await gh.text();
-    throw httpError(502, `US-stock symbol sync workflow_dispatch 失敗：${gh.status} ${text}`);
-  }
-
-  console.log(`US-stock symbol sync dispatched by ${source}`);
-  return { ok: true, source };
-}
-
 
 async function objectResponse(env, key, origin, download, filename) {
   const obj = await env.JSON_BUCKET.get(key);
