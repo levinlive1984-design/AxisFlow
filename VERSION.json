@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0-rc.6",
+  "version": "1.0.0-rc.7",
   "baseVersion": "2.3.1-rc.1",
-  "title": "AxisFlow dedicated mouse signal column",
+  "title": "AxisFlow mouse column border",
   "releaseDate": "2026-12-08"
 }
