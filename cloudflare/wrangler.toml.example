@@ -1,0 +1,12 @@
+name = "axisflow"
+main = "worker.js"
+compatibility_date = "2026-08-01"
+[vars]
+GITHUB_REPOSITORY = "YOUR_NEW_OWNER/AxisFlow"
+GITHUB_BRANCH = "main"
+ALLOWED_ORIGIN = "https://YOUR_NEW_OWNER.github.io"
+[[r2_buckets]]
+binding = "JSON_BUCKET"
+bucket_name = "sstate-market-data"
+[triggers]
+crons = ["* * * * *", "1 0 * * *"]
