@@ -253,6 +253,7 @@
  const reportedHaDotConflicts=new Set();
  const dailyMidline=days=>window.AxisFlowDaily.dailyMidline(days);
  function updateDerived(r){const days=dailyAsOf(r,true);r.ha=dailyHA(days);
+   r.ma3Points=window.AxisFlowMA3.points(days,window.SStateMonitorEngine);r.ma3State=window.AxisFlowMA3.classify(r.ma3Points);
    try{r.midline=dailyMidline(days);r.errors.midline=r.midline?'':'日線歷史不足或中軌資料無效';}catch(e){r.midline=null;r.errors.midline=String(e?.message||e);}
 
    // Strict 7D source isolation: market prices NEVER control whether
@@ -350,6 +351,7 @@
        reportedHaDotConflicts.add(key);log(`${r.id} HA 語意圓點隱藏：${haDot.meaning}`);
      }
    }
+   window.AxisFlowMA3UI.paint(d.ma3,r.ma3State||window.AxisFlowMA3.classify(null));
    window.LiqMouseSignal?.paint(r);
    if(d.tr)d.tr.title=Object.entries(r.errors).filter(([,value])=>value).map(([key,value])=>`${key}: ${value}`).join(' | ')||'';
    if(d.midLabel.parentElement){d.midLabel.parentElement.title=d.midLabel.title+'\n'+d.midSub.textContent;}
@@ -447,7 +449,8 @@
        btn.addEventListener('click',()=>jumpToSymbol(r));
        const metrics=el('span','liq-nav-indicators');
        const m=el('span','metric metric-mid'),h=el('span','metric metric-ha');
-       m.append(r.dom.midLabel);h.append(r.dom.ha);metrics.append(m,h);
+       const ma=el('span','metric metric-ma3');r.dom.ma3=window.AxisFlowMA3UI.create();ma.append(r.dom.ma3);
+       m.append(r.dom.midLabel);h.append(r.dom.ha);metrics.append(m,ma,h);
        const bell=el('button','liq-alert-bell','♧');bell.type='button';bell.dataset.alertSymbol=String(r.s.pionex||'').toUpperCase();bell.dataset.radarId=r.id;bell.textContent='🔔';bell.setAttribute('aria-label',`設定 ${r.id} Telegram 價格提醒`);bell.title=`設定 ${r.id} Telegram 價格提醒`;
        wrapper.append(markBtn,bell,btn);
        const mouse=window.LiqMouseSignal?.create(r.id);if(mouse)wrapper.append(mouse);
@@ -1338,6 +1341,7 @@
    state.selected=records.some(r=>r.id===saved)?saved:'BTC';
    setupSideNav();setupCustomSymbols();setNavActive(state.selected);
    window.LiqMouseSignal?.start(()=>records,()=>syncCustomMirrors(),log);
+   window.AxisFlowMA3UI.bindSettings(()=>{for(const r of records){r.ma3State=window.AxisFlowMA3.classify(r.ma3Points);window.AxisFlowMA3UI.paint(r.dom?.ma3,r.ma3State);}syncCustomMirrors();});
    document.addEventListener('liq-radar-marks-updated',reorderSideNavByMarks);
    window.LIQ_MARK_TEST?.refreshMarks?.();
 
@@ -1359,7 +1363,7 @@
    // Signal readiness after publishing the complete live records context.
    window.dispatchEvent(new Event('liq-radar-alert-context-ready'));
    window.LIQ_CHART_API={getData:chartPayload,getPrice:chartPricePayload,hasSymbol:id=>records.some(r=>r.id===id),getWeeklySpec:id=>{const r=records.find(x=>x.id===id);return r?{tv:r.s.tv,pionex:r.s.pionex}:null;},updateActiveSelection,loadExtra4H,loadExtraHistory,primeVisibleHistory,getHistoryState:historyState};
-   window.LIQ_TEST={version:'1.0.0-rc.8',setMarketPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
+   window.LIQ_TEST={version:'1.0.0-rc.9',setMarketPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
  }
  (window.LIQ_SHARED_STATE?.ready||Promise.resolve()).then(setup).catch(e=>console.error('[Radar setup]',e));
 })();

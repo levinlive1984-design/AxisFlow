@@ -5,5 +5,5 @@ window.SSTATE_CONFIG = {
  publicR2Url: "",
  // MouseTraderAI champion endpoint (same path as original; new repository owner).
  mouseChampionUrl: "https://raw.githubusercontent.com/levinlive1984-design/MouseTraderAI/main/brains/champion.json",
- appVersion: "v1.0.0-rc.8"
+ appVersion: "v1.0.0-rc.9"
 };
