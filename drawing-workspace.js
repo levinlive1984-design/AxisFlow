@@ -3,7 +3,7 @@
  */
 (function(root){'use strict';
 const NS='http://www.w3.org/2000/svg',CFG={fib:[0,.5,.618,.786,1,1.236,1.5,1.572,1.618,2]};
-const rootUrl=String(root.SSTATE_CONFIG?.workerUrl||'https://white-meadow-16bc.youjianchonglangshou.workers.dev').replace(/\/$/,'');
+const rootUrl=String(root.SSTATE_CONFIG?.workerUrl||'https://axisflow.levinlive1984.workers.dev').replace(/\/$/,'');
 const API=rootUrl+'/api/monitor/radar/drawings',LOCAL='SStateLiquidityRadar.drawings.v2.';
 const documents=new Map(),subscribers=new Set(),controllers=new WeakMap(),loading=new Map(),writing=new Map();
 const LEGACY_LOCAL='SStateLiquidityRadar.tck.local.v1.';

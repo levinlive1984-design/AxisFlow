@@ -33,7 +33,7 @@ th[data-sort] .th-sort:focus-visible{outline:2px solid #6cdaf5;outline-offset:-3
 th[data-sort] .sort-arrow{font-size:11px;color:#728ea8}
 th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descending"] .sort-arrow{color:#ffdb4a}
 </style>
-<script src="./config.js"></script><script src="./monitor-engine.js?v=0.3.22"></script>
+<script src="./config.js?v=1.0.0-rc.2"></script><script src="./monitor-engine.js?v=0.3.22"></script>
 <script src="./weekly-ma3-engine.js?v=1.0.0"></script>
 </head>
 <body><main class="shell">
@@ -57,7 +57,7 @@ th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descen
 (()=>{'use strict';
 const TV_URL='https://scanner.tradingview.com/crypto/scan';
 const WORKER=window.SSTATE_CONFIG.workerUrl;
-const PUBLIC_R2='https://pub-8840e93658904e0aabc7fbe666af2444.r2.dev';
+const PUBLIC_R2=String(window.SSTATE_CONFIG.publicR2Url||'').replace(/\/$/,'');
 const DAY=86400000, Engine=window.SStateMonitorEngine, $=id=>document.getElementById(id);
 const state={cancel:false,running:false,universe:[],done:0,failed:0,live:0,matched:[],messages:[],scanTime:0,found:new Set(),sort:{key:'symbol',dir:'asc'}};
 const tpe=ms=>new Date(ms).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
@@ -91,7 +91,7 @@ async function warm(item){const path=`/api/monitor/klines?symbol=${encodeURIComp
  try{const j=await json(WORKER+path,{},10500);const bars=normBars(j?.klines||j?.data?.klines||[]);if(usable(bars))return {bars,source:j.source||'PIONEX_WORKER',at:j.fetched_at||'',error:j.refresh_error||''};attempts.push('Worker 日K '+bars.length);}catch(e){attempts.push('Worker '+e.message);}
  if(state.cancel)return null;
  // Same Worker R2 historical cache key; public endpoint is only a fallback, never a different exchange.
- try{const u=PUBLIC_R2+`/pionex/cache/monitor_klines/1D/${encodeURIComponent(item.symbol)}.json`;const j=await json(u,{},7000);const bars=normBars(j?.klines||j?.data?.klines||[]);if(usable(bars))return {bars,source:'PIONEX_R2_DIRECT',at:j.fetched_at||''};attempts.push('R2 日K '+bars.length);}catch(e){attempts.push('R2 '+e.message);}
+ if(PUBLIC_R2)try{const u=PUBLIC_R2+`/pionex/cache/monitor_klines/1D/${encodeURIComponent(item.symbol)}.json`;const j=await json(u,{},7000);const bars=normBars(j?.klines||j?.data?.klines||[]);if(usable(bars))return {bars,source:'PIONEX_R2_DIRECT',at:j.fetched_at||''};attempts.push('R2 日K '+bars.length);}catch(e){attempts.push('R2 '+e.message);}
  if(state.cancel)return null;
  // Existing monitor historical path ultimately reads the same Pionex official public Kline API.
  try{const u=new URL('https://api.pionex.com/api/v1/market/klines');u.searchParams.set('symbol',item.symbol);u.searchParams.set('interval','1D');u.searchParams.set('limit','180');const j=await json(u,{},8500);const bars=normBars(j?.data?.klines||[]);if(usable(bars))return {bars,source:'PIONEX_REST'};attempts.push('Pionex 日K '+bars.length);}catch(e){attempts.push('Pionex '+e.message);}

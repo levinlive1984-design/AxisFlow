@@ -1,6 +1,6 @@
 /* v2.1.2: independent R2 configuration for global stop-loss amounts. */
 (()=>{'use strict';
- const ROOT=String(window.SSTATE_CONFIG?.workerUrl||'https://white-meadow-16bc.youjianchonglangshou.workers.dev').replace(/\/$/,'');
+ const ROOT=String(window.SSTATE_CONFIG?.workerUrl||'https://axisflow.levinlive1984.workers.dev').replace(/\/$/,'');
  const API=ROOT+'/api/monitor/radar/settings';
  const LOCAL='SStateLiquidityRadar.settings.v1';
  const LEGACY='SStateLiquidityRadar.workspace.v1.5';

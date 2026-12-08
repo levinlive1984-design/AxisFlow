@@ -2,7 +2,7 @@
  * Shared profile across devices using this installation. This is NOT private account auth.
  */
 (()=>{'use strict';
- const ROOT=String(window.SSTATE_CONFIG?.workerUrl||'https://white-meadow-16bc.youjianchonglangshou.workers.dev').replace(/\/$/,'');
+ const ROOT=String(window.SSTATE_CONFIG?.workerUrl||'https://axisflow.levinlive1984.workers.dev').replace(/\/$/,'');
  const ENDPOINT=ROOT+'/api/monitor/radar/workspace';
  const WS='SStateLiquidityRadar.workspace.v1.5',CUSTOM='SStateLiquidityRadar.customPERP.v1';
  const MODIFIED='SStateLiquidityRadar.sharedModified.v1',DIRTY='SStateLiquidityRadar.sharedDirty.v1',UNVERIFIED='SStateLiquidityRadar.sharedUnverified.v2';
