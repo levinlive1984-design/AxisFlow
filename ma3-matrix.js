@@ -1,7 +1,7 @@
 /* Daily MA3 structure: position, crossing, and independent MA3 direction. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AxisFlowMA3=api;})(globalThis,function(){'use strict';
  const DAY=86400000,KEY='AxisFlow.ma3.friction.v1';
- const colors={'cross-up':'#92d050','above-far':'#00b050','above-near':'#e2efda','cross-down':'#ff3333','below-far':'#c00000','below-near':'#fce4d6',contact:'#a0adb9',missing:'#526578'};
+ const colors={'cross-up':'#ffd400','above-far':'#00e676','above-near':'#c8efc8','cross-down':'#b06cff','below-far':'#ff3030','below-near':'#ffc8de',contact:'#a0adb9',missing:'#526578'};
  const clampWidth=v=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?5:Math.max(5,Math.min(20,Math.round(Number(v))));
  function getWidth(){try{return clampWidth(localStorage.getItem(KEY));}catch{return 5;}}
  let width=getWidth();
