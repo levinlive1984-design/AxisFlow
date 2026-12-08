@@ -1,0 +1,28 @@
+/* AxisFlow rc.8: one new footer slot, no changes to market layout or engine. */
+.radar-workspace .header-status #axisMusicTrigger {
+  display:inline-flex; flex:0 0 34px; align-items:center; justify-content:center;
+  width:34px; height:27px; padding:0; border:1px solid #426787; border-radius:6px;
+  background:#10283b; cursor:pointer; box-shadow:inset 0 0 0 1px #21435a;
+}
+.radar-workspace .header-status #axisMusicTrigger:hover,
+.radar-workspace .header-status #axisMusicTrigger[aria-expanded="true"] {background:#1b4a59;border-color:#6da4bb;}
+.radar-workspace .header-status #axisMusicTrigger:focus-visible {outline:2px solid #8ee2ff;outline-offset:2px;}
+#axisMusicTrigger svg {display:block;pointer-events:none;flex:none;}
+/* Keep the iframe mounted after closing, as in the supplied embed adapter. */
+.axis-music-panel {
+  position:fixed; z-index:401; left:50%; bottom:calc(var(--workspace-footer-height,45px) + 8px);
+  transform:translateX(-50%); width:min(760px,calc(100vw - 24px));
+  height:min(570px,calc(100dvh - var(--workspace-footer-height,45px) - 16px));
+  border:1px solid #547180; border-radius:14px; overflow:hidden;
+  background:rgba(16,29,39,.82); box-shadow:0 20px 75px #000b;
+  visibility:hidden; pointer-events:none;
+}
+.axis-music-panel[aria-hidden="false"] {visibility:visible;pointer-events:auto;}
+.axis-music-panel iframe {display:block;width:100%;height:100%;border:0;background:transparent;}
+/* The old fixed terminal strip can cover the footer controls on narrow phones.
+   Keep it in the space between version and the three right-hand buttons. */
+@media(max-width:630px){
+ .radar-workspace #terminalStatus.terminal-status {left:82px!important;right:160px!important;width:auto!important;max-width:220px;}
+ .radar-workspace #terminalStatus #terminalProgressText {flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+ .radar-workspace #terminalStatus #terminalDetail {display:none!important;}
+}
