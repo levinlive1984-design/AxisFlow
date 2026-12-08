@@ -449,8 +449,9 @@
        const m=el('span','metric metric-mid'),h=el('span','metric metric-ha');
        m.append(r.dom.midLabel);h.append(r.dom.ha);metrics.append(m,h);
        const bell=el('button','liq-alert-bell','♧');bell.type='button';bell.dataset.alertSymbol=String(r.s.pionex||'').toUpperCase();bell.dataset.radarId=r.id;bell.textContent='🔔';bell.setAttribute('aria-label',`設定 ${r.id} Telegram 價格提醒`);bell.title=`設定 ${r.id} Telegram 價格提醒`;
-       wrapper.append(markBtn,bell,btn,metrics);
+       wrapper.append(markBtn,bell,btn);
        const mouse=window.LiqMouseSignal?.create(r.id);if(mouse)wrapper.append(mouse);
+       wrapper.append(metrics);
        // Custom member deletion belongs to the explicit Manage dialog, not the CCI capsule.
        // This avoids an invisible hover × intercepting the indicator cell.
        r.dom.tr=wrapper;
@@ -1358,7 +1359,7 @@
    // Signal readiness after publishing the complete live records context.
    window.dispatchEvent(new Event('liq-radar-alert-context-ready'));
    window.LIQ_CHART_API={getData:chartPayload,getPrice:chartPricePayload,hasSymbol:id=>records.some(r=>r.id===id),getWeeklySpec:id=>{const r=records.find(x=>x.id===id);return r?{tv:r.s.tv,pionex:r.s.pionex}:null;},updateActiveSelection,loadExtra4H,loadExtraHistory,primeVisibleHistory,getHistoryState:historyState};
-   window.LIQ_TEST={version:'1.0.0-rc.4',setMarketPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
+   window.LIQ_TEST={version:'1.0.0-rc.6',setMarketPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
  }
  (window.LIQ_SHARED_STATE?.ready||Promise.resolve()).then(setup).catch(e=>console.error('[Radar setup]',e));
 })();

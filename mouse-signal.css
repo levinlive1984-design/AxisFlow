@@ -1,10 +1,10 @@
-/* Absolute sibling, not a grid/flex column. Original list geometry is untouched. */
-.radar-workspace .mouse-signal-icon{position:absolute;z-index:3;display:grid;place-items:center;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;line-height:0;min-width:0;min-height:0;color:#9ca3af;cursor:pointer;visibility:hidden;}
-.radar-workspace .mouse-signal-icon[hidden]{display:none!important;}
-.radar-workspace .mouse-signal-icon[data-fit="1"]{visibility:visible;}
+/* Dedicated mouse column between quote and middle-band slope. A hidden signal
+   reserves the same column width but remains invisible and non-interactive. */
+.radar-workspace .mouse-signal-icon{position:relative;order:1;flex:0 0 var(--mouse-column-width);width:var(--mouse-column-width);min-width:var(--mouse-column-width);height:100%;display:grid;place-items:center;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;line-height:0;min-height:0;color:#9ca3af;cursor:pointer;}
+.radar-workspace .mouse-signal-icon[hidden]{display:grid!important;visibility:hidden;pointer-events:none;}
 .radar-workspace .mouse-signal-icon[data-direction="long"]{color:#30d88c;}
 .radar-workspace .mouse-signal-icon[data-direction="short"]{color:#f35a70;}
-.radar-workspace .mouse-signal-icon svg{width:100%;height:100%;display:block;pointer-events:none;}
+.radar-workspace .mouse-signal-icon svg{width:min(13px,100%);height:min(13px,100%);display:block;pointer-events:none;}
 .radar-workspace .mouse-signal-icon:focus-visible{outline:1px solid #9fd8e3;outline-offset:1px;border-radius:3px;}
 .mouse-signal-card[hidden]{display:none!important;}
 .mouse-signal-card{position:fixed;z-index:5000;width:min(290px,calc(100vw - 12px));max-height:calc(100dvh - 12px);overflow:auto;box-sizing:border-box;color:#d6e8f0;background:#0b2332;border:1px solid #42687a;border-radius:7px;box-shadow:0 5px 24px #0009;font:12px system-ui,sans-serif;}

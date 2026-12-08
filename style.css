@@ -1251,8 +1251,17 @@ body.radar-workspace{font-size:12px;background:#061523}
 /* Keep the notification panel within the narrow viewport. */
 
 
-/* AxisFlow: release only retired S/CCI cells; original remaining widths unchanged. */
-:root{--liq-panel-width:calc(clamp(305px,18.5vw,365px) - 76px)}
+/* AxisFlow: retired S/CCI cells stay removed; reserve only the new mouse column. */
+:root{--mouse-column-width:16px;--mouse-column-space:18px;--liq-panel-width:calc(clamp(305px,18.5vw,365px) - 76px + var(--mouse-column-space))}
 .radar-workspace #liq-custom-nav{width:min(calc(var(--liq-panel-width) + 2px),calc(100vw - 14px))}
 .radar-workspace .radar-brand-block .brand img{display:block;width:112px;height:auto;max-height:36px;object-fit:contain}
-@media(max-width:800px){:root{--liq-panel-width:calc(min(300px,45vw) - 39px)}.radar-workspace #liq-custom-nav{width:calc(min(305px,55vw - 18px) - 39px)}}
+@media(max-width:800px){:root{--mouse-column-width:12px;--mouse-column-space:13px;--liq-panel-width:calc(min(300px,45vw) - 39px + var(--mouse-column-space))}.radar-workspace #liq-custom-nav{width:calc(min(305px,55vw - 18px) - 39px + var(--mouse-column-space))}}
+/* At phone widths, keep long quotes inside their original cell, not over the mouse. */
+@media(max-width:800px){
+ .radar-workspace #liq-crypto-nav .liq-nav-values,.radar-workspace #liq-custom-nav .liq-nav-values{max-width:100%;min-width:0}
+ .radar-workspace #liq-crypto-nav .liq-nav-quote,.radar-workspace #liq-custom-nav .liq-nav-quote,.radar-workspace #liq-crypto-nav .liq-nav-change,.radar-workspace #liq-custom-nav .liq-nav-change{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ .radar-workspace #liq-crypto-nav .liq-nav-quote,.radar-workspace #liq-custom-nav .liq-nav-quote{flex-shrink:0}
+}
+@media(max-width:480px) and (min-height:600px){
+ .radar-workspace #liq-crypto-nav .liq-nav-values,.radar-workspace #liq-custom-nav .liq-nav-values{flex-direction:column;align-items:flex-start;gap:0}
+}
