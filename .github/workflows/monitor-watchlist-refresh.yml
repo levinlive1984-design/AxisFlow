@@ -21,7 +21,7 @@ jobs:
       WORKER_CALLBACK_TOKEN: ${{ secrets.WORKER_CALLBACK_TOKEN }}
       MONITOR_KLINE_LIMIT: "180"
       PIONEX_REQUEST_INTERVAL: "1.0"
-      PIONEX_429_COOLDOWN: "45"
+      PIONEX_429_COOLDOWN: "65"
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
