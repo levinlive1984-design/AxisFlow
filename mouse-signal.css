@@ -1,0 +1,16 @@
+/* Absolute sibling, not a grid/flex column. Original list geometry is untouched. */
+.radar-workspace .mouse-signal-icon{position:absolute;z-index:3;display:grid;place-items:center;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;line-height:0;min-width:0;min-height:0;color:#9ca3af;cursor:pointer;visibility:hidden;}
+.radar-workspace .mouse-signal-icon[hidden]{display:none!important;}
+.radar-workspace .mouse-signal-icon[data-fit="1"]{visibility:visible;}
+.radar-workspace .mouse-signal-icon[data-direction="long"]{color:#30d88c;}
+.radar-workspace .mouse-signal-icon[data-direction="short"]{color:#f35a70;}
+.radar-workspace .mouse-signal-icon svg{width:100%;height:100%;display:block;pointer-events:none;}
+.radar-workspace .mouse-signal-icon:focus-visible{outline:1px solid #9fd8e3;outline-offset:1px;border-radius:3px;}
+.mouse-signal-card[hidden]{display:none!important;}
+.mouse-signal-card{position:fixed;z-index:5000;width:min(290px,calc(100vw - 12px));max-height:calc(100dvh - 12px);overflow:auto;box-sizing:border-box;color:#d6e8f0;background:#0b2332;border:1px solid #42687a;border-radius:7px;box-shadow:0 5px 24px #0009;font:12px system-ui,sans-serif;}
+.mouse-signal-card header{display:flex;align-items:center;gap:7px;padding:9px;border-bottom:1px solid #365b70;}
+.mouse-signal-card header strong{flex:1;min-width:0;overflow-wrap:anywhere;}.mouse-signal-card header span{font-size:10px;color:#99b6c7;}
+.mouse-signal-card button{color:#b7eaf3;background:#12364f;border:1px solid #42687a;border-radius:4px;cursor:pointer;padding:5px 8px;}
+.mouse-signal-body{display:grid;gap:7px;padding:10px;}.mouse-detail-line{display:flex;justify-content:space-between;gap:8px;align-items:baseline;}.mouse-detail-line span{color:#98b5c5;}.mouse-detail-line strong{text-align:right;overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums;}.mouse-detail-line [data-tone="long"]{color:#30d88c;}.mouse-detail-line [data-tone="short"]{color:#f35a70;}.mouse-detail-line [data-tone="wait"]{color:#9ca3af;}.mouse-signal-body small{color:#9ab4c3;font-size:10px;line-height:1.45;}.mouse-signal-body progress{width:100%;height:7px;accent-color:#30d88c;}.mouse-chart-preview{width:100%;}
+
+.mouse-signal-body progress[data-verified="0"]{accent-color:#8295a3;}
