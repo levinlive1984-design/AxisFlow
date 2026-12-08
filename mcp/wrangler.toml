@@ -1,0 +1,19 @@
+name = "axisflow-mcp"
+main = "worker.mjs"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[vars]
+UPSTREAM_BASE_URL = "https://white-meadow-16bc.youjianchonglangshou.workers.dev"
+ENABLE_PRIVATE_WATCHLIST = "false"
+
+# Read the SAME R2 cache already populated by the original monitor-symbol sync.
+# MCP accesses the bucket read-only in application code; no new service or schedule.
+[[r2_buckets]]
+binding = "JSON_BUCKET"
+bucket_name = "sstate-market-data"
+
+# Same-account direct HTTP/WebSocket relay (keep existing R2 binding).
+[[services]]
+binding = "SSTATE_MARKET"
+service = "axisflow"
