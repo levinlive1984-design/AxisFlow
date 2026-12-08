@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="./favicon.svg" rel="icon" type="image/svg+xml"/><meta name="theme-color" content="#071827"><title>AxisFlow</title><link rel="stylesheet" href="./style.css?v=2.2.7-rc.1"><link rel="stylesheet" href="./mouse-signal.css?v=2.3.1-rc.1"></head>
+<body class="radar-workspace">
+<aside class="liq-side-nav liq-nav-right" id="liq-crypto-nav" aria-label="市場雷達 63 個幣種">
+ <div class="liq-nav-content"><div class="liq-nav-heading"><span>市場雷達</span><span class="liq-nav-count" id="liq-crypto-side-count">63</span><div id="radarPages" role="group" aria-label="市場清單分頁"><button type="button" data-page="1" aria-pressed="true">1</button><button type="button" data-page="2" aria-pressed="false">2</button><button type="button" data-page="3" aria-pressed="false">3</button></div></div><nav class="liq-nav-list" id="liq-crypto-list" aria-label="市場排行，每頁21檔"></nav></div>
+</aside>
+<button id="customRecall" type="button" hidden aria-label="呼叫自由清單">☰<span>自由清單</span>›</button>
+<aside id="liq-custom-nav" class="liq-side-nav liq-nav-custom" aria-label="自選派網合約清單">
+ <div class="liq-nav-content">
+  <div class="liq-nav-heading" id="customDragHead"><span id="customGrip" title="拖曳自由清單">⠿</span><span>自由清單</span><span class="liq-nav-count" id="liq-custom-side-count">0/15</span><button id="customAddSymbol" type="button" class="custom-plus" title="新增派網 PERP 合約">＋ 新增</button><button id="customManageSymbol" type="button" class="custom-manage-btn" title="管理／移除自由清單標的">管理</button><button id="customHide" class="custom-manage-btn" type="button" aria-label="關閉自由清單">×</button></div>
+  <nav class="liq-nav-list" id="liq-custom-list" aria-label="自選十五檔 PERP 全景"></nav>
+  <div class="custom-empty" id="customEmpty">只加入想研究的派網永續合約</div>
+ </div>
+</aside>
+<section id="chartWindowLayer" class="chart-window-layer" aria-label="最多四個浮動 4H 圖表視窗"></section>
+<section id="chartTaskbar" class="chart-taskbar" aria-label="圖表工作列">
+  <div class="chart-taskbar-heading"><span>▦ 圖表工作列</span><span id="chartWindowCount">0/4</span></div>
+  <div id="chartWindowTabs" class="chart-window-tabs" role="group" aria-label="切換、還原圖表視窗"></div>
+  <button type="button" id="chartAddWindow" class="chart-add-window" title="新增圖表視窗（最多四張）">＋ 新增</button>
+  <button type="button" id="drawingManageButton" class="dw-manage-trigger" title="管理 R2 各幣繪圖記憶">⚙ 繪圖</button>
+  <button type="button" id="chartTileWindows" class="chart-tile-windows" title="一鍵平均分割目前可見的圖表（2 張上下排列、3 張交替兩種版型、4 張 2×2）" aria-label="一鍵平均分割圖表">▦ 均分</button>
+  <span id="chartWindowMessage" class="chart-window-message" role="status" aria-live="polite"></span>
+</section>
+<section id="terminalStatus" class="terminal-status" aria-label="行情載入進度與終端資訊">
+ <div class="terminal-line"><span id="terminalProgressText">BOOT｜歷史資料初始化</span><span id="terminalDetail">建立監控資料…</span></div>
+ <div class="terminal-meter" role="progressbar" aria-label="有效日線指標初始化進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="terminalProgressFill"></div></div>
+</section>
+<footer id="workspaceFooter" class="workspace-footer">
+ <div class="radar-brand-block"><span class="brand"><img src="./axisflow-logo.webp" alt="AxisFlow — Market Structure &amp; Intelligence"></span><span class="version">v1.0.0-rc.1</span></div>
+ <span id="coverage" class="footer-coverage">等待資料</span>
+ <div class="header-status">  <div class="fg-popover" id="fgPopover"><button class="fg-trigger" id="fgTrigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="fgPanel">恐懼與貪婪</button><section class="fg-panel" id="fgPanel" role="dialog" aria-label="恐懼與貪婪一年線圖"><iframe id="fgChartFrame" title="恐懼與貪婪一年線圖" data-src="./fear-greed.html?v=2.1.25" referrerpolicy="no-referrer" loading="lazy"></iframe></section></div>
+  <span id="liveStatus" class="status-pill waiting" hidden>等待行情</span><span id="clock">台灣時間 --:--:--</span><button id="diagToggle" type="button" aria-expanded="false">診斷</button>
+ </div>
+ <span id="loadedCount" hidden>尚未載入</span><span id="cryptoCount" hidden></span><span id="stockCount" hidden></span><span id="allCount" hidden></span>
+</footer>
+<div id="customSymbolModal" class="custom-symbol-modal" role="dialog" aria-modal="true" aria-label="新增派網永續合約" hidden>
+ <div class="custom-modal-backdrop" data-custom-close="1"></div>
+ <section class="custom-modal-card"><header><strong>新增派網 PERP 合約</strong><button type="button" id="customSymbolClose" aria-label="關閉">×</button></header>
+ <input id="customSymbolQuery" type="search" placeholder="搜尋 BTC、EIGEN、ETHFI…" autocomplete="off" aria-label="搜尋派網合約">
+ <div class="custom-modal-hint" id="customSymbolHint">僅顯示 USDT 本位 PERP，最多加入 15 檔</div>
+ <div class="custom-symbol-results" id="customSymbolResults"></div>
+ </section>
+</div>
+<div id="customManageModal" class="custom-symbol-modal" role="dialog" aria-modal="true" aria-label="管理自由清單" hidden>
+ <div class="custom-modal-backdrop" data-manage-close="1"></div>
+ <section class="custom-modal-card custom-manage-card"><header><strong>管理自由清單 · 最多 15 檔</strong><button type="button" id="customManageClose" aria-label="關閉">×</button></header>
+ <p class="custom-manage-hint">從這裡移除標的；原有 Telegram 價格提醒不會自動刪除。</p>
+ <div id="customManageList" class="custom-manage-list"></div></section>
+</div>
+<div class="workspace-diag" id="diagHolder" hidden><details class="diag" id="diagPanel" open><summary>資料連線及錯誤診斷 <span id="diagCount">0</span></summary><div id="diagnostics"></div></details><div class="workspace-footnotes">4H 真實 OHLC；布林帶(20,2)、HA 階梯、中軌斜率 使用日線，Asia/Taipei 08:00 換日。上下清算界限僅採用 CoinGlass 7D；抓取失敗可顯示上次成功的真實數值（標示過期），永不使用 15M 代理估算。63 檔統一排序後分頁，全部持續監控，最多四張浮動 4H／1D 圖表，支援獨立鎖定、最小化、關閉、拖曳及縮放。</div></div>
+<div id="liq-alert-modal" class="liq-alert-modal" hidden aria-hidden="true">
+  <div class="liq-alert-backdrop" data-close-liq-alert="1"></div>
+  <section class="liq-alert-card" role="dialog" aria-modal="true" aria-labelledby="liq-alert-title">
+    <header><div><div class="liq-alert-eyebrow">TELEGRAM PRICE ALERT · AxisFlow 共用提醒</div><h2 id="liq-alert-title">價格提醒</h2></div><button id="liq-alert-close" class="liq-alert-close" type="button" aria-label="關閉">×</button></header>
+    <div class="liq-alert-form">
+      <div class="liq-alert-symbol-line"><strong id="liq-alert-symbol">BTC</strong><span id="liq-alert-current">現價 —</span></div>
+      <label for="liq-alert-target">觸發價格</label>
+      <input id="liq-alert-target" type="number" step="any" min="0" inputmode="decimal" autocomplete="off" placeholder="輸入目標價格">
+      <label for="liq-alert-direction" class="liq-alert-direction-label">穿越方向（必選）</label>
+      <select id="liq-alert-direction" required>
+        <option value="">請選擇上破或下破</option>
+        <option value="ABOVE">↑ 上破：價格由下向上穿越目標</option>
+        <option value="BELOW">↓ 下破：價格由上向下穿越目標</option>
+      </select>
+      <p id="liq-alert-hint" class="liq-alert-hint">先選擇方向；只有設定後真的穿越價位才會提醒。</p>
+      <p class="liq-alert-note">沿用即時監控的 Cloudflare R2 與 Telegram；Worker 會確認真正穿越目標才通知。發送成功後自動刪除，關閉本頁仍持續監控。</p>
+      <p id="liq-alert-service" class="liq-alert-service" role="status">正在連線共用價格警報…</p>
+      <div class="liq-alert-actions"><button id="liq-alert-delete" class="liq-alert-delete" type="button" hidden>刪除提醒</button><span class="liq-alert-spacer"></span><button id="liq-alert-cancel" type="button">取消</button><button id="liq-alert-save" class="liq-alert-save" type="button">儲存提醒</button></div>
+    </div>
+  </section>
+</div>
+<div id="liq-alert-toast" class="liq-alert-toast" role="status" aria-live="polite" hidden></div>
+<div id="liq-mark-palette" class="liq-mark-palette" role="dialog" aria-label="選擇幣種註記顏色" hidden>
+  <div class="liq-mark-title" id="liqMarkTitle">選擇標記顏色</div>
+  <div class="liq-mark-options">
+    <button type="button" data-color="red" title="紅色標記" aria-label="紅色標記"><span class="mark-swatch red"></span>紅</button>
+    <button type="button" data-color="orange" title="橘色標記" aria-label="橘色標記"><span class="mark-swatch orange"></span>橘</button>
+    <button type="button" data-color="yellow" title="黃色標記" aria-label="黃色標記"><span class="mark-swatch yellow"></span>黃</button>
+    <button type="button" data-color="green" title="綠色標記" aria-label="綠色標記"><span class="mark-swatch green"></span>綠</button>
+    <button type="button" data-color="blue" title="藍色標記" aria-label="藍色標記"><span class="mark-swatch blue"></span>藍</button>
+    <button type="button" data-color="purple" title="紫色標記" aria-label="紫色標記"><span class="mark-swatch purple"></span>紫</button>
+    <button type="button" data-color="clear" class="mark-clear" title="解除顏色標記">× 清除標記</button>
+  </div>
+</div>
+
+<div id="dwPositionModal" class="dw-modal" role="dialog" aria-modal="true" aria-label="多空部位設定" hidden>
+ <section class="dw-modal-card"><header><strong id="dwPositionTitle">部位設定</strong><button id="dwPositionCancel" type="button">×</button></header>
+ <div class="dw-modal-body">
+  <label>止損價 <input id="dwStop" type="number" step="any" min="0"></label>
+  <label>目標價 <input id="dwTarget" type="number" step="any" min="0"></label>
+  <label class="dw-toggle"><input id="dwUseLimit" type="checkbox"> 是否掛單（僅換算、不送委託）</label>
+  <label>掛單進場價格 <input id="dwLimitPrice" type="number" step="any" min="0"></label>
+  <label>預計止損金額 1 <input id="dwRisk1" type="number" step="any" min="0"></label>
+  <label>預計止損金額 2 <input id="dwRisk2" type="number" step="any" min="0"></label>
+  <div id="dwPositionCalc" class="dw-calculation">計算中…</div>
+  <small>理論換算；不包含手續費、滑價與資金費用，不進行實際下單。</small>
+  <button id="dwPositionSave" type="button">確認儲存</button>
+ </div></section>
+</div>
+<div id="dwManageModal" class="dw-modal" role="dialog" aria-modal="true" aria-label="繪圖記憶管理" hidden>
+ <section class="dw-modal-card dw-manager-card"><header><strong>繪圖記憶管理 · R2 每幣獨立 JSON</strong><button id="dwManageClose" type="button">×</button></header>
+ <div class="dw-modal-body"><fieldset class="dw-default-risk"><legend>新繪製部位的預設止損金額（多空共用）</legend><label>止損金額 1 <input id="dwDefaultRisk1" type="number" min="0.000001" step="any" value="1000"></label><label>止損金額 2 <input id="dwDefaultRisk2" type="number" min="0.000001" step="any" value="100"></label><button type="button" id="dwDefaultRiskSave">儲存預設（同步 R2）</button><small id="dwDefaultRiskStatus">僅影響之後新畫的多單／空單；舊圖維持原金額。</small></fieldset>
+ <p id="dwManagerStatus">讀取中…</p><div class="dw-manager-batch"><label><input id="dwManagerSelectAll" type="checkbox"> 全選繪圖幣種</label><button id="dwManagerBatchDelete" type="button" disabled>清除勾選 (0)</button></div><div id="dwManagerList" class="dw-manager-list"></div>
+  <button id="dwManagerRefresh" type="button">重新整理遠端清單</button>
+  <small>關閉圖表或移除自由清單不會刪除繪圖。只有按「清除該幣」才會刪除其已儲存的圖形。</small></div>
+ </section>
+</div>
+
+<script defer src="./coinglass-decrypt.js?v=2.1.17"></script><script defer src="./config.js"></script><script defer src="./monitor-engine.js?v=0.3.22"></script><script defer src="./symbols.js?v=2.2.0-rc.1"></script><script defer src="./chart4h.js?v=2.1.41-rc.1"></script><script defer src="./settings-sync.js?v=2.2.7-rc.1"></script><script defer src="./workspace-sync.js?v=2.2.0-rc.1"></script><script defer src="./startup-cache.js?v=2.3.0-rc.1"></script><script defer src="./price-stream.js?v=2.1.21"></script><script defer src="./adaptive-confidence.js?v=2.3.1-rc.1"></script><script defer src="./mouse-signal-core.js?v=2.3.1-rc.1"></script><script defer src="./mouse-signal-ui.js?v=2.3.1-rc.1"></script><script defer src="./app.js?v=2.3.0-rc.1"></script><script defer src="./weekly-history.js?v=2.1.37"></script><script defer src="./drawing-workspace.js?v=2.2.8-rc.1"></script><script defer src="./vendor/engine.js"></script><script defer src="./trading-chart-kit.js?v=2.3.0-rc.1"></script><script defer src="./workspace.js?v=2.3.0-rc.1"></script><script defer src="./history-warmup.js?v=2.1.32"></script><script defer src="./drawing-manager.js?v=2.2.7-rc.1"></script><script defer src="./alerts.js?v=1.8.2"></script><script defer src="./color-marks.js?v=1.6.1"></script><script defer src="./fear-greed-popover.js?v=2.1.24"></script>
+<script>
+/* Only the displayed release version is read; does not block radar initialization. */
+fetch('./VERSION.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(info=>{
+  const v=String(info?.version||'');
+  if(!/^\d+\.\d+\.\d+$/.test(v))return;
+  const label=document.querySelector('.radar-brand-block .version');
+  if(label)label.textContent='v'+v;
+  // document.title is controlled exclusively by the live chart title updater.
+}).catch(()=>{/* Offline: keep the HTML fallback version. */});
+</script>
+</body></html>
