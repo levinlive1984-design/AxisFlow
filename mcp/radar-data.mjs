@@ -7,7 +7,6 @@
 import {fetchCoinGlass} from './coinglass-reader.mjs';
 
 const BASE='https://axisflow.levinlive1984.workers.dev';
-const CMC='https://cmc-fear-greed.levinlive1984.workers.dev';
 const CMC_PUBLIC='https://pro-api.coinmarketcap.com/public-api/v3/fear-and-greed';
 const SCANNER='https://scanner.tradingview.com/crypto/scan';
 const H=3600000,MS=900000;
@@ -213,37 +212,38 @@ function parseTime(v){
  return Date.parse(String(v));
 }
 function parsePoint(p){
+ if(p?.value==null||String(p.value).trim()==='')return null;
  const v=Number(p?.value),t=parseTime(p?.timestamp??p?.update_time??p?.time??p?.date);
  return Number.isFinite(v)&&v>=0&&v<=100&&Number.isFinite(t)&&t>0?{t,value:v}:null;
 }
 const utcDay=t=>new Date(t).toISOString().slice(0,10);
 const twDay=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'});
-async function readCMC(path,getJSON){
+async function readCMC(path,getJSON,monitorOrigin){
  const history=path.startsWith('historical'),kind=history?'historical':'latest';
  const query=history?'?limit=370':'';
- const original=CMC+'/api/'+kind+query;
+ const original=monitorOrigin+'/api/monitor/cmc-fear-greed/'+kind+query;
  try{
-  const result=await getJSON(original,{},12000);
-  if(history?!Array.isArray(result?.data):!result?.data)throw Error('invalid CMC Worker schema');
-  return {payload:result,source:'CMC_EXISTING_WORKER'};
+  const result=await getJSON(original,{},16000);
+  if(result?.source!=='CMC_PUBLIC_KEYLESS'||(history?!Array.isArray(result?.data):!parsePoint(result?.data)))throw Error('invalid AxisFlow CMC response');
+  return {payload:result,source:'CMC_AXISFLOW_SHARED_WORKER'};
  }catch(primary){
   const url=CMC_PUBLIC+'/'+kind+query;
   try{
    const result=await getJSON(url,{},12000);
    if(result?.status?.error_code!=null && Number(result.status.error_code)!==0)throw Error('CMC error '+result.status.error_code);
-   if(history?!Array.isArray(result?.data):!result?.data)throw Error('invalid official CMC response');
-   return {payload:result,source:'CMC_OFFICIAL_KEYLESS_API',warning:'Existing CMC Worker unavailable: '+String(primary.message||primary)};
+   if(history?!Array.isArray(result?.data):!parsePoint(result?.data))throw Error('invalid official CMC response');
+   return {payload:result,source:'CMC_OFFICIAL_KEYLESS_API',warning:'AxisFlow shared CMC route unavailable: '+String(primary.message||primary)};
   }catch(secondary){
-   throw Error('CMC Worker: '+String(primary.message||primary)+' | CMC keyless API: '+String(secondary.message||secondary));
+   throw Error('AxisFlow shared CMC route: '+String(primary.message||primary)+' | CMC keyless API: '+String(secondary.message||secondary));
   }
  }
 }
-export async function getFearGreedToday({getJSON=json,now=()=>Date.now()}={}){
+export async function getFearGreedToday({getJSON=json,monitorOrigin=BASE,now=()=>Date.now()}={}){
  const errors=[],fetched_at=iso(now());
  let latest=null,history=null;
  const results=await Promise.allSettled([
-  readCMC('latest',getJSON),
-  readCMC('historical',getJSON)
+  readCMC('latest',getJSON,monitorOrigin),
+  readCMC('historical',getJSON,monitorOrigin)
  ]);
  if(results[0].status==='fulfilled')latest=parsePoint(results[0].value?.payload?.data);
  else errors.push('CMC_LATEST:'+String(results[0].reason?.message||results[0].reason));
@@ -251,21 +251,26 @@ export async function getFearGreedToday({getJSON=json,now=()=>Date.now()}={}){
  else errors.push('CMC_HISTORY:'+String(results[1].reason?.message||results[1].reason));
  if(results[0].status==='fulfilled'&&results[0].value.warning)errors.push(results[0].value.warning);
  if(results[1].status==='fulfilled'&&results[1].value.warning)errors.push(results[1].value.warning);
- if(!latest&&history?.length)latest=history.at(-1);
- if(!latest)return {available:false,source:'CMC_FEAR_GREED_OFFICIAL_PROXY_WORKER',fetched_at,reasons:errors,note:'CMC index missing; no substitution with Alternative.me or other indices'};
- const seq=(history||[]).filter(p=>p.t<latest.t);
- seq.push(latest);
+ // Match the website: one verified measurement per UTC date, newest timestamp wins.
+ const byDate=new Map();
+ for(const p of history||[]){const key=utcDay(p.t),old=byDate.get(key);if(!old||p.t>=old.t)byDate.set(key,p);}
+ const latestInput=latest;
+ if(latestInput){const key=utcDay(latestInput.t),old=byDate.get(key);if(!old||latestInput.t>=old.t)byDate.set(key,latestInput);}
+ const seq=[...byDate.values()].sort((a,b)=>a.t-b.t).slice(-366);
+ latest=seq.at(-1);
+ if(!latest)return {available:false,source:'CMC_FEAR_GREED_UNAVAILABLE',fetched_at,reasons:errors,note:'CMC index missing; no substitution with Alternative.me or other indices'};
+ const fromLatest=latest===latestInput;
  const palette=history?.length?classifyCMC(seq).at(-1):null;
  const previous=seq.length>1?seq.at(-2):null;
  const age=now()-latest.t;
  const today=twDay(now());
- const source=latest&&results[0].status==='fulfilled'?results[0].value.source:(results[1].status==='fulfilled'?results[1].value.source:'UNKNOWN');
+ const source=fromLatest&&results[0].status==='fulfilled'?results[0].value.source:(results[1].status==='fulfilled'?results[1].value.source:'UNKNOWN');
  return {available:true,index:'CMC_CRYPTO_FEAR_AND_GREED',source,
   value:latest.value,category:emotion(latest.value),semantic_color:palette,
   semantic_color_explanation:palette==='orange'?'由下方進入恐懼區（起漲段）':palette==='purple'?'由上方進入恐懼區（起跌段）':null,
   change_from_previous:previous?latest.value-previous.value:null,previous_value:previous?.value??null,
   source_date_utc:utcDay(latest.t),source_date_taipei:twDay(latest.t),today_taipei:today,
   is_same_taipei_date:twDay(latest.t)===today,stale:age>36*H,
-  data_timestamp:iso(latest.t),fetched_at,used_historical_fallback:results[0].status!=='fulfilled',
-  warnings:errors,note:'Official CMC index; data source field distinguishes existing SState CMC Worker from CoinMarketCap keyless public API. Show source date if not current Taiwan date; not price prediction.'};
+  data_timestamp:iso(latest.t),fetched_at,used_historical_fallback:!fromLatest,
+  warnings:errors,note:'Official CMC index; data source field distinguishes shared AxisFlow main Worker from CoinMarketCap keyless public API. Show source date if not current Taiwan date; not price prediction.'};
 }

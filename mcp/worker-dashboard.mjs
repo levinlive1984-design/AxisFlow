@@ -1,4 +1,4 @@
-// AxisFlow MCP v1.0.0-rc.4 single-file dashboard deployment.
+// AxisFlow MCP v1.0.0-rc.5 single-file dashboard deployment.
 (function (root, factory) {
   const api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -820,7 +820,6 @@ const __radar_data=(()=>{
 const {fetchCoinGlass}=__coinglass_reader;
 
 const BASE='https://axisflow.levinlive1984.workers.dev';
-const CMC='https://cmc-fear-greed.levinlive1984.workers.dev';
 const CMC_PUBLIC='https://pro-api.coinmarketcap.com/public-api/v3/fear-and-greed';
 const SCANNER='https://scanner.tradingview.com/crypto/scan';
 const H=3600000,MS=900000;
@@ -1026,37 +1025,38 @@ function parseTime(v){
  return Date.parse(String(v));
 }
 function parsePoint(p){
+ if(p?.value==null||String(p.value).trim()==='')return null;
  const v=Number(p?.value),t=parseTime(p?.timestamp??p?.update_time??p?.time??p?.date);
  return Number.isFinite(v)&&v>=0&&v<=100&&Number.isFinite(t)&&t>0?{t,value:v}:null;
 }
 const utcDay=t=>new Date(t).toISOString().slice(0,10);
 const twDay=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'});
-async function readCMC(path,getJSON){
+async function readCMC(path,getJSON,monitorOrigin){
  const history=path.startsWith('historical'),kind=history?'historical':'latest';
  const query=history?'?limit=370':'';
- const original=CMC+'/api/'+kind+query;
+ const original=monitorOrigin+'/api/monitor/cmc-fear-greed/'+kind+query;
  try{
-  const result=await getJSON(original,{},12000);
-  if(history?!Array.isArray(result?.data):!result?.data)throw Error('invalid CMC Worker schema');
-  return {payload:result,source:'CMC_EXISTING_WORKER'};
+  const result=await getJSON(original,{},16000);
+  if(result?.source!=='CMC_PUBLIC_KEYLESS'||(history?!Array.isArray(result?.data):!parsePoint(result?.data)))throw Error('invalid AxisFlow CMC response');
+  return {payload:result,source:'CMC_AXISFLOW_SHARED_WORKER'};
  }catch(primary){
   const url=CMC_PUBLIC+'/'+kind+query;
   try{
    const result=await getJSON(url,{},12000);
    if(result?.status?.error_code!=null && Number(result.status.error_code)!==0)throw Error('CMC error '+result.status.error_code);
-   if(history?!Array.isArray(result?.data):!result?.data)throw Error('invalid official CMC response');
-   return {payload:result,source:'CMC_OFFICIAL_KEYLESS_API',warning:'Existing CMC Worker unavailable: '+String(primary.message||primary)};
+   if(history?!Array.isArray(result?.data):!parsePoint(result?.data))throw Error('invalid official CMC response');
+   return {payload:result,source:'CMC_OFFICIAL_KEYLESS_API',warning:'AxisFlow shared CMC route unavailable: '+String(primary.message||primary)};
   }catch(secondary){
-   throw Error('CMC Worker: '+String(primary.message||primary)+' | CMC keyless API: '+String(secondary.message||secondary));
+   throw Error('AxisFlow shared CMC route: '+String(primary.message||primary)+' | CMC keyless API: '+String(secondary.message||secondary));
   }
  }
 }
-async function getFearGreedToday({getJSON=json,now=()=>Date.now()}={}){
+async function getFearGreedToday({getJSON=json,monitorOrigin=BASE,now=()=>Date.now()}={}){
  const errors=[],fetched_at=iso(now());
  let latest=null,history=null;
  const results=await Promise.allSettled([
-  readCMC('latest',getJSON),
-  readCMC('historical',getJSON)
+  readCMC('latest',getJSON,monitorOrigin),
+  readCMC('historical',getJSON,monitorOrigin)
  ]);
  if(results[0].status==='fulfilled')latest=parsePoint(results[0].value?.payload?.data);
  else errors.push('CMC_LATEST:'+String(results[0].reason?.message||results[0].reason));
@@ -1064,23 +1064,28 @@ async function getFearGreedToday({getJSON=json,now=()=>Date.now()}={}){
  else errors.push('CMC_HISTORY:'+String(results[1].reason?.message||results[1].reason));
  if(results[0].status==='fulfilled'&&results[0].value.warning)errors.push(results[0].value.warning);
  if(results[1].status==='fulfilled'&&results[1].value.warning)errors.push(results[1].value.warning);
- if(!latest&&history?.length)latest=history.at(-1);
- if(!latest)return {available:false,source:'CMC_FEAR_GREED_OFFICIAL_PROXY_WORKER',fetched_at,reasons:errors,note:'CMC index missing; no substitution with Alternative.me or other indices'};
- const seq=(history||[]).filter(p=>p.t<latest.t);
- seq.push(latest);
+ // Match the website: one verified measurement per UTC date, newest timestamp wins.
+ const byDate=new Map();
+ for(const p of history||[]){const key=utcDay(p.t),old=byDate.get(key);if(!old||p.t>=old.t)byDate.set(key,p);}
+ const latestInput=latest;
+ if(latestInput){const key=utcDay(latestInput.t),old=byDate.get(key);if(!old||latestInput.t>=old.t)byDate.set(key,latestInput);}
+ const seq=[...byDate.values()].sort((a,b)=>a.t-b.t).slice(-366);
+ latest=seq.at(-1);
+ if(!latest)return {available:false,source:'CMC_FEAR_GREED_UNAVAILABLE',fetched_at,reasons:errors,note:'CMC index missing; no substitution with Alternative.me or other indices'};
+ const fromLatest=latest===latestInput;
  const palette=history?.length?classifyCMC(seq).at(-1):null;
  const previous=seq.length>1?seq.at(-2):null;
  const age=now()-latest.t;
  const today=twDay(now());
- const source=latest&&results[0].status==='fulfilled'?results[0].value.source:(results[1].status==='fulfilled'?results[1].value.source:'UNKNOWN');
+ const source=fromLatest&&results[0].status==='fulfilled'?results[0].value.source:(results[1].status==='fulfilled'?results[1].value.source:'UNKNOWN');
  return {available:true,index:'CMC_CRYPTO_FEAR_AND_GREED',source,
   value:latest.value,category:emotion(latest.value),semantic_color:palette,
   semantic_color_explanation:palette==='orange'?'由下方進入恐懼區（起漲段）':palette==='purple'?'由上方進入恐懼區（起跌段）':null,
   change_from_previous:previous?latest.value-previous.value:null,previous_value:previous?.value??null,
   source_date_utc:utcDay(latest.t),source_date_taipei:twDay(latest.t),today_taipei:today,
   is_same_taipei_date:twDay(latest.t)===today,stale:age>36*H,
-  data_timestamp:iso(latest.t),fetched_at,used_historical_fallback:results[0].status!=='fulfilled',
-  warnings:errors,note:'Official CMC index; data source field distinguishes existing SState CMC Worker from CoinMarketCap keyless public API. Show source date if not current Taiwan date; not price prediction.'};
+  data_timestamp:iso(latest.t),fetched_at,used_historical_fallback:!fromLatest,
+  warnings:errors,note:'Official CMC index; data source field distinguishes shared AxisFlow main Worker from CoinMarketCap keyless public API. Show source date if not current Taiwan date; not price prediction.'};
 }
 
 return {normalizeSymbol,extractCoinGlass,resolveCoinGlass,candidateZones,getLiquidityBounds,emotion,classifyCMC,getFearGreedToday};
@@ -1088,7 +1093,7 @@ return {normalizeSymbol,extractCoinGlass,resolveCoinGlass,candidateZones,getLiqu
 
 const __worker=(()=>{
 /**
- * AxisFlow MCP v1.0.0-rc.4 – Pionex-only quote and indicator Worker.
+ * AxisFlow MCP v1.0.0-rc.5 – Pionex-only quote and indicator Worker.
  * Imports the ORIGINAL root monitor-engine.js without changing any indicator formulas.
  */
 
@@ -1101,7 +1106,7 @@ const { getPionexContracts }=__pionex_contracts;
 
 const Engine = globalThis.SStateMonitorEngine;
 const DEFAULT_UPSTREAM = 'https://axisflow.levinlive1984.workers.dev';
-const VERSION = '1.0.0-rc.4';
+const VERSION = '1.0.0-rc.5';
 const Daily=globalThis.AxisFlowDaily;
 const DAY=86400000;
 const SCHEMA = {type:'object',additionalProperties:false};
@@ -1109,7 +1114,7 @@ const symbolList = n => ({type:'array',items:{type:'string',minLength:1,maxLengt
 const symProps = {symbols:symbolList(20),type:{type:'string',enum:['PERP','SPOT']},use_live:{type:'boolean'}};
 const TOOLS=[
 {name:'get_liquidation_bounds',description:'CoinGlass original 7D bounds ONLY. Estimated/15m proxy zones are disabled, including when allow_proxy=true.',inputSchema:{...SCHEMA,properties:{symbol:{type:'string',minLength:1,maxLength:45},allow_proxy:{type:'boolean'}},required:['symbol']}},
-{name:'get_fear_greed_today',description:'Read today latest CMC cryptocurrency Fear and Greed index (0-100) from the original radar CMC Worker; include sentiment classification, date, update time, stale marker and six-color semantics. Not Alternative.me.',inputSchema:{...SCHEMA,properties:{}}},
+{name:'get_fear_greed_today',description:'Read today latest CMC cryptocurrency Fear and Greed index (0-100) from the shared AxisFlow main Worker, with official CMC fallback; include sentiment classification, date, update time, stale marker and six-color semantics. Not Alternative.me.',inputSchema:{...SCHEMA,properties:{}}},
 {name:'get_pionex_contracts',description:'Search the shared AxisFlow Pionex R2 contract universe, with official fallback when unavailable; source, timestamp, staleness and partial flags are explicit. No third-party symbol source.',inputSchema:{...SCHEMA,properties:{type:{type:'string',enum:['PERP','SPOT','ALL']},query:{type:'string',maxLength:50},offset:{type:'integer',minimum:0,maximum:20000},limit:{type:'integer',minimum:1,maximum:2000}}}},
 {name:'get_market_states',description:'Pionex-only daily midline and HA, using original indicator engine; Pionex WebSocket TRADE or official ticker + shared AxisFlow R2 daily OHLC. Never cross-exchange spot proxies; missing data remains unavailable.',inputSchema:{...SCHEMA,properties:symProps,required:['symbols']}},
 {name:'scan_market_states',description:'Filter Pionex-only technical states; does not match cross-exchange proxies or stale signal rows. Uses original daily indicator engine.',inputSchema:{...SCHEMA,properties:{...symProps,symbols:symbolList(30),source:{type:'string',enum:['symbols','watchlist']},midline:{type:'string',enum:['rising','flat','flattening','falling','unknown']},average_k:{type:'string',enum:['yellow','purple','gray']},limit:{type:'integer',minimum:1,maximum:30},sort_by:{type:'string',enum:['symbol','day_change_pct','midline']}},required:[]}},
@@ -1132,9 +1137,9 @@ function marketFetch(env){return (url,options={})=>{
  if(binding&&u.origin===upstream(env))return binding.fetch(new Request(u,{...options,redirect:'manual'}));
  return fetch(url,options);
 };}
-async function readJson(url,options={},fetcher=fetch){
+async function readJson(url,options={},fetcher=fetch,timeout=13000){
  const controller = new AbortController();
- const timer = setTimeout(()=>controller.abort(),13000);
+ const timer = setTimeout(()=>controller.abort(),timeout);
  try{
   const res=await fetcher(url,{...options,signal:controller.signal,headers:{accept:'application/json',...(options.headers||{})}});
   if(!res.ok){const e=Error('upstream HTTP '+res.status+' '+new URL(url).hostname);e.status=res.status;e.retryAfter=Number(res.headers.get('Retry-After'))||0;throw e;}
@@ -1274,7 +1279,7 @@ function validate(name,args){
 }
 async function invoke(name,args,env,req){
  if(name==='get_liquidation_bounds'){if(args.allow_proxy===true)throw Error('Proxy liquidation zones disabled; CoinGlass 7D only');return getLiquidityBounds(args.symbol,{allowProxy:false,upstream:upstream(env),priceReader:async raw=>{let dir=null;try{dir=await contractDirectory(env)}catch(_){}const item=await resolveSymbol(raw,'PERP',dir);const d=await getPionexQuotes([item.symbol],{relay:upstream(env),fetcher:marketFetch(env),fetchJson:(url,options)=>readJson(url,options,marketFetch(env))});const q=d.quotes.get(item.symbol);if(!q||Date.now()-Date.parse(q.trade_at)>90000)throw Error('No fresh Pionex quote');return q;}});}
- if(name==='get_fear_greed_today')return getFearGreedToday();
+ if(name==='get_fear_greed_today')return getFearGreedToday({monitorOrigin:upstream(env),getJSON:(url,options,timeout)=>readJson(url,options,marketFetch(env),timeout)});
  if(name==='get_pionex_contracts')return getPionexContracts(args,{getJSON:(url,options)=>readJson(url,options,marketFetch(env)),monitorOrigin:upstream(env),bucket:env.JSON_BUCKET});
  if(name==='get_pionex_quotes'){let dir=null;try{dir=await contractDirectory(env)}catch(_){};const items=await resolveMany(args.symbols,'PERP',20,dir);const d=await getPionexQuotes(items.map(x=>x.symbol),{relay:upstream(env),fetcher:marketFetch(env),fetchJson:(url,options)=>readJson(url,options,marketFetch(env))});return {as_of:new Date().toISOString(),results:items.map(x=>d.quotes.get(x.symbol)||{symbol:x.symbol,available:false}),websocket_count:d.received_ws,pionex_rest_count:d.received_pionex_rest,missing:d.missing,warnings:d.warnings};}
  if(name==='get_watchlist')return privateWatchlist(env,req);
