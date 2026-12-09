@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0-rc.12",
+  "version": "1.0.0-rc.13",
   "baseVersion": "2.3.1-rc.1",
-  "title": "AxisFlow MA3 統一框內顯示",
+  "title": "AxisFlow MA3 細線貼齊文字",
   "releaseDate": "2026-12-09"
 }
