@@ -107,7 +107,7 @@ class MockWS extends EventTarget{static OPEN=1;static CONNECTING=0;static CLOSED
    assert data==['cross-up','above-up','above-down','floor-test','floor-rebound','cross-down','below-down','below-up','ceiling-test','ceiling-reject'],data
    palette={'cross-up':'rgb(255, 212, 0)','above-far':'rgb(0, 230, 118)','above-near':'rgb(200, 239, 200)','cross-down':'rgb(176, 108, 255)','below-far':'rgb(255, 48, 48)','below-near':'rgb(255, 200, 222)'}
    for t in p1.locator('#liq-crypto-list .liq-nav-row:not([hidden]) .ma3-tile').all()[:10]:
-    kind=t.get_attribute('data-kind');assert t.locator('.ma3-band').evaluate('(e)=>getComputedStyle(e).backgroundColor')==palette[kind],kind
+    kind=t.get_attribute('data-kind');assert t.locator('.ma3-band').evaluate('(e)=>getComputedStyle(e).fill')==palette[kind],kind
     geometry=t.evaluate("""e=>{let b=e.querySelector('.ma3-band').getBoundingClientRect(),x=e.querySelector('.ma3-text').getBoundingClientRect(),d=e.querySelector('.ma3-dot').getBoundingClientRect();return {band:b.y,text:x.y,textEnd:x.bottom,dot:d.y+d.height/2,center:x.y+x.height/2}}""")
     assert (geometry['band']>=geometry['textEnd']-.5 if t.get_attribute('data-side')=='1' else geometry['band']<geometry['text']),geometry
     assert (geometry['dot']>geometry['center'] if t.get_attribute('data-direction')=='up' else geometry['dot']<geometry['center']),geometry
@@ -115,7 +115,7 @@ class MockWS extends EventTarget{static OPEN=1;static CONNECTING=0;static CLOSED
    for values,kind in [([96,99,102],'cross-up'),([103,105,108],'above-far'),([107,104,100.5],'above-near'),([104,101,98],'cross-down'),([97,95,92],'below-far'),([94,96,99.5],'below-near')]:
     p1.evaluate("""values=>{const r=LIQ_TEST.records.find(x=>x.id==='BTC');r.ma3Points=values.map(ma=>({ma,mid:100,half:20}));r.ma3State=AxisFlowMA3.classify(r.ma3Points);LIQ_TEST.renderRow(r);LIQ_TEST.reorder();}""",values)
     for t in [row.locator('.ma3-tile'),mirror.locator('.ma3-tile')]:
-     assert t.get_attribute('data-kind')==kind,(kind,t.get_attribute('data-kind'));assert t.locator('.ma3-band').evaluate('(e)=>getComputedStyle(e).backgroundColor')==palette[kind]
+     assert t.get_attribute('data-kind')==kind,(kind,t.get_attribute('data-kind'));assert t.locator('.ma3-band').evaluate('(e)=>getComputedStyle(e).fill')==palette[kind]
   assert not e1,e1
   c1.close();print('PASS',tag,flush=True)
  browser.close()

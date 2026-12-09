@@ -1,6 +1,10 @@
 /* Shared, delegated MA3 tooltip for market rows and cloned free-list rows. */
 (()=>{'use strict';
  const M=window.AxisFlowMA3,$=id=>document.getElementById(id);
+ // A thin band is drawn in whole device pixels, including at fractional browser zoom.
+ let pixelMedia=null,lastPixelRatio=0;
+ function syncBandPixels(){const ratio=window.devicePixelRatio||1;if(ratio===lastPixelRatio)return;lastPixelRatio=ratio;document.documentElement.style.setProperty('--ma3-pixel-height',Math.max(1,Math.round(ratio))/ratio+'px');if(pixelMedia)pixelMedia.removeEventListener('change',syncBandPixels);pixelMedia=window.matchMedia(`(resolution: ${ratio}dppx)`);pixelMedia.addEventListener('change',syncBandPixels);}
+ syncBandPixels();window.addEventListener('resize',syncBandPixels);
  const charts={
  'cross-up':'M8 91 C48 94 68 65 104 23', 'cross-down':'M8 20 C43 21 62 50 104 96',
  'above-up':'M8 91 C30 82 39 44 68 29 S103 17 142 8', 'above-down':'M8 93 C39 83 44 12 89 12 Q119 12 142 33',
@@ -23,7 +27,7 @@
  document.addEventListener('click',e=>{const a=target(e);if(a){open(a);return;}close();});document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});window.addEventListener('resize',position);document.addEventListener('scroll',position,true);
  const observer=new MutationObserver(()=>{if(anchor){if(anchor.isConnected&&anchor.getClientRects().length)open(anchor);else close();}});
  function watch(){observer.disconnect();for(const id of ['liq-crypto-list','liq-custom-list']){const node=$(id);if(node)observer.observe(node,{subtree:true,attributes:true,attributeFilter:['data-pattern','data-direction','data-name','data-width','hidden'],childList:true});}}
- function create(){const b=document.createElement('button');b.type='button';b.className='ma3-tile';b.innerHTML='<span class="ma3-dot" aria-hidden="true"></span><span class="ma3-text">MA3</span><span class="ma3-band" aria-hidden="true"></span>';paint(b,M.classify(null));return b;}
+ function create(){const b=document.createElement('button');b.type='button';b.className='ma3-tile';b.innerHTML='<span class="ma3-dot" aria-hidden="true"></span><span class="ma3-text">MA3</span><svg class="ma3-band-layer" aria-hidden="true" shape-rendering="crispEdges"><rect class="ma3-band" fill="currentColor"/></svg>';paint(b,M.classify(null));return b;}
  function paint(b,s){if(!b)return;for(const [k,v] of Object.entries({kind:s.kind,pattern:s.pattern,direction:s.direction,side:s.side,name:s.name,description:s.description,interpretation:s.interpretation,width:M.getWidth()})){if(b.dataset[k]!==String(v))b.dataset[k]=String(v);}if(b.style.getPropertyValue('--ma3-color')!==s.color)b.style.setProperty('--ma3-color',s.color);b.setAttribute('aria-label','MA3：'+s.name+'，'+s.description);}
  function bindSettings(onChange){const slider=$('ma3Friction'),out=$('ma3FrictionValue');const fill=()=>{slider.value=M.getWidth();out.textContent=M.getWidth()+'%';};const apply=v=>{M.setWidth(v);fill();onChange();};fill();slider.addEventListener('input',()=>apply(slider.value));$('ma3FrictionReset').addEventListener('click',()=>apply(5));watch();}
  window.AxisFlowMA3UI={create,paint,bindSettings,close};

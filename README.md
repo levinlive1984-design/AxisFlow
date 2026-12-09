@@ -1,6 +1,6 @@
 # AxisFlow — Market Structure & Intelligence
 
-目前版本：**v1.0.0-rc.13**（MA3 細線貼齊文字）。本次驗收見 `RC13_MA3_LINE_REPORT.md`。
+目前版本：**v1.0.0-rc.14**（MA3 像素級等粗細線）。本次驗收見 `RC14_MA3_PIXEL_REPORT.md`。
 
 初始部署版本：**v1.0.0-rc.2**（新帳號連線候選版）。基準：使用者提供的 `SStateMarketTerminal-main (2)(2).zip`，Radar v2.3.1-rc.1。以原 Radar 作為根目錄，非重寫圖表。
 

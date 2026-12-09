@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0-rc.13",
+  "version": "1.0.0-rc.14",
   "baseVersion": "2.3.1-rc.1",
-  "title": "AxisFlow MA3 細線貼齊文字",
+  "title": "AxisFlow MA3 像素級等粗細線",
   "releaseDate": "2026-12-09"
 }
