@@ -3,7 +3,7 @@
  const M=window.AxisFlowMA3,$=id=>document.getElementById(id);
  // A thin band is drawn in whole device pixels, including at fractional browser zoom.
  let pixelMedia=null,lastPixelRatio=0;
- function syncBandPixels(){const ratio=window.devicePixelRatio||1;if(ratio===lastPixelRatio)return;lastPixelRatio=ratio;document.documentElement.style.setProperty('--ma3-pixel-height',Math.max(1,Math.round(ratio))/ratio+'px');if(pixelMedia)pixelMedia.removeEventListener('change',syncBandPixels);pixelMedia=window.matchMedia(`(resolution: ${ratio}dppx)`);pixelMedia.addEventListener('change',syncBandPixels);}
+ function syncBandPixels(){const ratio=window.devicePixelRatio||1;if(ratio===lastPixelRatio)return;lastPixelRatio=ratio;document.documentElement.style.setProperty('--ma3-pixel-height',Math.max(1,Math.round(2*ratio))/ratio+'px');if(pixelMedia)pixelMedia.removeEventListener('change',syncBandPixels);pixelMedia=window.matchMedia(`(resolution: ${ratio}dppx)`);pixelMedia.addEventListener('change',syncBandPixels);}
  syncBandPixels();window.addEventListener('resize',syncBandPixels);
  const charts={
  'cross-up':'M8 91 C48 94 68 65 104 23', 'cross-down':'M8 20 C43 21 62 50 104 96',

@@ -22,7 +22,7 @@ with sync_playwright() as p:
     assert r['textFits'] and r['bandSide'],r
     assert abs(r['textCenter'])<=.05 and abs(r['textHeight']-r['textFont'])<=.05,r
     if not r['bandHidden']:
-     assert abs(r['bandHeight']-1)<=.05 and abs(r['bandGap'])<=.05 and abs(r['bandLeft'])<=.05 and abs(r['bandRight'])<=.05,r
+     assert abs(r['bandHeight']-2)<=.05 and abs(r['bandGap'])<=.05 and abs(r['bandLeft'])<=.05 and abs(r['bandRight'])<=.05,r
     if not r['dotHidden']:
      assert r['dotSide'],r
      assert (r['dotY']>1 if r['dir']=='up' else r['dotY']< -1 if r['dir']=='down' else abs(r['dotY'])<=.51),r

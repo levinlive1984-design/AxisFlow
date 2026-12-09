@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0-rc.14",
+  "version": "1.0.0-rc.15",
   "baseVersion": "2.3.1-rc.1",
-  "title": "AxisFlow MA3 像素級等粗細線",
+  "title": "AxisFlow MA3 2px 等粗細線",
   "releaseDate": "2026-12-09"
 }

@@ -30,7 +30,7 @@ with sync_playwright() as pw:
   assert page.locator('.ma3-tile').evaluate_all('''ts=>ts.every(t=>{const b=t.getBoundingClientRect();return getComputedStyle(t).borderTopWidth==='1px'&&[...t.children].filter(e=>getComputedStyle(e).display!=='none').every(e=>{const r=e.getBoundingClientRect();return r.left>=b.left+0.99&&r.right<=b.right-0.99&&r.top>=b.top+0.99&&r.bottom<=b.bottom-0.99;});})''')
   tiles=page.locator('.ma3-tile').evaluate_all('(xs)=>xs.map(x=>({kind:x.dataset.kind,pattern:x.dataset.pattern,dir:x.dataset.direction,color:x.style.getPropertyValue("--ma3-color"),side:x.dataset.side}))');assert all(any(t['kind']==k and t['color']==v for t in tiles) for k,v in colors.items());assert any(t['kind']=='missing' for t in tiles);assert any(t['kind']=='contact' for t in tiles)
   for kind,color in colors.items():
-   t=page.locator(f'.ma3-tile[data-kind="{kind}"]').first;band=t.locator('.ma3-band');actual=band.evaluate('(e)=>getComputedStyle(e).fill');assert actual=='rgb('+', '.join(str(int(color[i:i+2],16)) for i in (1,3,5))+')';assert band.evaluate('(e)=>e.getBoundingClientRect().height')==1
+   t=page.locator(f'.ma3-tile[data-kind="{kind}"]').first;band=t.locator('.ma3-band');actual=band.evaluate('(e)=>getComputedStyle(e).fill');assert actual=='rgb('+', '.join(str(int(color[i:i+2],16)) for i in (1,3,5))+')';assert band.evaluate('(e)=>e.getBoundingClientRect().height')==2
   for n,pattern in names.items():
    t=page.locator('#rows tr').filter(has=page.get_by_role('link',name=n,exact=True)).locator('.ma3-tile');assert t.get_attribute('data-pattern')==('missing' if pattern=='gap' else pattern),(n,pattern,t.get_attribute('data-pattern'))
   page.screenshot(path=str(OUT/f'after-{w}.png'))

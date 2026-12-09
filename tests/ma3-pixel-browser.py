@@ -27,7 +27,7 @@ with sync_playwright() as p:
     cdp.send('Emulation.setDeviceMetricsOverride',{'width':w,'height':h,'deviceScaleFactor':ratio,'mobile':False})
     page.wait_for_function('d=>Math.abs(devicePixelRatio-d)<.0001',arg=ratio)
     page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
-    actual=page.evaluate('devicePixelRatio'); expected=max(1,math.floor(actual+.5))
+    actual=page.evaluate('devicePixelRatio'); expected=max(1,math.floor(2*actual+.5))
     rows=page.locator('.ma3-tile').evaluate_all('''ts=>ts.filter(t=>t.dataset.side!=='0').map(t=>{const e=t.querySelector('.ma3-band'),r=e.getBoundingClientRect(),x=t.querySelector('.ma3-text').getBoundingClientRect();return {r:[r.left,r.top,r.right,r.bottom],color:t.style.getPropertyValue('--ma3-color'),side:t.dataset.side,gap:t.dataset.side==='1'?r.top-x.bottom:x.top-r.bottom}})''')
     png=base64.b64decode(cdp.send('Page.captureScreenshot',{'format':'png','fromSurface':True})['data']); (OUT/f'{mode}-{w}-{i}-{ratio}.png').write_bytes(png); im=Image.open(io.BytesIO(png)).convert('RGB'); assert abs(im.width-w*actual)<=1 and abs(im.height-h*actual)<=1; heights=[]
     for a in rows:
