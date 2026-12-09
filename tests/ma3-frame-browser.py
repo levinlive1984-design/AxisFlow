@@ -1,0 +1,29 @@
+"""Real Chromium geometry checks for the shared renderer in both page styles."""
+import os, re, sys, json
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+OUT=Path(sys.argv[1] if len(sys.argv)>1 else '/tmp/ma3-frame');OUT.mkdir(parents=True,exist_ok=True)
+MATRIX='''()=>{const cases=[[96,99,102],[103,105,108],[115,114,110],[107,104,100.5],[104,100.4,100.8],[104,101,98],[97,95,92],[90,92,95],[94,96,99.5],[97,99.8,99.3],[103,104,104],[97,96,96],[99,100,100],null];for(const host of document.querySelectorAll('.fixture'))for(const values of cases){const t=AxisFlowMA3UI.create();AxisFlowMA3UI.paint(t,AxisFlowMA3.classify(values?.map(ma=>({ma,mid:100,half:20}))));const row=document.createElement('div');row.className=host.dataset.main?'liq-nav-row':'ma3-cell';row.innerHTML=host.dataset.main?'<div class="liq-nav-indicators"><div class="metric metric-ma3"></div></div>':'';(row.querySelector('.metric-ma3')||row).append(t);host.append(row)}}'''
+CHECK='''(t)=>{const b=t.getBoundingClientRect(),style=getComputedStyle(t),text=t.querySelector('.ma3-text'),dot=t.querySelector('.ma3-dot'),band=t.querySelector('.ma3-band'),inside=e=>{const r=e.getBoundingClientRect();return r.left>=b.left+1-.01&&r.right<=b.right-1+.01&&r.top>=b.top+1-.01&&r.bottom<=b.bottom-1+.01},d=dot.getBoundingClientRect(),x=text.getBoundingClientRect(),s=band.getBoundingClientRect();return {kind:t.dataset.kind,dir:t.dataset.direction,side:t.dataset.side,w:b.width,h:b.height,border:style.borderTopWidth,inside:[text,dot,band].filter(e=>getComputedStyle(e).display!=='none').every(inside),dotHidden:getComputedStyle(dot).display==='none',bandHidden:getComputedStyle(band).display==='none',dotSide:d.right<=x.left+.01, dotY:d.top+d.height/2-b.top-b.height/2,bandSide:t.dataset.side==='1'?s.top>=x.bottom-.01:t.dataset.side==='-1'?s.bottom<=x.top+.01:true, color:getComputedStyle(band).backgroundColor,textFits:text.scrollWidth<=text.clientWidth+1&&text.scrollHeight<=text.clientHeight+1}}'''
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_BIN','/usr/bin/chromium'),args=['--no-sandbox'])
+ for w,h in [(1366,768),(1280,600),(390,844),(320,568)]:
+  for mode in ['main','scanner']:
+   page=b.new_page(viewport={'width':w,'height':h}); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+   css=(ROOT/'style.css').read_text() if mode=='main' else re.search(r'<style>(.*?)</style>',(ROOT/'PIONEX_DailyMA3_Scanner.html').read_text(),re.S).group(1)
+   host='<div class="fixture" data-main="1" id="liq-crypto-list"></div><div class="fixture" data-main="1" id="liq-custom-list"></div>' if mode=='main' else '<div class="fixture"></div>'
+   page.set_content('<style>'+css+'</style><body class="'+('radar-workspace' if mode=='main' else '')+'"><div style="display:flex;gap:24px;padding:12px;position:relative;z-index:5">'+host+'</div></body>')
+   for file in ['ma3-matrix.js','ma3-matrix-ui.js']:page.add_script_tag(path=str(ROOT/file))
+   page.evaluate(MATRIX);tiles=page.locator('.ma3-tile');results=tiles.evaluate_all('(ts)=>ts.map('+CHECK+')');page.screenshot(path=str(OUT/f'{mode}-{w}x{h}.png'))
+   for r in results:
+    assert r['border']=='1px' and r['inside'],(mode,w,r)
+    assert r['bandHidden']==(r['side']=='0') and r['dotHidden']==(r['kind']=='missing'),r
+    assert r['textFits'] and r['bandSide'],r
+    if not r['dotHidden']:
+     assert r['dotSide'],r
+     assert (r['dotY']>1 if r['dir']=='up' else r['dotY']< -1 if r['dir']=='down' else abs(r['dotY'])<=.51),r
+   assert not errors,errors
+   print('PASS',mode,w,h,len(results),'tiles',results[0]['w'],results[0]['h'],flush=True)
+   (OUT/f'{mode}-{w}x{h}.json').write_text(json.dumps(results,indent=2));page.close()
+ b.close()

@@ -1,6 +1,8 @@
 # AxisFlow — Market Structure & Intelligence
 
-版本：**v1.0.0-rc.2**（新帳號連線候選版）。基準：使用者提供的 `SStateMarketTerminal-main (2)(2).zip`，Radar v2.3.1-rc.1。以原 Radar 作為根目錄，非重寫圖表。
+目前版本：**v1.0.0-rc.12**（MA3 統一框內顯示）。本次驗收見 `RC12_MA3_FRAME_REPORT.md`。
+
+初始部署版本：**v1.0.0-rc.2**（新帳號連線候選版）。基準：使用者提供的 `SStateMarketTerminal-main (2)(2).zip`，Radar v2.3.1-rc.1。以原 Radar 作為根目錄，非重寫圖表。
 
 ## 功能與範圍
 - 保留原 Pionex 行情、布林帶、日／週 MA3、平均 K、原 7D 清算界線、RR 繪圖、老鼠推論與信心評分、四圖工作區、繪圖、書籤、自由清單、價格警報及 R2 同步。

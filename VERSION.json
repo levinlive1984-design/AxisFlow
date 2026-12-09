@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0-rc.11",
+  "version": "1.0.0-rc.12",
   "baseVersion": "2.3.1-rc.1",
-  "title": "AxisFlow 日 MA3 全市場掃描器結構矩陣",
-  "releaseDate": "2026-12-08"
+  "title": "AxisFlow MA3 統一框內顯示",
+  "releaseDate": "2026-12-09"
 }
