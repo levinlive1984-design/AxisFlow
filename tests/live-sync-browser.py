@@ -72,7 +72,7 @@ class MockWS extends EventTarget{static OPEN=1;static CONNECTING=0;static CLOSED
    if rect is None: assert g1[sel] is None,(sel,g1[sel])
    else: assert g1[sel] and max(abs(a-b) for a,b in zip(rect,g1[sel]))<=1,(sel,rect,g1[sel])
   if size[0]>800:
-   data=p1.evaluate('''()=>['BTC','ETH','PEPE'].map(id=>{const r=LIQ_TEST.records.find(x=>x.id===id),price=r.daily.at(-1).c*1.03,high=price*1.01,low=r.daily.at(-1).l*.99,t=Date.now();LIQ_TEST.applyWsQuote({symbol:r.s.pionex,price,high,low,tradeAt:t,receivedAt:t});LIQ_TEST.updateDerived(r);const days=LIQ_TEST.dailyAsOf(r,true),a=AxisFlowDaily.indicators(days),b=days.at(-1);return {symbol:r.s.pionex,history:r.syncDaily,history4h:r.bars4h,quote:{price,high,low,t},expected:{price:b.c,ma3:a.ma3,bb_midline:a.bb.mid,bb_upper:a.bb.upper,bb_lower:a.bb.lower,day_open:b.o,day_high:b.h,day_low:b.l,midline:r.midline.state,average_k:r.ha.color==='黃'?'yellow':'purple'}}})''')
+   data=p1.evaluate('''()=>['BTC','ETH','PEPE'].map(id=>{const r=LIQ_TEST.records.find(x=>x.id===id),price=r.daily.at(-1).c*1.03,high=price*1.01,low=r.daily.at(-1).l*.99,t=Date.now();LIQ_TEST.applyWsQuote({symbol:r.s.pionex,price,high,low,tradeAt:t,receivedAt:t});LIQ_TEST.updateDerived(r);LIQ_TEST.renderRow(r);const days=LIQ_TEST.dailyAsOf(r,true),a=AxisFlowDaily.indicators(days),b=days.at(-1);return {symbol:r.s.pionex,history:r.syncDaily,history4h:r.bars4h,quote:{price,high,low,t},expected:{ma3_price_details:AxisFlowMA3.classifyPrice(AxisFlowMA3.priceBasis(days),b.c),ma3_price_state:r.dom.ma3.dataset.kind,ma3_price_direction:r.dom.ma3.dataset.direction,ma3_price_color:r.dom.ma3.style.getPropertyValue("--ma3-color"),ma3_price_signal_usable:true,price:b.c,ma3:a.ma3,bb_midline:a.bb.mid,bb_upper:a.bb.upper,bb_lower:a.bb.lower,day_open:b.o,day_high:b.h,day_low:b.l,midline:r.midline.state,average_k:r.ha.color==='黃'?'yellow':'purple'}}})''')
    helper=str(Path(new)/'mcp/test-browser-parity.mjs')
    for variant in ['0','1']:
     cp=subprocess.run(['node',helper],input=json.dumps(data),text=True,capture_output=True,env={**os.environ,'TEST_DASHBOARD':variant},check=True)
@@ -82,7 +82,7 @@ class MockWS extends EventTarget{static OPEN=1;static CONNECTING=0;static CLOSED
      for k,v in a['expected'].items():
       if isinstance(v,(int,float)): assert math.isclose(v,b[k],rel_tol=1e-10,abs_tol=1e-16),(a['symbol'],k,v,b[k])
       else: assert v==b[k],(a['symbol'],k,v,b[k])
-    print('PASS actual browser vs MCP',variant,'BTC ETH PEPE, 10 values each',flush=True)
+    print('PASS actual browser vs MCP',variant,'BTC ETH PEPE, 15 values each (including full MA3 price matrix)',flush=True)
    p1.screenshot(path=str(out/'live-desktop.png'))
   results[key]={'baseline':g0,'updated':g1,'errors':e1};print('PASS layout',key,flush=True);c1.close()
  browser.close()

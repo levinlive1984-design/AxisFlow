@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
-out='// AxisFlow MCP v1.0.0-rc.6 single-file dashboard deployment.\n'+(root/'monitor-engine.js').read_text()+'\n;\n'+(root/'daily-sync.js').read_text()+'\n;\n'+(root/'ma3-matrix.js').read_text()+'\n;\n'
+out='// AxisFlow MCP v1.0.0-rc.7 single-file dashboard deployment.\n'+(root/'monitor-engine.js').read_text()+'\n;\n'+(root/'daily-sync.js').read_text()+'\n;\n'+(root/'ma3-matrix.js').read_text()+'\n;\n'
 files=['pionex-live','pionex-contracts','coinglass-reader','radar-data','worker']
 for n in files:
  s=(root/'mcp'/f'{n}.mjs').read_text(); names=[]
