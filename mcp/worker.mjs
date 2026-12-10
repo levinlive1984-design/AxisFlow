@@ -1,5 +1,5 @@
 /**
- * AxisFlow MCP v1.0.0-rc.8 – Pionex-only quote and indicator Worker.
+ * AxisFlow MCP v1.0.0-rc.9 – Pionex-only quote and indicator Worker.
  * Imports the ORIGINAL root monitor-engine.js without changing any indicator formulas.
  */
 import '../monitor-engine.js';
@@ -10,7 +10,7 @@ import { getLiquidityBounds, getFearGreedToday } from './radar-data.mjs';
 import { getPionexContracts } from './pionex-contracts.mjs';
 const Engine = globalThis.SStateMonitorEngine;
 const DEFAULT_UPSTREAM = 'https://axisflow.levinlive1984.workers.dev';
-const VERSION = '1.0.0-rc.8';
+const VERSION = '1.0.0-rc.9';
 const Daily=globalThis.AxisFlowDaily;
 const Matrix=globalThis.AxisFlowMA3;
 const PRICE_RULE='web-rc.21';
@@ -21,15 +21,31 @@ function priceFields(basis,price,fresh,status){
  const m=Matrix.classifyPrice(fresh?basis:null,price),usable=m.kind!=='missing';
  return {ma3_price_state:m.kind,ma3_price_position:!usable?'unknown':m.side>0?'above':m.side<0?'below':'equal',ma3_price_direction:m.direction,ma3_price_color:m.color,ma3_price_band_position:m.side>0?'bottom':m.side<0?'top':null,ma3_price_dot_color:({up:'#ffe448',flat:'#e1eaf2',down:'#dcb9ff',none:null})[m.direction],ma3_price_dot_position:({up:'left-bottom',flat:'left-middle',down:'left-top',none:null})[m.direction],ma3_price_name:m.name,ma3_price_interpretation:m.interpretation,ma3_price_details:m,ma3_price_signal_usable:usable,ma3_price_value:m.ma??null,ma3_price_previous_value:m.previousMA??null,ma3_price_reference:m.price??null,ma3_price_status:usable?'intraday_provisional':status};
 }
+// Rule discovery is independent of market availability. The state definitions
+// are generated from the very same classifier and output mapper as live rows.
+function getMA3Rules(){
+ const fixtures=[[110,120,115,130],[130,100,110,130],[150,100,110,130],[70,120,130,100],[100,120,130,100],[150,120,130,100]];
+ const describe=m=>({state:m.ma3_price_state,position:m.ma3_price_position,direction:m.ma3_price_direction,name:m.ma3_price_name,description:m.ma3_price_details.description,interpretation:m.ma3_price_interpretation,band_color:m.ma3_price_band_position?m.ma3_price_color:null,band_position:m.ma3_price_band_position,dot_color:m.ma3_price_dot_color,dot_position:m.ma3_price_dot_position});
+ const states=fixtures.map(([a,b,c,p])=>describe(priceFields({prev2:b,prev1:c,previousMA:(a+b+c)/3},p,true,'example')));
+ const contact=describe(priceFields({prev2:100,prev1:100,previousMA:100},100,true,'example'));
+ const missing=describe(priceFields(null,null,false,'missing'));
+ return {ma3_rule_version:PRICE_RULE,mcp_version:VERSION,mode:'current_price_vs_daily_ma3',timeframe:'1D',timezone:'Asia/Taipei 08:00 (UTC 00:00)',applies_to_market_data_unavailable:true,minimum_actual_daily_bars:4,friction_zone_used:false,
+  formula:{current_ma3:'(前兩根實際日 K 收盤價 + 今日有效現價) / 3',previous_ma3:'前一根日 K 及其前兩根實際日 K 收盤價的平均',position:'現價與當日日 MA3 比較：大於 above、小於 below、相等 equal。',direction:'當日日 MA3 與前一根日 MA3 比較：大於 up、小於 down、相等 flat。',equality_tolerance:'abs(a-b) <= 16 * Number.EPSILON * max(abs(a),abs(b))',data_requirements:'最近四根實際日 K 必須含當日有效資料、時間嚴格遞增、價格為有限正數；休市日期不補假 K。盤中 MA3 可隨有效報價變動。'},
+  visuals:{frame_color:'#527088',frame_contact_color:'#a0adb9',frame_background:'#203547',text_color:'#e1eaf2',text_missing_color:'#8295a3',band_thickness_css_px:2,band_above:{color:'#92d050',position:'bottom'},band_below:{color:'#ff0000',position:'top'},dot_up:{color:'#ffe448',position:'left-bottom'},dot_flat:{color:'#e1eaf2',position:'left-middle'},dot_down:{color:'#dcb9ff',position:'left-top'}},states,
+  special:{contact:{...contact,direction:'up/flat/down',dot_color:null,dot_position:null,note:'現價等於 MA3，不顯示色帶；外框改中性色，圓點仍依實際 MA3 斜率使用 visuals.dot_up/flat/down。'},missing:{...missing,note:'資料不足或不可用時，無色帶、無圓點，不能產生訊號。'}},
+  filters:{ma3_price_state:priceFilters.ma3_price_state.enum,ma3_price_position:priceFilters.ma3_price_position.enum,ma3_price_direction:priceFilters.ma3_price_direction.enum},
+  instructions:'唯一公開 MA3 規則為現價位置＋日 MA3 斜率。布林中軌與平均K是獨立指標，不參與六態判定；不使用中軌摩擦區。即使行情 HTTP 429 或 ma3_price_signal_usable=false，本規則仍可讀取並解說，但不可把缺資料解讀成當下交易訊號。若客戶端工具說明與此規則不同，以此即時伺服器規則為準，刷新工具定義後使用 filters。'};
+}
 const DAY=86400000;
 const SCHEMA = {type:'object',additionalProperties:false};
 const symbolList = n => ({type:'array',items:{type:'string',minLength:1,maxLength:45},minItems:1,maxItems:n});
 const symProps = {symbols:symbolList(20),type:{type:'string',enum:['PERP','SPOT']},use_live:{type:'boolean'}};
 const TOOLS=[
+{name:'get_ma3_rules',description:'取得唯一 MA3 現價六態的完整判定公式、六態、綠底紅頂、黃白紫圓點色碼與位置、接觸及缺資料規則、掃描參數。無需行情、無需幣種，HTTP 429 時仍可呼叫；以此規則為準。',inputSchema:{...SCHEMA,properties:{}}},
 {name:'get_liquidation_bounds',description:'CoinGlass original 7D bounds ONLY. Estimated/15m proxy zones are disabled, including when allow_proxy=true.',inputSchema:{...SCHEMA,properties:{symbol:{type:'string',minLength:1,maxLength:45},allow_proxy:{type:'boolean'}},required:['symbol']}},
 {name:'get_fear_greed_today',description:'Read today latest CMC cryptocurrency Fear and Greed index (0-100) from the shared AxisFlow main Worker, with official CMC fallback; include sentiment classification, date, update time, stale marker and six-color semantics. Not Alternative.me.',inputSchema:{...SCHEMA,properties:{}}},
 {name:'get_pionex_contracts',description:'Search the shared AxisFlow Pionex R2 contract universe, with official fallback when unavailable; source, timestamp, staleness and partial flags are explicit. No third-party symbol source.',inputSchema:{...SCHEMA,properties:{type:{type:'string',enum:['PERP','SPOT','ALL']},query:{type:'string',maxLength:50},offset:{type:'integer',minimum:0,maximum:20000},limit:{type:'integer',minimum:1,maximum:2000}}}},
-{name:'get_market_states',description:'Pionex-only daily midline, MA3 current-price six-state matrix (web rc.21) and HA, using original indicator engine; Pionex WebSocket TRADE or official ticker + shared AxisFlow R2 daily OHLC. Never cross-exchange spot proxies; missing data remains unavailable.',inputSchema:{...SCHEMA,properties:symProps,required:['symbols']}},
+{name:'get_market_states',description:'Pionex-only daily midline, MA3 current-price six-state matrix (web rc.21) and HA, using original indicator engine; Pionex WebSocket TRADE or official ticker + shared AxisFlow R2 daily OHLC. Never cross-exchange spot proxies; missing data remains unavailable. Always returns ma3_rules even when data is missing.',inputSchema:{...SCHEMA,properties:symProps,required:['symbols']}},
 {name:'scan_market_states',description:'Filter Pionex-only technical states using the single current-price MA3 matrix (web rc.21): ma3_price_state, ma3_price_position, ma3_price_direction. Yellow lower-left dot = rising, white middle-left = flat, purple upper-left = falling. Green floor = above MA3, red ceiling = below MA3. Combine filters with midline and average_k using AND; missing or stale MA3 cannot match MA3 filters.',inputSchema:{...SCHEMA,properties:{...symProps,...priceFilters,symbols:symbolList(30),source:{type:'string',enum:['symbols','watchlist']},midline:{type:'string',enum:['rising','flat','flattening','falling','unknown']},average_k:{type:'string',enum:['yellow','purple','gray']},limit:{type:'integer',minimum:1,maximum:30},sort_by:{type:'string',enum:['symbol','day_change_pct','midline']}},required:[]}},
 {name:'get_symbol_detail',description:'Pionex-only market detail, MA3 current-price six-state matrix (web rc.21) and daily original indicators; token stock aliases like NVDA resolve to NVDAX, only when confirmed by the unified Pionex contract universe. No third-party indicator proxy.',inputSchema:{...SCHEMA,properties:{symbol:{type:'string'},type:{type:'string',enum:['PERP','SPOT']},use_live:{type:'boolean'}},required:['symbol']}},
 {name:'get_pionex_quotes',description:'One-shot Pionex TRADE WebSocket snapshot via the same radar Worker relay; only Pionex official tickers as same-exchange fallback; never Gate/other exchanges. Returns source per price.',inputSchema:{...SCHEMA,properties:{symbols:symbolList(20)},required:['symbols']}},
@@ -177,7 +193,7 @@ async function collect(env,items,opts={}){
  const quotes=opts.live===false?{quotes:new Map(),warnings:[],received_ws:0,received_pionex_rest:0,missing:[]}:
    await getPionexQuotes(items.filter(x=>x.type==='PERP').map(x=>x.symbol),{relay:upstream(env),fetcher:marketFetch(env),fetchJson:(url,options)=>readJson(url,options,marketFetch(env))});
  const results=items.map((item,i)=>{try{if(histories[i].error)throw Error(histories[i].error);return analysis(item,histories[i].p,quotes.quotes.get(item.symbol),opts.detail);}catch(e){return {symbol:item.symbol,available:false,signal_usable:false,ma3:null,...priceFields(null,null,false,'unavailable'),ma3_price_reference_source:null,error:String(e.message||e)};}});
- return {as_of:new Date().toISOString(),ma3_rule_version:PRICE_RULE,count:items.length,success:results.filter(x=>!x.error).length,results,
+ return {as_of:new Date().toISOString(),ma3_rule_version:PRICE_RULE,ma3_rules:getMA3Rules(),count:items.length,success:results.filter(x=>!x.error).length,results,
   quote_diagnostics:{websocket:quotes.received_ws,pionex_rest:quotes.received_pionex_rest,missing:quotes.missing||[],warnings:quotes.warnings},
   price_data_note:'Shared AxisFlow daily projection and R2 Pionex history + current-day Pionex TRADE/official ticker. Old fetch time alone is not a stale signal when today has a real OHLC base and a fresh quote. Show quote time and intraday_ohlc_may_be_incomplete; independent WS sessions may observe different intraday extremes. No invented daily open or cross-exchange OHLC.'};
 }
@@ -199,6 +215,7 @@ function validate(name,args){
  }
 }
 async function invoke(name,args,env,req){
+ if(name==='get_ma3_rules')return getMA3Rules();
  if(name==='get_liquidation_bounds'){if(args.allow_proxy===true)throw Error('Proxy liquidation zones disabled; CoinGlass 7D only');return getLiquidityBounds(args.symbol,{allowProxy:false,upstream:upstream(env),priceReader:async raw=>{let dir=null;try{dir=await contractDirectory(env)}catch(_){}const item=await resolveSymbol(raw,'PERP',dir);const d=await getPionexQuotes([item.symbol],{relay:upstream(env),fetcher:marketFetch(env),fetchJson:(url,options)=>readJson(url,options,marketFetch(env))});const q=d.quotes.get(item.symbol);if(!q||Date.now()-Date.parse(q.trade_at)>90000)throw Error('No fresh Pionex quote');return q;}});}
  if(name==='get_fear_greed_today')return getFearGreedToday({monitorOrigin:upstream(env),getJSON:(url,options,timeout)=>readJson(url,options,marketFetch(env),timeout)});
  if(name==='get_pionex_contracts')return getPionexContracts(args,{getJSON:(url,options)=>readJson(url,options,marketFetch(env)),monitorOrigin:upstream(env),bucket:env.JSON_BUCKET});
@@ -230,6 +247,7 @@ async function invoke(name,args,env,req){
 export default {
  async fetch(req,env={}){
   const url=new URL(req.url);
+  if(url.pathname==='/ma3-rules'&&req.method==='GET')return j(getMA3Rules());
   if(url.pathname==='/health'&&req.method==='GET')return j({ok:true,service:'AxisFlow MCP',version:VERSION,engine:Engine.constants.ENGINE_VERSION,ma3_rule_version:PRICE_RULE,upstream:upstream(env),upstream_transport:env.SSTATE_MARKET?'service-binding':'public-fetch',watchlist_private:env.ENABLE_PRIVATE_WATCHLIST==='true',deploy_commit:env.DEPLOY_COMMIT||null});
   if(url.pathname!=='/mcp')return j({error:'Not Found'},404);
   if(req.method!=='POST')return j({error:'Use POST'},405,{allow:'POST'});
@@ -239,7 +257,7 @@ export default {
   if(!p||Array.isArray(p)||p.jsonrpc!=='2.0'||typeof p.method!=='string')return j(error(p?.id??null,-32600,'Invalid Request'),400);
   if(p.method.startsWith('notifications/'))return new Response(null,{status:202});
   if(!Object.hasOwn(p,'id'))return j(error(null,-32600,'Missing JSON-RPC id'),400);
-  if(p.method==='initialize')return j(good(p.id,{protocolVersion:['2025-03-26','2025-06-18','2025-11-25'].includes(p.params?.protocolVersion)?p.params.protocolVersion:'2025-03-26',capabilities:{tools:{listChanged:false}},serverInfo:{name:'axisflow',version:VERSION},instructions:'Read-only. Pionex TRADE WebSocket/same-exchange official tickers; Pionex historical OHLC only. No Gate/Binance/OKX/Bybit indicator proxies. Shared AxisFlow daily indicator engine. MA3 uses ONLY the same current-price matrix as web rc.21. Green floor #92d050 = price above MA3; red ceiling #ff0000 = below MA3. MA3 rising = yellow #ffe448 lower-left dot; flat = white #e1eaf2 middle-left dot; falling = purple #dcb9ff upper-left dot. Six states: above-up 上漲趨勢, above-flat 等待方向, above-down 有跌破可能, below-up 有突破可能, below-flat 等待方向, below-down 下跌趨勢. Contact has no band and retains slope dot; missing has no band or dot. Use ma3_price_state/position/direction/color/dot_color/dot_position/name/interpretation/details; filter with ma3_price_state, ma3_price_position, ma3_price_direction. Do not interpret signals when ma3_price_signal_usable is false. Price-only filtering needs four actual daily bars, not necessarily consecutive calendar days. Midline and average K are independent indicators. Today’s daily candle is provisional. Report quote timestamp, history age and incomplete intraday OHLC separately; do not call a current-day quote-projected R2 candle stale solely due to history fetch age. Taiwan reset 08:00.'}));
+  if(p.method==='initialize')return j(good(p.id,{protocolVersion:['2025-03-26','2025-06-18','2025-11-25'].includes(p.params?.protocolVersion)?p.params.protocolVersion:'2025-03-26',capabilities:{tools:{listChanged:false}},serverInfo:{name:'axisflow',version:VERSION},instructions:'Read-only. Pionex TRADE WebSocket/same-exchange official tickers; Pionex historical OHLC only. No Gate/Binance/OKX/Bybit indicator proxies. Shared AxisFlow daily indicator engine. MA3 uses ONLY the same current-price matrix as web rc.21. Call get_ma3_rules for the full rules, even if data is unavailable. Market responses include ma3_rules; prioritize that server-provided definition over cached tool descriptions. Green floor #92d050 = price above MA3; red ceiling #ff0000 = below MA3. MA3 rising = yellow #ffe448 lower-left dot; flat = white #e1eaf2 middle-left dot; falling = purple #dcb9ff upper-left dot. Six states: above-up 上漲趨勢, above-flat 等待方向, above-down 有跌破可能, below-up 有突破可能, below-flat 等待方向, below-down 下跌趨勢. Contact has no band and retains slope dot; missing has no band or dot. Use ma3_price_state/position/direction/color/dot_color/dot_position/name/interpretation/details; filter with ma3_price_state, ma3_price_position, ma3_price_direction. Do not interpret signals when ma3_price_signal_usable is false. Price-only filtering needs four actual daily bars, not necessarily consecutive calendar days. Midline and average K are independent indicators. Today’s daily candle is provisional. Report quote timestamp, history age and incomplete intraday OHLC separately; do not call a current-day quote-projected R2 candle stale solely due to history fetch age. Taiwan reset 08:00.'}));
   if(p.method==='ping')return j(good(p.id,{}));
   if(p.method==='tools/list')return j(good(p.id,{tools:TOOLS.map(t=>({...t,annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:true}}))}));
   if(p.method==='tools/call'){

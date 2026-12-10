@@ -18,7 +18,7 @@ const request=async(method,params={})=>(await (await worker.fetch(new Request('h
 const call=async(name,args)=>request('tools/call',{name,arguments:{use_live:false,...args}});
 const ok=async(name,args)=>{const r=await call(name,args);assert.equal(r.isError,false,JSON.stringify(r));return r.structuredContent;};
 try{
- const list=(await request('tools/list')).tools;assert.equal(list.length,9);const props=list.find(t=>t.name==='scan_market_states').inputSchema.properties;assert.ok(props.ma3_price_state,'missing new MA3 price-state filter');
+ const list=(await request('tools/list')).tools;assert.equal(list.length,10);const props=list.find(t=>t.name==='scan_market_states').inputSchema.properties;assert.ok(props.ma3_price_state,'missing new MA3 price-state filter');
  const health=await (await worker.fetch(new Request('https://test.invalid/health'),env)).json();assert.equal(health.ma3_rule_version,'web-rc.21');
  const out=await ok('get_market_states',{symbols:syms});assert.equal(out.ma3_rule_version,'web-rc.21');
  for(const [i,[kind]] of fixtures.entries()){const r=out.results.find(x=>x.symbol===syms[i]),d=data.get(r.symbol),want=Matrix.classifyPrice(Matrix.priceBasis(d,today),d.at(-1).c);assert.equal(r.ma3_price_state,kind);assert.deepEqual(r.ma3_price_details,want);assert.equal(r.ma3_price_signal_usable,true);assert.equal(r.ma3_price_position,want.side===1?'above':want.side===-1?'below':'equal');assert.equal(r.ma3_price_direction,want.direction);assert.equal(r.ma3_price_color,want.color);assert.equal(r.ma3_price_interpretation,want.interpretation);assert.equal(r.ma3_price_value,want.ma);}

@@ -24,7 +24,7 @@ const call=async(name,args)=>request('tools/call',{name,arguments:{use_live:fals
 const ok=async(name,args)=>{let r=await call(name,args);assert.equal(r.isError,false,JSON.stringify(r));return r.structuredContent;};
 try{
  const legacy=['ma3_state','ma3_pattern','ma3_direction','ma3_color','ma3_details','ma3_signal_usable','ma3_long_candidate','ma3_friction_pct','ma3_status','ma3_price_rule_version'];
- const list=(await request('tools/list')).tools;assert.equal(list.length,9);
+ const list=(await request('tools/list')).tools;assert.equal(list.length,10);
  for(const tool of list){for(const key of legacy)assert.ok(!(key in tool.inputSchema.properties),'old public filter: '+key);assert.doesNotMatch(tool.description,/web rc\.10|legacy MA3|cross-up|floor-rebound/);}
  const init=await request('initialize',{protocolVersion:'2025-03-26'});assert.doesNotMatch(init.instructions,/rc\.10|cross-up|friction|legacy MA3/i);assert.match(init.instructions,/#ffe448/i);assert.match(init.instructions,/#dcb9ff/i);
  const health=await (await worker.fetch(new Request('https://test.invalid/health'),env)).json();assert.equal(health.ma3_rule_version,'web-rc.21');for(const k of [...legacy,'ma3_friction_default'])assert.ok(!(k in health),k);

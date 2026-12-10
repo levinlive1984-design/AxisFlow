@@ -2,7 +2,7 @@
 
 目前版本：**v1.0.0-rc.21**（日 MA3 掃描器派網交易頁連結）。本次驗收見 `RC21_PIONEX_LINK_REPORT.md`。
 
-MCP 獨立版本：**v1.0.0-rc.8**（唯一 MA3 規則與網頁 rc.21 一致；現價位置＋MA3 斜率）。部署見 `mcp/README.md`。
+MCP 獨立版本：**v1.0.0-rc.9**（唯一 MA3 規則與網頁 rc.21 一致；新增獨立規則查詢）。部署見 `mcp/README.md`。
 
 初始部署版本：**v1.0.0-rc.2**（新帳號連線候選版）。基準：使用者提供的 `SStateMarketTerminal-main (2)(2).zip`，Radar v2.3.1-rc.1。以原 Radar 作為根目錄，非重寫圖表。
 
