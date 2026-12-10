@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0-rc.16",
+  "version": "1.0.0-rc.17",
   "baseVersion": "2.3.1-rc.1",
-  "title": "AxisFlow K 棒 OHLC 與繪圖價軸修正",
+  "title": "AxisFlow 原生十字線 OHLC 同步",
   "releaseDate": "2026-12-10"
 }
