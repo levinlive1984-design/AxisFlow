@@ -1,6 +1,8 @@
 # AxisFlow — Market Structure & Intelligence
 
-目前版本：**v1.0.0-rc.19**（現價與日 MA3 六態矩陣）。本次驗收見 `RC19_MA3_PRICE_MATRIX_REPORT.md`。
+目前版本：**v1.0.0-rc.21**（日 MA3 掃描器派網交易頁連結）。本次驗收見 `RC21_PIONEX_LINK_REPORT.md`。
+
+MCP 獨立版本：**v1.0.0-rc.7**（同步網頁 rc.19 現價 MA3 六態；保留舊中軌矩陣）。部署見 `mcp/README.md`。
 
 初始部署版本：**v1.0.0-rc.2**（新帳號連線候選版）。基準：使用者提供的 `SStateMarketTerminal-main (2)(2).zip`，Radar v2.3.1-rc.1。以原 Radar 作為根目錄，非重寫圖表。
 
