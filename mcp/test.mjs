@@ -54,7 +54,7 @@ async function rpc(name,args={},opts=env){
  const out=await worker.fetch(req,opts);const json=await out.json();if(json.error)throw Error(JSON.stringify(json.error));return json.result;
 }
 try{
- await check('MCP AxisFlow healthy',async()=>{let r=await worker.fetch(new Request('https://sstate-mcp.test/health'));let p=await r.json();assert.equal(p.version,'1.0.0-rc.7')});
+ await check('MCP AxisFlow healthy',async()=>{let r=await worker.fetch(new Request('https://sstate-mcp.test/health'));let p=await r.json();assert.equal(p.version,'1.0.0-rc.8')});
  await check('MCP tool list contains Pionex WS quotes',async()=>{let r=await worker.fetch(new Request('https://sstate-mcp.test/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})}));let p=(await r.json()).result.tools;assert(p.some(x=>x.name==='get_pionex_quotes'));});
  await check('R2 original Pionex universe when official rate limits',async()=>{const r=await rpc('get_pionex_contracts',{query:'NVDAX'});assert.equal(r.isError,false);assert.equal(r.structuredContent.source,'SSTATE_R2_DIRECT');assert.equal(r.structuredContent.symbols[0].symbol,'NVDAX_USDT_PERP');});
  await check('retired stock-only R2 is never used',async()=>{

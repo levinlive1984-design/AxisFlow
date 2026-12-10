@@ -19,16 +19,16 @@ const call=async(name,args)=>request('tools/call',{name,arguments:{use_live:fals
 const ok=async(name,args)=>{const r=await call(name,args);assert.equal(r.isError,false,JSON.stringify(r));return r.structuredContent;};
 try{
  const list=(await request('tools/list')).tools;assert.equal(list.length,9);const props=list.find(t=>t.name==='scan_market_states').inputSchema.properties;assert.ok(props.ma3_price_state,'missing new MA3 price-state filter');
- const health=await (await worker.fetch(new Request('https://test.invalid/health'),env)).json();assert.equal(health.ma3_price_rule_version,'web-rc.19');
- const out=await ok('get_market_states',{symbols:syms});assert.equal(out.ma3_price_rule_version,'web-rc.19');assert.equal(out.ma3_rule_version,'web-rc.10');
+ const health=await (await worker.fetch(new Request('https://test.invalid/health'),env)).json();assert.equal(health.ma3_rule_version,'web-rc.21');
+ const out=await ok('get_market_states',{symbols:syms});assert.equal(out.ma3_rule_version,'web-rc.21');
  for(const [i,[kind]] of fixtures.entries()){const r=out.results.find(x=>x.symbol===syms[i]),d=data.get(r.symbol),want=Matrix.classifyPrice(Matrix.priceBasis(d,today),d.at(-1).c);assert.equal(r.ma3_price_state,kind);assert.deepEqual(r.ma3_price_details,want);assert.equal(r.ma3_price_signal_usable,true);assert.equal(r.ma3_price_position,want.side===1?'above':want.side===-1?'below':'equal');assert.equal(r.ma3_price_direction,want.direction);assert.equal(r.ma3_price_color,want.color);assert.equal(r.ma3_price_interpretation,want.interpretation);assert.equal(r.ma3_price_value,want.ma);}
- const gap=out.results.find(x=>x.symbol.startsWith('GAP'));assert.equal(gap.ma3_price_state,'above-up');assert.equal(gap.ma3_price_signal_usable,true);assert.equal(gap.ma3_signal_usable,false);
+ const gap=out.results.find(x=>x.symbol.startsWith('GAP'));assert.equal(gap.ma3_price_state,'above-up');assert.equal(gap.ma3_price_signal_usable,true);assert.equal(gap.signal_usable,false);
  for(const r of out.results.filter(x=>/^(OLD|SHORT|STALE|MISS)_/.test(x.symbol))){assert.equal(r.ma3_price_state,'missing',r.symbol);assert.equal(r.ma3_price_signal_usable,false,r.symbol);assert.equal(r.ma3_price_position,'unknown');}
  for(const [kind] of fixtures){const scan=await ok('scan_market_states',{symbols:syms,ma3_price_state:kind});assert.deepEqual(scan.matched.map(x=>x.symbol).sort(),out.results.filter(x=>x.ma3_price_signal_usable&&x.ma3_price_state===kind).map(x=>x.symbol).sort());}
  const scan=await ok('scan_market_states',{symbols:syms,ma3_price_position:'above',ma3_price_direction:'up'});assert.deepEqual(scan.matched.map(x=>x.symbol).sort(),['GAP_USDT_PERP','T0_USDT_PERP']);assert.ok(scan.skipped_ma3_price_unavailable.includes('STALE_USDT_PERP'));
- const both=await ok('scan_market_states',{symbols:syms,ma3_price_position:'above',ma3_price_direction:'up',ma3_direction:'up'});assert.deepEqual(both.matched.map(x=>x.symbol),['T0_USDT_PERP']);
- const detail=await ok('get_symbol_detail',{symbol:syms[0],ma3_friction_pct:20});assert.deepEqual(detail.results[0].ma3_price_details,out.results[0].ma3_price_details);
+ const both=await ok('scan_market_states',{symbols:syms,ma3_price_position:'above',ma3_price_direction:'up',average_k:out.results[0].average_k});assert.deepEqual(both.matched.map(x=>x.symbol),['T0_USDT_PERP']);
+ const detail=await ok('get_symbol_detail',{symbol:syms[0]});assert.deepEqual(detail.results[0].ma3_price_details,out.results[0].ma3_price_details);
  for(const args of [{ma3_price_state:'cross-up'},{ma3_price_direction:'none'},{ma3_price_position:'bogus'},{ma3_price_state:1}])assert.equal((await call('scan_market_states',{symbols:syms,...args})).isError,true);
  live=true;const updated=(await ok('get_market_states',{symbols:[syms[0],'STALE','OLD'],use_live:true})).results;for(const r of updated.slice(0,2)){assert.equal(r.indicator_quote_applied,true);assert.deepEqual(r.ma3_price_details,Matrix.classifyPrice(Matrix.priceBasis(data.get(r.symbol),today),price));}assert.equal(updated[2].ma3_price_signal_usable,false);
- console.log('PASS new MA3 price six states, contact, holiday, missing/stale, live WS projection, filters, old/new AND, friction independence, health/schema');
+ console.log('PASS new MA3 price six states, contact, holiday, missing/stale, live WS projection, filters, combined average K filter, health/schema');
 }finally{globalThis.fetch=oldFetch;}

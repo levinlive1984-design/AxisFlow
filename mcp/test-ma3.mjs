@@ -23,16 +23,16 @@ const request=async(method,params={})=>(await (await worker.fetch(new Request('h
 const call=async(name,args)=>request('tools/call',{name,arguments:{use_live:false,...args}});
 const ok=async(name,args)=>{let r=await call(name,args);assert.equal(r.isError,false,JSON.stringify(r));return r.structuredContent;};
 try{
- const list=(await request('tools/list')).tools;assert.equal(list.length,9);assert.ok(list.find(t=>t.name==='scan_market_states').inputSchema.properties.ma3_pattern,'MA3 filter missing');
- for(const width of [5,20]){const data=await ok('get_market_states',{symbols,ma3_friction_pct:width});assert.equal(data.success,symbols.length);for(const r of data.results){const expected=Matrix.classify(Matrix.points(daysBySymbol.get(r.symbol),Engine,today),width);assert.equal(r.ma3_state,expected.kind);assert.equal(r.ma3_pattern,expected.pattern);assert.equal(r.ma3_direction,expected.direction);assert.equal(r.ma3_color,expected.color);assert.deepEqual(r.ma3_details,expected);assert.equal(r.ma3_long_candidate,expected.candidate);assert.equal(r.ma3_signal_usable,true);}}
- const data=await ok('get_market_states',{symbols});assert.equal(data.ma3_friction_pct,5);const expect=data.results.filter(x=>x.ma3_long_candidate).map(x=>x.symbol).sort();assert(expect.length>0);
- const scan=await ok('scan_market_states',{symbols,ma3_long_candidate:true});assert.deepEqual(scan.matched.map(x=>x.symbol).sort(),expect);
- const neg=await ok('scan_market_states',{symbols,ma3_long_candidate:false});assert.equal(neg.filtered_count,symbols.length-expect.length);
- for(const [field,value] of [['ma3_state','cross-up'],['ma3_pattern','floor-rebound'],['ma3_direction','down']]){const r=await ok('scan_market_states',{symbols,[field]:value});assert.deepEqual(r.matched.map(x=>x.symbol).sort(),data.results.filter(x=>x[field]===value).map(x=>x.symbol).sort());}
- const d=await ok('get_symbol_detail',{symbol:symbols[0],ma3_friction_pct:12});assert.equal(d.results[0].ma3_details.width,12);assert.equal(d.results[0].chart_30d.length,Math.min(30,daysBySymbol.get(symbols[0]).length-19));
- const missing=await ok('get_market_states',{symbols:['GAP','OLD']});assert(missing.results.every(r=>r.ma3_signal_usable===false&&r.ma3_state==='missing'&&!r.ma3_long_candidate));
- const no=await ok('scan_market_states',{symbols:['GAP','OLD'],ma3_long_candidate:false});assert.equal(no.filtered_count,0);
- for(const args of [{ma3_friction_pct:4},{ma3_friction_pct:21},{ma3_friction_pct:5.5},{ma3_friction_pct:'5'},{ma3_state:'bad'},{ma3_pattern:'bad'},{ma3_direction:'bad'},{ma3_long_candidate:'false'}])assert.equal((await call('scan_market_states',{symbols,...args})).isError,true,JSON.stringify(args));
- const a=await ok('get_market_states',{symbols,ma3_friction_pct:20});const b=await ok('get_market_states',{symbols});assert.equal(a.ma3_friction_pct,20);assert.equal(b.ma3_friction_pct,5);
- console.log('PASS MCP MA3: 14 actual OHLC patterns, exact shared-engine parity at 5/20%, default and per-call isolation, four filters, detail, gaps/stale, 8 invalid inputs');
+ const legacy=['ma3_state','ma3_pattern','ma3_direction','ma3_color','ma3_details','ma3_signal_usable','ma3_long_candidate','ma3_friction_pct','ma3_status','ma3_price_rule_version'];
+ const list=(await request('tools/list')).tools;assert.equal(list.length,9);
+ for(const tool of list){for(const key of legacy)assert.ok(!(key in tool.inputSchema.properties),'old public filter: '+key);assert.doesNotMatch(tool.description,/web rc\.10|legacy MA3|cross-up|floor-rebound/);}
+ const init=await request('initialize',{protocolVersion:'2025-03-26'});assert.doesNotMatch(init.instructions,/rc\.10|cross-up|friction|legacy MA3/i);assert.match(init.instructions,/#ffe448/i);assert.match(init.instructions,/#dcb9ff/i);
+ const health=await (await worker.fetch(new Request('https://test.invalid/health'),env)).json();assert.equal(health.ma3_rule_version,'web-rc.21');for(const k of [...legacy,'ma3_friction_default'])assert.ok(!(k in health),k);
+ const data=await ok('get_market_states',{symbols:[...symbols,'GAP','OLD']});assert.equal(data.ma3_rule_version,'web-rc.21');
+ for(const k of legacy)assert.ok(!(k in data),k);
+ for(const r of data.results){for(const k of legacy)assert.ok(!(k in r),k);const d=daysBySymbol.get(r.symbol),want=Matrix.classifyPrice(Matrix.priceBasis(d,today),d.at(-1).c);assert.deepEqual(r.ma3_price_details,want);assert.equal(r.ma3,want.ma??null);assert.equal(r.ma3_price_dot_color,({up:'#ffe448',down:'#dcb9ff',flat:'#e1eaf2',none:null})[want.direction]);assert.equal(r.ma3_price_dot_position,({up:'left-bottom',down:'left-top',flat:'left-middle',none:null})[want.direction]);assert.equal(r.ma3_price_band_position,want.side>0?'bottom':want.side<0?'top':null);}
+ for(const [field,value] of [['ma3_price_state','above-up'],['ma3_price_direction','down'],['ma3_price_position','below']]){const v=await ok('scan_market_states',{symbols,[field]:value});assert.deepEqual(v.matched.map(x=>x.symbol).sort(),data.results.filter(x=>symbols.includes(x.symbol)&&x.ma3_price_signal_usable&&x[field]===value).map(x=>x.symbol).sort());}
+ const d=await ok('get_symbol_detail',{symbol:symbols[0]});assert.equal(d.results[0].chart_30d.length,Math.min(30,daysBySymbol.get(symbols[0]).length-19));
+ for(const args of [{ma3_friction_pct:5},{ma3_state:'cross-up'},{ma3_pattern:'floor-rebound'},{ma3_direction:'up'},{ma3_long_candidate:true}])assert.equal((await call('scan_market_states',{symbols,...args})).isError,true,JSON.stringify(args));
+ console.log('PASS single public MA3 contract, no retired fields/filters/instructions, 16 historical fixtures, direction colors/positions and detail/scan parity');
 }finally{globalThis.fetch=oldFetch;}
