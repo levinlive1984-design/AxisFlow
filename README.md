@@ -1,6 +1,6 @@
 # AxisFlow — Market Structure & Intelligence
 
-目前版本：**v1.0.0-rc.21**（日 MA3 掃描器派網交易頁連結）。本次驗收見 `RC21_PIONEX_LINK_REPORT.md`。
+目前版本：**v1.0.0-rc.22**（Anchored Text 錨定文字）。本次驗收見 `RC22_ANCHORED_TEXT_REPORT.md`。
 
 MCP 獨立版本：**v1.0.0-rc.9**（唯一 MA3 規則與網頁 rc.21 一致；新增獨立規則查詢）。部署見 `mcp/README.md`。
 

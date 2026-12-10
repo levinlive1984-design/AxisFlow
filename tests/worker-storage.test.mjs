@@ -14,6 +14,11 @@ assert.deepEqual((await req(p+'workspace')).custom,['BTC','ETH']);
 await req(p+'marks','POST',{symbol:'BTC',color:'purple'});assert.equal((await req(p+'marks')).marks.BTC,'purple');
 await req(p+'drawings?symbol=BTC_USDT_PERP','PUT',{expected_revision:0,drawings:[],preferences:{showBollinger:true,showHaSteps:true}});assert.equal((await req(p+'drawings?symbol=BTC_USDT_PERP')).revision,1);
 await req(p+'drawings?symbol=BTC_USDT_PERP','PUT',{expected_revision:0,drawings:[]},409);
+// Anchored text retains the existing native Text format, including pane coordinates.
+const anchored={id:'D-anchor-test',type:'text',modifiedAt:Date.now(),native:{toolType:'Text',points:[{timestamp:1790000000,price:50000}],options:{visible:false,radarTextAnchor:{mode:'anchored',x:320.5,y:85.25},text:{value:'交易計畫',font:{size:12,color:'#ffffff'}}}}};
+await req(p+'drawings?symbol=BTC_USDT_PERP','PUT',{expected_revision:1,drawings:[anchored],preferences:{showBollinger:true,showHaSteps:true}});
+assert.deepEqual((await req(p+'drawings?symbol=BTC_USDT_PERP')).drawings,[anchored]);
+console.log('PASS anchored text exact mock R2 round-trip');
 assert.equal((await req('/api/monitor/alerts')).alerts.length,0);
 const pending=[];await worker.scheduled({cron:'* * * * *'},env,{waitUntil:p=>pending.push(p)});await Promise.all(pending);assert.equal((await req('/api/monitor/alerts/status')).last_check.ok,true);
 assert.equal((await req('/api/market/status?market=crypto')).market,'crypto');

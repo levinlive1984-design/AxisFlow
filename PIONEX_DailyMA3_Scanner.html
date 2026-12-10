@@ -46,12 +46,12 @@ th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descen
 .ma3-tooltip[hidden]{display:none!important}.ma3-tooltip{position:fixed;z-index:5001;width:min(245px,calc(100vw - 14px));max-height:calc(100dvh - 14px);overflow:hidden;box-sizing:border-box;padding:10px;display:grid;gap:6px;background:#0b2332;color:#d6e8f0;border:1px solid #42687a;border-radius:7px;box-shadow:0 5px 24px #0009;font:12px/1.45 system-ui,sans-serif;pointer-events:none}.ma3-tooltip svg{width:100%;height:95px;display:block}.ma3-tooltip small{color:#9ab4c3;font-size:10px}.ma3-tip-meaning{color:#b6e0c7}
 .scanner-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}.scanner-heading h1{margin:0}.scanner-logo{display:block;width:145px;height:auto;max-height:40px;object-fit:contain}.ma3-cell{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}.ma3-cell .ma3-tile{width:43px;height:26px;flex:none}.ma3-cell .ma3-tile{--ma3-label-size:11px}.ma3-cell .ma3-label{font-size:11px;min-width:90px;text-align:left;color:#c9d9e9}.ma3-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 13px;margin-top:4px;font-size:12px;color:#b1c0d5}.ma3-legend span{white-space:nowrap}.ma3-legend i{display:inline-block;width:11px;height:8px;border-radius:2px;margin-right:4px}.ma3-width{color:#f2cc70;font-weight:700}.ma3-tooltip{z-index:5001}@media(max-width:640px){.scanner-heading{gap:6px}.scanner-logo{width:120px}.scanner-heading h1{font-size:17px}.ma3-legend{gap:3px 9px}}
 </style>
-<script src="./config.js?v=1.0.0-rc.21"></script><script src="./monitor-engine.js?v=0.3.22"></script>
-<script src="./ma3-matrix.js?v=1.0.0-rc.21"></script>
-<script src="./daily-ma3-engine.js?v=1.0.0-rc.21"></script>
+<script src="./config.js?v=1.0.0-rc.22"></script><script src="./monitor-engine.js?v=0.3.22"></script>
+<script src="./ma3-matrix.js?v=1.0.0-rc.22"></script>
+<script src="./daily-ma3-engine.js?v=1.0.0-rc.22"></script>
 </head>
 <body><main class="shell">
-<header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 平軌突破掃描 <small class="sm">v1.0.0-rc.21</small></h1></header>
+<header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 平軌突破掃描 <small class="sm">v1.0.0-rc.22</small></h1></header>
 <p class="subtitle">Axis Flow 共用 MA3 結構引擎｜TradingView PIONEX 清單及盤中行情＋Pionex 歷史日 K＋原版 BB(20,2)／中軌斜率計算</p>
 <div class="controls"><button id="run" class="primary">立即掃描全部</button><button id="stop" disabled>停止</button><button id="csv" disabled>匯出 MA3 CSV</button><button id="resetSort">恢復策略排序</button><label class="sm"><input type="checkbox" id="allStates"> 顯示非平緩標的</label><span id="stamp" class="sm"></span></div>
 <div class="note"><b>篩選條件：</b><span class="yellow">日中軌平緩</span>（可切換顯示全部）。MA3 顯示現價位置與日 MA3 斜率；平緩天數由多至少、布林壓縮% 由小至大。<span class="up">↑ 上斜</span> ／ → 平緩 ／ <span class="turn">↘ 下降走平中</span> ／ <span class="down">↓ 下斜</span>。日線 1D（台灣 08:00 換日）<div class="ma3-legend" id="ma3Legend"></div><div class="sm">圓點左下＝上斜、左中＝平緩、左上＝下斜。綠底＝現價高於 MA3，紅頂＝現價低於 MA3。舊中軌分類匯出摩擦區：<span id="ma3Width" class="ma3-width">5%</span>（沿用主頁設定，不影響新圖示）；滑鼠移至 MA3 查看解讀。</div></div>
@@ -67,7 +67,7 @@ th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descen
 <details><summary>連線紀錄／未取得資料</summary><pre id="diag">尚無紀錄</pre></details>
 <footer>沿用 TradingView PIONEX USDT PERP 清單、原 Worker／R2／Pionex 日 K。日 MA3／BB20 含今日盤中價；中軌斜率沿用原版 5 根日 K 回歸。平緩天數為連續平緩日 K，缺日中斷，≥ 表示歷史長度上限。布林壓縮%＝前120根日K寬度 ≤ 當前寬度的比例（越小越窄，含相等）。* 表示歷史日 K 缺日（可能休市），請核對。盤中訊號會變動；門檻尚未回測。</footer>
 </main>
-<script src="./ma3-matrix-ui.js?v=1.0.0-rc.21"></script>
+<script src="./ma3-matrix-ui.js?v=1.0.0-rc.22"></script>
 <script>
 (()=>{'use strict';
 const TV_URL='https://scanner.tradingview.com/crypto/scan';
