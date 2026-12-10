@@ -253,7 +253,7 @@
  const reportedHaDotConflicts=new Set();
  const dailyMidline=days=>window.AxisFlowDaily.dailyMidline(days);
  function updateDerived(r){const days=dailyAsOf(r,true);r.ha=dailyHA(days);
-   r.ma3Points=window.AxisFlowMA3.points(days,window.SStateMonitorEngine);r.ma3State=window.AxisFlowMA3.classify(r.ma3Points);
+   r.ma3Points=window.AxisFlowMA3.points(days,window.SStateMonitorEngine);r.ma3State=window.AxisFlowMA3.classify(r.ma3Points);r.ma3PriceBasis=window.AxisFlowMA3.priceBasis(days);
    try{r.midline=dailyMidline(days);r.errors.midline=r.midline?'':'日線歷史不足或中軌資料無效';}catch(e){r.midline=null;r.errors.midline=String(e?.message||e);}
 
    // Strict 7D source isolation: market prices NEVER control whether
@@ -327,6 +327,7 @@
    if(selected&&!selected.bars4h?.length)enqueue(selected,'h4',false,-15);
    try{localStorage.setItem('liq-v140-active-symbol',id);}catch(_){}
  }
+ function paintPriceMA3(r){const M=window.AxisFlowMA3;const basis=r.ma3PriceBasis?.day===window.AxisFlowDaily.dayOf(Date.now())?r.ma3PriceBasis:null;r.ma3PriceState=M.classifyPrice(basis,livePrice(r));window.AxisFlowMA3UI.paint(r.dom?.ma3,r.ma3PriceState);}
  function renderRow(r){if(!r.dom)return;const d=r.dom;
    d.px.textContent=priceEnough(livePrice(r))?MONEY(r.price):(r.priceAt?'現價過期 --':'現價 --');
    d.sf.textContent='4H OHLC '+(r.h4Feed?'· '+r.h4Feed:'· 等待 K 線');
@@ -351,7 +352,7 @@
        reportedHaDotConflicts.add(key);log(`${r.id} HA 語意圓點隱藏：${haDot.meaning}`);
      }
    }
-   window.AxisFlowMA3UI.paint(d.ma3,r.ma3State||window.AxisFlowMA3.classify(null));
+   paintPriceMA3(r);
    window.LiqMouseSignal?.paint(r);
    if(d.tr)d.tr.title=Object.entries(r.errors).filter(([,value])=>value).map(([key,value])=>`${key}: ${value}`).join(' | ')||'';
    if(d.midLabel.parentElement){d.midLabel.parentElement.title=d.midLabel.title+'\n'+d.midSub.textContent;}
@@ -673,7 +674,7 @@
    const now=Date.now();
    for(const r of records){
      const item=navButtons.get(r.id);if(!item)continue;
-     const price=livePrice(r),open=navDayOpen(r,now);
+     const price=livePrice(r),open=navDayOpen(r,now);paintPriceMA3(r);
      item.quote.textContent=priceEnough(price)?MONEY(price):'—';
      item.btn.classList.remove('is-up','is-down','is-flat');
      if(!priceEnough(price)||!priceEnough(open)){
@@ -807,7 +808,7 @@
    }else r.live4h=null;
  }
  function quoteUI(r){
-   if(r.dom){r.dom.px.textContent=priceEnough(livePrice(r))?MONEY(r.price):(r.priceAt?'現價過期 --':'現價 --');}
+   if(r.dom){r.dom.px.textContent=priceEnough(livePrice(r))?MONEY(r.price):(r.priceAt?'現價過期 --':'現價 --');paintPriceMA3(r);}
    // Keep the chart NOW badge/line in lockstep with the side list, without a full SVG redraw.
    window.LIQ_WORKSPACE?.refreshPrice?.(r.id);
    const item=navButtons.get(r.id);if(item){
@@ -1341,7 +1342,7 @@
    state.selected=records.some(r=>r.id===saved)?saved:'BTC';
    setupSideNav();setupCustomSymbols();setNavActive(state.selected);
    window.LiqMouseSignal?.start(()=>records,()=>syncCustomMirrors(),log);
-   window.AxisFlowMA3UI.bindSettings(()=>{for(const r of records){r.ma3State=window.AxisFlowMA3.classify(r.ma3Points);window.AxisFlowMA3UI.paint(r.dom?.ma3,r.ma3State);}syncCustomMirrors();});
+   window.AxisFlowMA3UI.bindSettings(()=>{for(const r of records){r.ma3State=window.AxisFlowMA3.classify(r.ma3Points);paintPriceMA3(r);}syncCustomMirrors();});
    document.addEventListener('liq-radar-marks-updated',reorderSideNavByMarks);
    window.LIQ_MARK_TEST?.refreshMarks?.();
 
@@ -1363,7 +1364,7 @@
    // Signal readiness after publishing the complete live records context.
    window.dispatchEvent(new Event('liq-radar-alert-context-ready'));
    window.LIQ_CHART_API={getData:chartPayload,getPrice:chartPricePayload,hasSymbol:id=>records.some(r=>r.id===id),getWeeklySpec:id=>{const r=records.find(x=>x.id===id);return r?{tv:r.s.tv,pionex:r.s.pionex}:null;},updateActiveSelection,loadExtra4H,loadExtraHistory,primeVisibleHistory,getHistoryState:historyState};
-   window.LIQ_TEST={version:'1.0.0-rc.18',setMarketPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
+   window.LIQ_TEST={version:'1.0.0-rc.19',setMarketPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
  }
  (window.LIQ_SHARED_STATE?.ready||Promise.resolve()).then(setup).catch(e=>console.error('[Radar setup]',e));
 })();

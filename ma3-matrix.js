@@ -46,5 +46,24 @@
    let pattern=delta===0?'flat':kind==='above-near'?(rebound?'floor-rebound':delta<0?'floor-test':'floor-up'):kind==='below-near'?(delta>0?'ceiling-test':priorDelta>0?'ceiling-reject':'ceiling-down'):side>0?(delta>0?'above-up':'above-down'):(delta>0?'below-up':'below-down');
    return make(kind,pattern,direction,side,extra);
  }
- return {points,classify,clampWidth,getWidth:()=>width,setWidth,KEY};
+ // The visual matrix is independent of the historical MA3/BB strategy.
+ // Match chart4h.js: SMA of the last three actual daily closes, including today.
+ // Four actual candles are needed to compare today's MA3 with its previous value.
+ function priceBasis(days,today=Math.floor(Date.now()/DAY)*DAY){
+   if(!Array.isArray(days)||days.length<4||days.at(-1)?.t!==today)return null;
+   const tail=days.slice(-4);
+   if(tail.some((d,i)=>!Number.isFinite(d.t)||!Number.isFinite(d.c)||d.c<=0||(i&&d.t<=tail[i-1].t)))return null;
+   const [a,b,c]=tail;return {day:today,prev2:b.c,prev1:c.c,previousMA:(a.c+b.c+c.c)/3};
+ }
+ function classifyPrice(basis,price){
+   const missing={mode:'price',kind:'missing',pattern:'missing',direction:'none',side:0,color:colors.missing,name:'等待資料',description:'現價或日 MA3 資料不足。',interpretation:'暫不判斷方向。'};
+   if(!basis||![basis.prev2,basis.prev1,basis.previousMA,price].every(v=>Number.isFinite(v)&&v>0))return missing;
+   const ma=(basis.prev2+basis.prev1+price)/3,previousMA=basis.previousMA;
+   const side=sign(price,ma),delta=sign(ma,previousMA),direction=delta>0?'up':delta<0?'down':'flat';
+   const name=side===0?'等待方向':side>0?(delta>0?'上漲趨勢':delta<0?'有跌破可能':'等待方向'):(delta>0?'有突破可能':delta<0?'下跌趨勢':'等待方向');
+   const meaning=side===0?'等待方向：現價與 MA3 接觸，尚未明確站上或跌破。':side>0?(delta>0?'上漲趨勢，多方較強。':delta<0?'有跌破可能，留意 MA3 支撐。':'等待方向，現價仍在 MA3 上方。'):(delta>0?'有突破可能，留意是否站回 MA3。':delta<0?'下跌趨勢，空方較強。':'等待方向，現價仍在 MA3 下方。');
+   const kind=side===0?'contact':(side>0?'above-':'below-')+direction;
+   return {mode:'price',kind,pattern:kind,direction,side,color:side>0?'#92d050':side<0?'#ff0000':colors.contact,name,description:'現價：'+(side>0?'高於 MA3':side<0?'低於 MA3':'等於 MA3'),interpretation:'解讀：'+meaning,price,ma,previousMA};
+ }
+ return {points,classify,priceBasis,classifyPrice,clampWidth,getWidth:()=>width,setWidth,KEY};
 });

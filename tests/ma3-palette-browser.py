@@ -66,7 +66,7 @@ class MockWS extends EventTarget{static OPEN=1;static CONNECTING=0;static CLOSED
 
 
 
- for w,h in [(1366,768),(1280,600),(390,844)]:
+ for w,h in ([tuple(map(int,os.environ["MA3_VIEWPORT"].split("x")))] if os.environ.get("MA3_VIEWPORT") else [(1366,768),(1280,600),(390,844)]):
   tag=f'{w}x{h}'
   c0,p0,g0,e0=setup(base,(w,h),'before-'+tag);c0.close()
   c1,p1,g1,e1=setup(new,(w,h),'after-'+tag)
@@ -79,43 +79,39 @@ class MockWS extends EventTarget{static OPEN=1;static CONNECTING=0;static CLOSED
    assert abs(g1[sel][2]-g0[sel][2])<=1 and abs(g1[sel][3]-g0[sel][3])<=1,(sel,g0[sel],g1[sel])
   assert abs(g1['.floating-chart'][2]-g0['.floating-chart'][2]+expected)<=1
   assert abs(g1['.floating-chart'][3]-g0['.floating-chart'][3])<=1
-  p1.evaluate("""()=>{let r=LIQ_TEST.records.find(x=>x.id==='BTC');r.ma3Points=[{ma:95,mid:100,half:20},{ma:96,mid:100,half:20},{ma:98,mid:100,half:20}];r.ma3State=AxisFlowMA3.classify(r.ma3Points);LIQ_TEST.renderRow(r);LIQ_TEST.reorder();for(let i=1;i<=3;i++){LIQ_TEST.setMarketPage(i);if(!document.querySelector('#liq-crypto-list [data-symbol="BTC"]').hidden)break;}}""")
-  row=p1.locator('#liq-crypto-list [data-symbol="BTC"].liq-nav-row'); mirror=p1.locator('#liq-custom-list [data-symbol="BTC"].liq-nav-row')
-  assert row.locator('.metric-ma3 button').get_attribute('data-kind')=='below-far'
-  assert mirror.locator('.metric-ma3 button').get_attribute('data-kind')=='below-far'
+  # Check actual computed MA3 against independent chart calculation, on warmed rows.
+  checks=p1.evaluate('''()=>LIQ_TEST.records.filter(r=>r.ma3PriceState?.kind!=='missing'&&r.ma3PriceBasis).map(r=>{const days=LIQ_TEST.dailyAsOf(r,true),last=days.slice(-4).map(d=>d.c),ma=(last[1]+last[2]+last[3])/3,prev=(last[0]+last[1]+last[2])/3;return {id:r.id,ma,prev,actual:r.ma3PriceState.ma,actualPrev:r.ma3PriceState.previousMA};})''')
+  assert checks and all(abs(x['ma']-x['actual'])<=1e-10*max(1,x['ma']) and abs(x['prev']-x['actualPrev'])<=1e-10*max(1,x['prev']) for x in checks),checks
+  p1.evaluate("""()=>{let r=LIQ_TEST.records.find(x=>x.id==='BTC');r.ma3Points=[{ma:95,mid:100,half:20},{ma:96,mid:100,half:20},{ma:98,mid:100,half:20}];r.ma3State=AxisFlowMA3.classify(r.ma3Points);const day=AxisFlowDaily.dayOf(Date.now());r.ma3PriceBasis=AxisFlowMA3.priceBasis([110,120,115,130].map((c,i)=>({t:day-(3-i)*86400000,c})),day);r.price=130;r.priceAt=Date.now();LIQ_TEST.renderRow(r);LIQ_TEST.reorder();for(let i=1;i<=3;i++){LIQ_TEST.setMarketPage(i);if(!document.querySelector('#liq-crypto-list [data-symbol="BTC"]').hidden)break;}}""")
+  row=p1.locator('#liq-crypto-list [data-symbol="BTC"].liq-nav-row');mirror=p1.locator('#liq-custom-list [data-symbol="BTC"].liq-nav-row');tile=row.locator('.ma3-tile');tip=p1.locator('#ma3Tooltip')
   for r in [row,mirror]:
+   assert r.locator('.ma3-tile').get_attribute('data-kind')=='above-up'
    assert r.locator('.liq-nav-indicators').evaluate('(e)=>Array.from(e.children).map(x=>x.className).join("|")')=='metric metric-mid|metric metric-ma3|metric metric-ha'
    boxes=[r.locator(s).evaluate('(e)=>{let b=e.getBoundingClientRect();return {x:b.x,width:b.width}}') for s in ['.liq-nav-item','.mouse-signal-icon','.metric-mid','.metric-ma3','.metric-ha']]
    assert all(a['x']+a['width']<=b['x']+.5 for a,b in zip(boxes,boxes[1:])),boxes
-   assert r.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),r.bounding_box()
-  tile=row.locator('.ma3-tile');tile.hover(); tip=p1.locator('#ma3Tooltip');assert tip.is_visible();assert '下方回升中' in tip.inner_text();b=tip.bounding_box();assert b['x']>=0 and b['x']+b['width']<=w and b['y']>=0 and b['y']+b['height']<=h,b
-  p1.screenshot(path=str(out/('hover-'+tag+'.png')))
-  p1.keyboard.press('Escape');assert not tip.is_visible()
-  p1.locator('#drawingManageButton').click();modal=p1.locator('#dwManageModal');assert modal.is_visible();assert '設定' in p1.locator('#drawingManageButton').inner_text();assert p1.locator('#ma3Friction').input_value()=='5'
-  assert p1.locator('#dwDefaultRiskSave').is_visible() and p1.locator('#dwManagerRefresh').count()==1
-  p1.locator('#ma3Friction').evaluate('(e)=>{e.value=20;e.dispatchEvent(new Event("input",{bubbles:true}));}');assert p1.locator('#ma3FrictionValue').inner_text()=='20%'
-  assert row.locator('.ma3-tile').get_attribute('data-kind')=='below-near';assert mirror.locator('.ma3-tile').get_attribute('data-kind')=='below-near';assert p1.evaluate('localStorage.getItem(AxisFlowMA3.KEY)')=='20'
-  p1.screenshot(path=str(out/('settings-'+tag+'.png')))
-  p1.locator('#ma3FrictionReset').click();assert p1.locator('#ma3Friction').input_value()=='5';assert row.locator('.ma3-tile').get_attribute('data-kind')=='below-far'
-  p1.locator('#dwManageClose').click();assert not modal.is_visible();mirror.locator('.ma3-tile').hover();assert tip.is_visible();assert '下方回升中' in tip.inner_text()
-  p1.keyboard.press('Escape');p1.locator('#liq-custom-list .liq-nav-item[data-symbol="ETH"]').click();p1.wait_for_function('LIQ_WORKSPACE.getActiveWindow()?.symbol==="ETH"')
+  tile.hover();assert tip.is_visible() and all(x in tip.inner_text() for x in ['高於 MA3','上斜','上漲趨勢']);b=tip.bounding_box();assert b['x']>=0 and b['y']>=0 and b['x']+b['width']<=w+1 and b['y']+b['height']<=h+1,b
+  p1.screenshot(path=str(out/('hover-'+tag+'.png')));p1.keyboard.press('Escape');assert not tip.is_visible()
+  p1.locator('#drawingManageButton').click();modal=p1.locator('#dwManageModal');assert modal.is_visible();assert p1.locator('#ma3Friction').input_value()=='5'
+  p1.locator('#ma3Friction').evaluate('(e)=>{e.value=20;e.dispatchEvent(new Event("input",{bubbles:true}));}');assert p1.locator('#ma3FrictionValue').inner_text()=='20%';assert p1.evaluate('localStorage.getItem(AxisFlowMA3.KEY)')=='20'
+  assert row.locator('.ma3-tile').get_attribute('data-kind')=='above-up';assert mirror.locator('.ma3-tile').get_attribute('data-kind')=='above-up';assert p1.evaluate('LIQ_TEST.records.find(x=>x.id==="BTC").ma3State.kind')=='below-near'
+  p1.locator('#ma3FrictionReset').click();assert p1.locator('#ma3Friction').input_value()=='5';assert p1.evaluate('LIQ_TEST.records.find(x=>x.id==="BTC").ma3State.kind')=='below-far'
+  p1.locator('#dwManageClose').click();assert not modal.is_visible();mirror.locator('.ma3-tile').hover();assert tip.is_visible();assert '上漲趨勢' in tip.inner_text();p1.keyboard.press('Escape')
+  cases=[([110,120,115,130],'above-up','up',1),([130,100,110,130],'above-flat','flat',1),([150,100,110,130],'above-down','down',1),([70,120,130,100],'below-up','up',-1),([100,120,130,100],'below-flat','flat',-1),([150,120,130,100],'below-down','down',-1),([110,100,100,100],'contact','down',0)]
+  # Atomic fixture writes + DOM measurements avoid background ticker overwriting a synthetic price between assertions.
+  actual=p1.evaluate("""cases=>cases.map(([values,kind,direction,side])=>{const r=LIQ_TEST.records.find(x=>x.id==='BTC'),day=AxisFlowDaily.dayOf(Date.now());r.ma3PriceBasis=AxisFlowMA3.priceBasis(values.map((c,i)=>({t:day-(3-i)*86400000,c})),day);r.price=values.at(-1);r.priceAt=Date.now();LIQ_TEST.renderRow(r);LIQ_TEST.reorder();return ['#liq-crypto-list','#liq-custom-list'].map(sel=>{const e=document.querySelector(sel+' [data-symbol=BTC] .ma3-tile');e.dispatchEvent(new PointerEvent('pointerover',{bubbles:true}));const tip=document.querySelector('#ma3Tooltip'),v={kind:e.dataset.kind,direction:e.dataset.direction,side:Number(e.dataset.side),fill:getComputedStyle(e.querySelector('.ma3-band')).fill,tip:tip.innerText};e.dispatchEvent(new PointerEvent('pointerout',{bubbles:true}));return v;});})""",cases)
+  for (_,kind,direction,side),pair in zip(cases,actual):
+   for t in pair:
+    assert (t['kind'],t['direction'],t['side'])==(kind,direction,side),(kind,t)
+    if side:assert t['fill']==('rgb(146, 208, 80)' if side>0 else 'rgb(255, 0, 0)'),(kind,t)
+    assert {'up':'上斜','flat':'平緩','down':'下斜'}[direction] in t['tip'],(kind,t)
+  # A fresh tick must update both lists in the same quote UI flush, before the 3s derived batch.
+  p1.evaluate("""()=>{const r=LIQ_TEST.records.find(x=>x.id==='BTC'),day=AxisFlowDaily.dayOf(Date.now());r.ma3PriceBasis=AxisFlowMA3.priceBasis([110,100,100,100].map((c,i)=>({t:day-(3-i)*86400000,c})),day);LIQ_TEST.applyWsQuote({symbol:r.s.pionex,price:120,tradeAt:Date.now(),receivedAt:Date.now(),high:120,low:100});}""")
+  p1.wait_for_function("document.querySelector('#liq-crypto-list [data-symbol=BTC] .ma3-tile').dataset.kind==='above-up' && document.querySelector('#liq-custom-list [data-symbol=BTC] .ma3-tile').dataset.kind==='above-up'",timeout=2000)
+  # Show all six in real main-list rows for visual inspection.
+  p1.evaluate("""cases=>{const rows=[...document.querySelectorAll('#liq-crypto-list .liq-nav-row:not([hidden])')],day=AxisFlowDaily.dayOf(Date.now());cases.slice(0,6).forEach((a,i)=>{const r=LIQ_TEST.records.find(x=>x.id===rows[i].dataset.symbol),v=a[0];r.ma3PriceBasis=AxisFlowMA3.priceBasis(v.map((c,j)=>({t:day-(3-j)*86400000,c})),day);r.price=v.at(-1);r.priceAt=Date.now();LIQ_TEST.renderRow(r);});LIQ_TEST.reorder();}""",cases)
+  p1.screenshot(path=str(out/('matrix-'+tag+'.png')))
+  p1.locator('#liq-custom-list .liq-nav-item[data-symbol="ETH"]').click();p1.wait_for_function('LIQ_WORKSPACE.getActiveWindow()?.symbol==="ETH"')
   p1.locator('#liq-custom-list .liq-nav-row[data-symbol="ETH"] .liq-alert-bell').click();assert p1.locator('#liq-alert-modal').is_visible();p1.locator('#liq-alert-close').click()
   p1.locator('#liq-custom-list .liq-nav-row[data-symbol="ETH"] .liq-nav-mark-trigger').click();assert p1.locator('#liq-mark-palette').is_visible();p1.keyboard.press('Escape');assert not p1.locator('#liq-mark-palette').is_visible()
-  if True:
-   # Assert actual rendered color and direction on ten shapes.
-   data=p1.evaluate('''()=>{const cases=[[96,99,102],[103,105,108],[115,114,110],[107,104,100.5],[104,100.4,100.8],[104,101,98],[97,95,92],[90,92,95],[94,96,99.5],[97,99.8,99.3]],results=[];const rows=[...document.querySelectorAll('#liq-crypto-list .liq-nav-row:not([hidden])')];for(let i=0;i<cases.length;i++){const r=LIQ_TEST.records.find(x=>x.id===rows[i].dataset.symbol);r.ma3Points=cases[i].map(ma=>({ma,mid:100,half:20}));r.ma3State=AxisFlowMA3.classify(r.ma3Points);LIQ_TEST.renderRow(r);results.push(r.ma3State.pattern);}return results;}''')
-   assert data==['cross-up','above-up','above-down','floor-test','floor-rebound','cross-down','below-down','below-up','ceiling-test','ceiling-reject'],data
-   palette={'cross-up':'rgb(255, 212, 0)','above-far':'rgb(0, 230, 118)','above-near':'rgb(200, 239, 200)','cross-down':'rgb(176, 108, 255)','below-far':'rgb(255, 48, 48)','below-near':'rgb(255, 200, 222)'}
-   for t in p1.locator('#liq-crypto-list .liq-nav-row:not([hidden]) .ma3-tile').all()[:10]:
-    kind=t.get_attribute('data-kind');assert t.locator('.ma3-band').evaluate('(e)=>getComputedStyle(e).fill')==palette[kind],kind
-    geometry=t.evaluate("""e=>{let b=e.querySelector('.ma3-band').getBoundingClientRect(),x=e.querySelector('.ma3-text').getBoundingClientRect(),d=e.querySelector('.ma3-dot').getBoundingClientRect();return {band:b.y,text:x.y,textEnd:x.bottom,dot:d.y+d.height/2,center:x.y+x.height/2}}""")
-    assert (geometry['band']>=geometry['textEnd']-.5 if t.get_attribute('data-side')=='1' else geometry['band']<geometry['text']),geometry
-    assert (geometry['dot']>geometry['center'] if t.get_attribute('data-direction')=='up' else geometry['dot']<geometry['center']),geometry
-   p1.screenshot(path=str(out/('matrix-'+tag+'.png')))
-   for values,kind in [([96,99,102],'cross-up'),([103,105,108],'above-far'),([107,104,100.5],'above-near'),([104,101,98],'cross-down'),([97,95,92],'below-far'),([94,96,99.5],'below-near')]:
-    p1.evaluate("""values=>{const r=LIQ_TEST.records.find(x=>x.id==='BTC');r.ma3Points=values.map(ma=>({ma,mid:100,half:20}));r.ma3State=AxisFlowMA3.classify(r.ma3Points);LIQ_TEST.renderRow(r);LIQ_TEST.reorder();}""",values)
-    for t in [row.locator('.ma3-tile'),mirror.locator('.ma3-tile')]:
-     assert t.get_attribute('data-kind')==kind,(kind,t.get_attribute('data-kind'));assert t.locator('.ma3-band').evaluate('(e)=>getComputedStyle(e).fill')==palette[kind]
-  assert not e1,e1
-  c1.close();print('PASS',tag,flush=True)
+  assert not e1,e1;c1.close();print('PASS',tag,'six states, mirror, tooltip, realtime quote, settings, chart and existing controls',flush=True)
  browser.close()

@@ -23,7 +23,8 @@
    const gap=days.slice(-140).some((x,k,a)=>k>0&&x.time-a[k-1].time!==DAY);
    if(!Matrix?.points)throw Error('MA3 結構引擎未能載入');
    const ma3Points=Matrix.points(days.map(b=>({t:b.time,o:b.open,h:b.high,l:b.low,c:b.close,v:b.volume})),Engine,day);
-   return {ma3Points,price:quote.close,ma3,mid,midState:regime.state,midSlope:regime.recent_5d_slope_pct_per_day,flatDays,flatCapped:flatDays===points.length-9,compression,currentWidth,maGap,priceGap,crossUp:prevGap<=0&&maGap>0,gap};
+   const ma3PriceBasis=Matrix.priceBasis(days.map(b=>({t:b.time,c:b.close})),day);
+   return {ma3Points,ma3PriceBasis,price:quote.close,ma3,mid,midState:regime.state,midSlope:regime.recent_5d_slope_pct_per_day,flatDays,flatCapped:flatDays===points.length-9,compression,currentWidth,maGap,priceGap,crossUp:prevGap<=0&&maGap>0,gap};
  }
  function priorityCompare(a,b){const rank={flat:0,rising:1,flattening:2,falling:3};return rank[a.midState]-rank[b.midState]||b.flatDays-a.flatDays||a.compression-b.compression||a.base.localeCompare(b.base,'zh-Hant',{numeric:true});}
  return {calculate,priorityCompare};
