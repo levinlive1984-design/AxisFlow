@@ -1284,3 +1284,19 @@ body.radar-workspace{font-size:12px;background:#061523}
 .tck-text-pop textarea,.tck-text-pop input,.tck-text-pop select{box-sizing:border-box;min-width:0;max-width:100%}
 .tck-text-pop .tck-text-align button{min-width:0;white-space:nowrap;padding:4px 2px}
 .tck-text-pop .tck-palette-inline{flex-wrap:wrap}
+
+/* rc.28 — Keep every ordinary watchlist cell on the quote cell's #0B2538.
+   Signal text/dots, colored bookmarks, selected row and armed alerts are intentionally preserved. */
+.radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row:not([data-mark-color]) .liq-nav-mark-trigger,
+.radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .liq-alert-bell:not(.active),
+.radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .mouse-signal-icon,
+.radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .mouse-signal-icon[hidden]::before,
+.radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .liq-nav-indicators .metric,
+.radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .liq-nav-indicators .ma3-tile{
+  background:#0b2538;
+}
+.radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .metric .mid-label,
+.radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .metric .ha-color{
+  background:transparent;
+}
+.radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .liq-alert-bell:not(.active){background:#0b2538!important}
