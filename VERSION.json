@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0-rc.22",
+  "version": "1.0.0-rc.23",
   "baseVersion": "2.3.1-rc.1",
-  "title": "AxisFlow Anchored Text 錨定文字",
-  "releaseDate": "2026-12-10"
+  "title": "AxisFlow 移除舊版圖表置後功能",
+  "releaseDate": "2026-12-11"
 }
