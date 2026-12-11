@@ -1,7 +1,7 @@
 /* Shared MA3 tile: intraday price-vs-MA3 % + slope dot. */
 (()=>{'use strict';
  const M=window.AxisFlowMA3,$=id=>document.getElementById(id);
- const fmtPct=v=>Number.isFinite(v)?`${v>0?'+':v<0?'':''}${Math.abs(v).toFixed(Math.abs(v)>=100?0:2)}%`:'—';
+ const fmtPct=v=>Number.isFinite(v)?`${v>0?'+':''}${v.toFixed(Math.abs(v)>=100?0:2)}%`:'—';
  const dotText=dir=>({up:'上斜',down:'下斜',flat:'平緩',none:'未知'})[dir]||'未知';
  const gapOf=s=>Number.isFinite(s?.gapPct)?s.gapPct:(Number.isFinite(s?.price)&&Number.isFinite(s?.ma)&&s.ma>0?(s.price/s.ma-1)*100:null);
  function create(){

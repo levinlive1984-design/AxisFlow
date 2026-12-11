@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PIONEX 全市場周線 MA3 掃描｜SState v1.0.0-rc.25</title>
+<title>PIONEX 全市場周線 MA3 掃描｜SState v1.0.0-rc.26</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,"Microsoft JhengHei",sans-serif;color:#dce7f5;background:#081626}
 *{box-sizing:border-box}body{margin:0;padding:20px}.shell{max-width:1350px;margin:auto}
@@ -24,7 +24,7 @@ a{color:#a3e2f3;text-decoration:none;font-weight:750}a:hover{text-decoration:und
 .warning{font-size:11px;color:#f2be69}.sm{font-size:11px;color:#8b9fbb}details{margin-top:14px;font-size:13px}pre{white-space:pre-wrap;overflow:auto;max-height:190px;padding:10px;border:1px solid #344d64;background:#0a1524;color:#adc6df}
 footer{margin:11px 0;color:#8197ae;font-size:12px}
 @media(max-width:640px){body{padding:9px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:19px}.note{font-size:12px}.ma3-tile{width:64px;--ma3-label-size:10px;--ma3-dot-size:3px}}
-.ma3-cell{display:flex;align-items:center;justify-content:center}.ma3-tile{position:relative;display:flex;align-items:center;justify-content:flex-end;width:72px;height:26px;padding:0 4px 0 10px;border:1px solid #527088;background:#203547;border-radius:2px;color:#e1eaf2;--ma3-dot-size:4px;--ma3-dot-left:2px;--ma3-label-size:11px;--ma3-value-color:#dce7ef}.ma3-text{font:700 var(--ma3-label-size)/1 system-ui,sans-serif;white-space:nowrap;color:var(--ma3-value-color)}.ma3-dot{position:absolute;left:var(--ma3-dot-left);width:var(--ma3-dot-size);height:var(--ma3-dot-size);border-radius:50%;background:#e1eaf2;top:calc(50% - var(--ma3-dot-size)/2)}.ma3-tile[data-direction="up"] .ma3-dot{background:#ffe448;top:auto;bottom:2px}.ma3-tile[data-direction="down"] .ma3-dot{background:#dcb9ff;top:2px}.ma3-tile[data-kind="missing"] .ma3-dot{display:none}.ma3-tile[data-kind="missing"] .ma3-text{color:#8295a3}
+.ma3-cell{display:flex;align-items:center;justify-content:center}.ma3-tile{position:relative;display:flex;align-items:center;justify-content:flex-end;width:72px;height:26px;padding:0 4px 0 10px;border:1px solid #527088;background:#203547;border-radius:2px;color:#e1eaf2;--ma3-dot-size:4px;--ma3-dot-left:2px;--ma3-label-size:11px;--ma3-value-color:#dce7ef}.ma3-text{font:800 11px/1 system-ui,sans-serif;white-space:nowrap;color:var(--ma3-value-color);text-align:right;font-variant-numeric:tabular-nums;letter-spacing:0;opacity:1;text-shadow:none}.ma3-dot{position:absolute;box-sizing:content-box;left:1px;width:5px;height:5px;border:1px solid #0f2435;border-radius:50%;background:#e1eaf2;top:calc(50% - 3.5px);pointer-events:none}.ma3-tile[data-direction="up"] .ma3-dot{background:#ffeb3b;top:auto;bottom:2px}.ma3-tile[data-direction="down"] .ma3-dot{background:#b39ddb;top:2px}.ma3-tile[data-kind="missing"] .ma3-dot{display:none}.ma3-tile[data-kind="missing"] .ma3-text{color:#8295a3}
 
 
 /* 表格標題排序：沿用原版配色，不更動掃描邏輯 */
@@ -38,11 +38,11 @@ th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descen
 <script src="./config.js?v=1.0.0-rc.24"></script><script src="./symbol-identity.js?v=1.0.0-rc.24"></script>
 <script src="./monitor-engine.js?v=0.3.22"></script>
 <script src="./ma3-matrix.js?v=1.0.0-rc.25"></script>
-<script src="./ma3-matrix-ui.js?v=1.0.0-rc.25"></script>
+<script src="./ma3-matrix-ui.js?v=1.0.0-rc.26"></script>
 <script src="./weekly-ma3-engine.js?v=1.0.0"></script>
 </head>
 <body><main class="shell">
-<h1>SState Market Terminal｜PIONEX 全市場周線 MA3 掃描 <small class="sm">v1.0.0-rc.25</small></h1>
+<h1>SState Market Terminal｜PIONEX 全市場周線 MA3 掃描 <small class="sm">v1.0.0-rc.26</small></h1>
 <p class="subtitle">使用原版 monitor.js 的資料流程：TradingView PIONEX 清單及盤中行情＋SState 歷史日 K 合成周 K＋原版 BB(20,2) 計算</p>
 <div class="controls"><button id="run" class="primary">立即掃描全部</button><button id="stop" disabled>停止</button><button id="csv" disabled>匯出 MA3 CSV</button><span id="stamp" class="sm"></span></div>
 <div class="note"><b>篩選條件：</b><span class="yellow">現價 &gt; 周 MA3</span>。周漲跌、周中軌及 MA3 斜率只顯示、不過濾。<span class="up">↑ 上斜</span> ／ → 平緩 ／ <span class="turn">↘ 下降走平中</span> ／ <span class="down">↓ 下斜</span>。1W（台灣周一 08:00 換周）</div>
