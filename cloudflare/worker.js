@@ -1075,13 +1075,14 @@ function monitorUniverseRow(row,type){
   if(row.active===false || row.enable===false) return null;
   const status=String(row.status||row.contract_status||"").toUpperCase();
   if(status && !["TRADING","ACTIVE","ONLINE"].includes(status)) return null;
-  let symbol=String(row.display_symbol||row.symbol||row.id||"").trim().toUpperCase().replaceAll("/","_");
+  let symbol=String(row.symbol||row.display_symbol||row.id||"").trim().toUpperCase().replaceAll("/","_");
   if(!symbol) return null;
   if(type==="PERP" && !symbol.endsWith("_PERP") && symbol.endsWith("_USDT")) symbol += "_PERP";
   const quote=String(row.quote||row.quoteCurrency||row.quote_currency||"").trim().toUpperCase() || (symbol.includes("_USDT")?"USDT":"");
   if(quote!=="USDT" || !symbol.includes("_USDT")) return null;
-  const base=String(row.base||row.baseCurrency||row.base_currency||"").trim().toUpperCase() || symbol.replace(/_USDT(?:_PERP)?$/,"");
-  return {symbol,type,base,quote:"USDT"};
+  const base=symbol.replace(/_USDT(?:_PERP)?$/,"");
+  const source_base=String(row.source_base||row.base||row.baseCurrency||row.base_currency||"").trim().toUpperCase();
+  return {symbol,type,base,quote:"USDT",...(source_base&&source_base!==base?{source_base}:{})};
 }
 function monitorFallbackUniverse(){
   const map=new Map();
@@ -1097,7 +1098,7 @@ async function loadMonitorUniverse(env){
   let cached=null;
   try{const obj=await env.JSON_BUCKET.get(MONITOR_UNIVERSE_KEY);if(obj)cached=JSON.parse(await obj.text());}catch(_){}
   if(cached?.symbols?.length){
-    return {...cached,cache_state:"R2",partial:false};
+    return {...cached,symbols:cached.symbols.map(row=>monitorUniverseRow(row,String(row?.type||"PERP").toUpperCase())).filter(Boolean),cache_state:"R2",partial:false};
   }
   // Never fail the add-symbol dialog. The fallback is intentionally partial;
   // the scheduled GitHub sync will replace it with the complete current Pionex list in R2.

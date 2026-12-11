@@ -18,6 +18,12 @@ await req(p+'drawings?symbol=BTC_USDT_PERP','PUT',{expected_revision:0,drawings:
 const anchored={id:'D-anchor-test',type:'text',modifiedAt:Date.now(),native:{toolType:'Text',points:[{timestamp:1790000000,price:50000}],options:{visible:false,radarTextAnchor:{mode:'anchored',x:320.5,y:85.25},text:{value:'交易計畫',font:{size:12,color:'#ffffff'}}}}};
 await req(p+'drawings?symbol=BTC_USDT_PERP','PUT',{expected_revision:1,drawings:[anchored],preferences:{showBollinger:true,showHaSteps:true}});
 assert.deepEqual((await req(p+'drawings?symbol=BTC_USDT_PERP')).drawings,[anchored]);
+// A legacy R2 row may still carry the token name as `base`. The public
+// symbol endpoint must expose symbol-derived ticker without requiring a resync.
+store.set('pionex/cache/monitor_universe.json', JSON.stringify({fetched_at:new Date().toISOString(),symbols:[{symbol:'LIT_USDT_PERP',base:'LIGHTER',type:'PERP',quote:'USDT',status:'TRADING'}]}));
+const catalog=await req('/api/monitor/symbols');
+assert.equal(catalog.symbols[0].base,'LIT');
+assert.equal(catalog.symbols[0].source_base,'LIGHTER');
 console.log('PASS anchored text exact mock R2 round-trip');
 assert.equal((await req('/api/monitor/alerts')).alerts.length,0);
 const pending=[];await worker.scheduled({cron:'* * * * *'},env,{waitUntil:p=>pending.push(p)});await Promise.all(pending);assert.equal((await req('/api/monitor/alerts/status')).last_check.ok,true);

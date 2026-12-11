@@ -75,16 +75,22 @@ def normalize(perp_rows: list[dict[str, Any]], spot_rows: list[dict[str, Any]]) 
         symbol = str(row.get("symbol") or "").strip().upper()
         if not symbol.endswith("_USDT_PERP"):
             continue
-        base = str(row.get("baseCurrency") or symbol[:-10]).strip().upper()
-        out[("PERP", symbol)] = {"symbol": symbol, "type": "PERP", "base": base, "quote": "USDT", "status": "TRADING"}
+        base = symbol[:-10]
+        source_base = str(row.get("baseCurrency") or "").strip().upper()
+        item = {"symbol": symbol, "type": "PERP", "base": base, "quote": "USDT", "status": "TRADING"}
+        if source_base and source_base != base: item["source_base"] = source_base
+        out[("PERP", symbol)] = item
     for row in spot_rows:
         if row.get("enable") is False or str(row.get("quoteCurrency") or "").upper() != "USDT":
             continue
         symbol = str(row.get("symbol") or "").strip().upper()
         if not symbol.endswith("_USDT") or symbol.endswith("_USDT_PERP"):
             continue
-        base = str(row.get("baseCurrency") or symbol[:-5]).strip().upper()
-        out[("SPOT", symbol)] = {"symbol": symbol, "type": "SPOT", "base": base, "quote": "USDT", "enable": True}
+        base = symbol[:-5]
+        source_base = str(row.get("baseCurrency") or "").strip().upper()
+        item = {"symbol": symbol, "type": "SPOT", "base": base, "quote": "USDT", "enable": True}
+        if source_base and source_base != base: item["source_base"] = source_base
+        out[("SPOT", symbol)] = item
     return sorted(out.values(), key=lambda x: (x["base"], x["type"], x["symbol"]))
 
 

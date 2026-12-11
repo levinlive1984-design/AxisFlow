@@ -15,9 +15,10 @@ function normalizeRow(row, type) {
   if (status && !['TRADING', 'ACTIVE', 'ONLINE'].includes(status)) return null;
   const quote = String(row.quote || row.quoteCurrency || row.quote_currency || (symbol.match(/_([A-Z0-9]+)(?:_PERP)?$/)?.[1] || '')).toUpperCase();
   if (quote !== 'USDT') return null;
-  const base = String(row.base || row.baseCurrency || row.base_currency || symbol.replace(/_USDT(?:_PERP)?$/, '')).trim().toUpperCase();
+  const base = symbol.replace(/_USDT(?:_PERP)?$/, '');
   if (!base) return null;
-  return { symbol, type, base, quote: 'USDT' };
+  const source_base=String(row.source_base||row.base||row.baseCurrency||row.base_currency||'').trim().toUpperCase();
+  return {symbol,type,base,quote:'USDT',...(source_base&&source_base!==base?{source_base}:{})};
 }
 
 function cleanRows(rows, type) {
@@ -110,7 +111,7 @@ export async function getPionexContracts(args = {}, { getJSON, monitorOrigin, bu
   }
   const unique = [...new Map(rows.map(row => [row.type + ':' + row.symbol, row])).values()];
   unique.sort((a, b) => a.symbol.localeCompare(b.symbol) || a.type.localeCompare(b.type));
-  const matched = query ? unique.filter(row => row.symbol.includes(query) || row.base.includes(query)) : unique;
+  const matched = query ? unique.filter(row => row.symbol.includes(query) || row.base.includes(query) || row.source_base?.includes(query)) : unique;
   const results = matched.slice(offset, limit === null ? undefined : offset + limit);
   return {
     type, quote: 'USDT', total: unique.length, matched_total: matched.length,

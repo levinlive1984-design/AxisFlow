@@ -5,8 +5,8 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]; OUT=Path(sys.argv[1] if len(sys.argv)>1 else '/tmp/axisflow-scanner-checks'); OUT.mkdir(parents=True,exist_ok=True)
 BASE=Path(sys.argv[2]).resolve() if len(sys.argv)>2 else None
 subprocess.run(['node',str(ROOT/'tests/daily-ma3-scanner.test.cjs'),str(OUT/'fixtures.json')],check=True)
-fixtures=json.loads((OUT/'fixtures.json').read_text()); symbols=['YGG','BTC','ETH','NVDAX','INTCX','1000PEPE','CL','XAU','BRENTOIL','AAPLX','AMZNX','ASMLX','GOOGLX','TRIA']; names=dict(zip(symbols,fixtures)); data={n:fixtures[p] for n,p in names.items()}; colors={1:'#92d050',-1:'#ff0000',0:'#a0adb9'}
-rows=[{'s':f'PIONEX:{n}USDT.P','d':[n,n,'PIONEX',d[-1]['close'],d[-1]['open'],d[-1]['high'],d[-1]['low']]} for n,d in data.items()]
+fixtures=json.loads((OUT/'fixtures.json').read_text()); symbols=['YGG','BTC','ETH','NVDAX','INTCX','1000PEPE','CL','XAU','BRENTOIL','AAPLX','AMZNX','ASMLX','GOOGLX','TRIA']; tv_names=dict(zip(symbols,fixtures)); map_display={'CL':'WTI','TRIA':'LIT'};names={map_display.get(n,n):p for n,p in tv_names.items()};data={n:fixtures[p] for n,p in names.items()}; colors={1:'#92d050',-1:'#ff0000',0:'#a0adb9'}
+rows=[{'s':f'PIONEX:{('LIGHTER' if n=='LIT' else 'CL' if n=='WTI' else n)}USDT.P','d':[n,n,'PIONEX',d[-1]['close'],d[-1]['open'],d[-1]['high'],d[-1]['low']]} for n,d in data.items()]
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--no-proxy-server']);
  for w,h in [(1366,768),(1689,896),(390,844)]:
@@ -17,7 +17,7 @@ with sync_playwright() as pw:
    source=(root/path).read_text()
    source=re.sub(r'<script src="([^"?]+)(?:\?[^" ]*)?"></script>',lambda m:'<script>'+ (root/m.group(1)).read_text().replace('</script','<\\/script')+'</script>',source)
    source=source.replace('./axisflow-logo.webp','data:image/webp;base64,'+base64.b64encode((root/'axisflow-logo.webp').read_bytes()).decode())
-   init="""<script>const fixture=__FIXTURE_DATA__;const mem=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,String(v))},configurable:true});window.fetch=async (url,opts)=>{const u=new URL(url);let d;if(u.hostname==='scanner.tradingview.com')d={totalCount:fixture.rows.length,data:fixture.rows};else if(u.pathname==='/api/monitor/klines')d={source:'FIXTURE',klines:fixture.data[u.searchParams.get('symbol').split('_')[0]==='WTI'?'CL':u.searchParams.get('symbol').split('_')[0]]};else return new Response('{}',{status:404});return new Response(JSON.stringify(d),{status:200,headers:{'content-type':'application/json'}})};</script>""".replace('__FIXTURE_DATA__',json.dumps({'rows':rows,'data':data}))
+   init="""<script>const fixture=__FIXTURE_DATA__;const mem=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,String(v))},configurable:true});window.fetch=async (url,opts)=>{const u=new URL(url);let d;if(u.hostname==='scanner.tradingview.com')d={totalCount:fixture.rows.length,data:fixture.rows};else if(u.pathname==='/api/monitor/klines')d={source:'FIXTURE',klines:fixture.data[u.searchParams.get('symbol').split('_')[0]]};else return new Response('{}',{status:404});return new Response(JSON.stringify(d),{status:200,headers:{'content-type':'application/json'}})};</script>""".replace('__FIXTURE_DATA__',json.dumps({'rows':rows,'data':data}))
    # New page for baseline and updated page, preventing duplicate top-level declarations.
    page.set_content(source.replace('<head>','<head>'+init,1));page.locator('#allStates').check();page.locator('#run').click();page.wait_for_function("document.querySelector('#status').textContent.startsWith('掃描完成')",timeout=15000);assert page.locator('#done').inner_text()==str(len(rows));assert page.locator('#failed').inner_text()=='0';assert page.locator('#rows tr').count()==len(rows)
   if BASE is not None:
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     color=colors[side];band=t.locator('.ma3-band');assert band.evaluate('(e)=>getComputedStyle(e).fill')=='rgb('+', '.join(str(int(color[i:i+2],16)) for i in (1,3,5))+')';assert band.evaluate('(e)=>e.getBoundingClientRect().height')==2
    else:assert not t.locator('.ma3-band').is_visible()
   for n in names:
-   link=page.get_by_role('link',name=n,exact=True); expected_url='https://www.pionex.com/zh-TW/futures/'+('WTI' if n=='CL' else n)+'.PERP_USDT/Manual'
+   link=page.get_by_role('link',name=n,exact=True); expected_url='https://www.pionex.com/zh-TW/futures/'+n+'.PERP_USDT/Manual'
    assert link.get_attribute('href')==expected_url,(n,link.get_attribute('href'),expected_url)
    assert link.get_attribute('target')=='_blank' and link.get_attribute('rel')=='noopener noreferrer'
   print(f'PASS {w}×{h}: {len(names)} Pionex hrefs and safe new-tab attributes',flush=True)

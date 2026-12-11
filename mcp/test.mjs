@@ -7,7 +7,7 @@ const Engine=globalThis.SStateMonitorEngine;
 const today=Math.floor(Date.now()/86400000)*86400000;
 const candles=Array.from({length:180},(_,i)=>{const time=today-(179-i)*86400000;const mid=60+i*.5+Math.sin(i/8)*3;return {time,open:mid,high:mid+2,low:mid-2,close:mid+.7,volume:200+i};});
 const stock={schema_version:'pionex-us-stock-symbols-v4-live-active-sectors',source:'Pionex spot_markets + future_markets',generated_at:new Date().toISOString(),symbols:['NVDAX','HOODX','AAPLX','MUX','INTCX','WTI','GOOGLX'],symbol_map:{NVDAX:'NVDAX_USDT_PERP',HOODX:'HOODX_USDT_PERP',AAPLX:'AAPLX_USDT_PERP',MUX:'MUX_USDT_PERP',INTCX:'INTCX_USDT_PERP',WTI:'WTI_USDT_PERP',GOOGLX:'GOOGLX_USDT_PERP'}};
-const universe={schema_version:'pionex-monitor-universe-v3',fetched_at:new Date().toISOString(),symbols:[...stock.symbols.map(s=>({symbol:s+'_USDT_PERP',type:'PERP',base:s,quote:'USDT'})),{symbol:'BTC_USDT_PERP',type:'PERP',base:'BTC',quote:'USDT'}]};
+const universe={schema_version:'pionex-monitor-universe-v3',fetched_at:new Date().toISOString(),symbols:[...stock.symbols.map(s=>({symbol:s+'_USDT_PERP',type:'PERP',base:s,quote:'USDT'})),{symbol:'BTC_USDT_PERP',type:'PERP',base:'BTC',quote:'USDT'},{symbol:'LIT_USDT_PERP',type:'PERP',base:'LIGHTER',quote:'USDT'}]};
 let r2Enabled=true, klineEnabled=true, wsEnabled=true, wsTradeEnabled=true, todayPresent=true, upstreamAvailable=false, tickerEnabled=true, snapshotAvailable=true, requests=[];
 const env={JSON_BUCKET:{get:async(key)=>{
  if(!r2Enabled)return null;
@@ -54,7 +54,7 @@ async function rpc(name,args={},opts=env){
  const out=await worker.fetch(req,opts);const json=await out.json();if(json.error)throw Error(JSON.stringify(json.error));return json.result;
 }
 try{
- await check('MCP AxisFlow healthy',async()=>{let r=await worker.fetch(new Request('https://sstate-mcp.test/health'));let p=await r.json();assert.equal(p.version,'1.0.0-rc.9')});
+ await check('MCP AxisFlow healthy',async()=>{let r=await worker.fetch(new Request('https://sstate-mcp.test/health'));let p=await r.json();assert.equal(p.version,'1.0.0-rc.10')});
  await check('MCP tool list contains Pionex WS quotes',async()=>{let r=await worker.fetch(new Request('https://sstate-mcp.test/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})}));let p=(await r.json()).result.tools;assert(p.some(x=>x.name==='get_pionex_quotes'));});
  await check('R2 original Pionex universe when official rate limits',async()=>{const r=await rpc('get_pionex_contracts',{query:'NVDAX'});assert.equal(r.isError,false);assert.equal(r.structuredContent.source,'SSTATE_R2_DIRECT');assert.equal(r.structuredContent.symbols[0].symbol,'NVDAX_USDT_PERP');});
  await check('retired stock-only R2 is never used',async()=>{
@@ -63,6 +63,7 @@ try{
   assert.deepEqual(keys,['pionex/cache/monitor_universe.json']);
  });
  await check('unified symbol lookup includes Pionex stock token',async()=>{const p=(await rpc('find_symbols',{query:'NVDAX'})).structuredContent;assert.equal(p.rows[0].api_symbol,'NVDAX_USDT_PERP');assert.equal(p.source,'SSTATE_R2_DIRECT');});
+ await check('Pionex contract.symbol LIT wins over display alias LIGHTER',async()=>{const r=(await rpc('get_pionex_contracts',{query:'LIGHTER'})).structuredContent;assert.equal(r.symbols[0].base,'LIT');assert.equal(r.symbols[0].symbol,'LIT_USDT_PERP');const p=(await rpc('get_pionex_quotes',{symbols:['LIGHTER']})).structuredContent;assert.equal(p.results[0].symbol,'LIT_USDT_PERP');});
  await check('bare NVDA lookup -> NVDAX real pair',async()=>{const p=(await rpc('find_symbols',{query:'NVDA'})).structuredContent;assert.equal(p.rows[0].api_symbol,'NVDAX_USDT_PERP');});
  await check('new CMC route and no retired endpoints',async()=>{requests.length=0;const p=(await rpc('get_fear_greed_today')).structuredContent;assert.equal(p.value,42);assert(requests.some(x=>x.includes('axisflow.levinlive1984.workers.dev/api/monitor/cmc-fear-greed/latest')));assert(!requests.some(x=>/youjianchonglangshou|us_stock_symbols/.test(x)));});
  await check('MCP initializes with new brand and no separate market selector',async()=>{const req=(method,params)=>worker.fetch(new Request('https://axisflow-mcp.test/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}));const p=(await (await req('initialize',{protocolVersion:'2025-06-18'})).json()).result;assert.equal(p.serverInfo.name,'axisflow');const tools=(await (await req('tools/list')).json()).result.tools;assert.equal(tools.length,10);assert(!('market' in tools.find(t=>t.name==='find_symbols').inputSchema.properties));});

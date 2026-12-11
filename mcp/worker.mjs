@@ -1,5 +1,5 @@
 /**
- * AxisFlow MCP v1.0.0-rc.9 – Pionex-only quote and indicator Worker.
+ * AxisFlow MCP v1.0.0-rc.10 – Pionex-only quote and indicator Worker.
  * Imports the ORIGINAL root monitor-engine.js without changing any indicator formulas.
  */
 import '../monitor-engine.js';
@@ -10,7 +10,7 @@ import { getLiquidityBounds, getFearGreedToday } from './radar-data.mjs';
 import { getPionexContracts } from './pionex-contracts.mjs';
 const Engine = globalThis.SStateMonitorEngine;
 const DEFAULT_UPSTREAM = 'https://axisflow.levinlive1984.workers.dev';
-const VERSION = '1.0.0-rc.9';
+const VERSION = '1.0.0-rc.10';
 const Daily=globalThis.AxisFlowDaily;
 const Matrix=globalThis.AxisFlowMA3;
 const PRICE_RULE='web-rc.21';
@@ -99,8 +99,17 @@ async function contractDirectory(env){
   if(obj){const p=JSON.parse(await obj.text());if(Array.isArray(p.symbols)&&p.symbols.length&&p.partial!==true&&p.fetched_at&&Date.now()-Date.parse(p.fetched_at)<8*3600000)rows=p.symbols;}
  }catch(_){}
  if(!rows){const p=await getPionexContracts({type:'PERP'},{getJSON:(url,options)=>readJson(url,options,marketFetch(env)),monitorOrigin:upstream(env),bucket:env.JSON_BUCKET});rows=p.symbols;}
- const symbols=new Map();
- for(const row of rows){const full=String(row?.symbol||'').toUpperCase(),base=full.replace(/_USDT_PERP$/,'');if(row?.active!==false&&row?.enable!==false&&(!row?.status||['TRADING','ACTIVE','ONLINE'].includes(String(row.status).toUpperCase()))&&/^[A-Z0-9._-]{1,45}_USDT_PERP$/.test(full))symbols.set(base,full);}
+ const symbols=new Map(),aliases=[];
+ for(const row of rows){
+  const full=String(row?.symbol||'').toUpperCase(),base=full.replace(/_USDT_PERP$/,'');
+  if(row?.active===false||row?.enable===false||(row?.status&&!['TRADING','ACTIVE','ONLINE'].includes(String(row.status).toUpperCase()))||!/^[A-Z0-9._-]{1,45}_USDT_PERP$/.test(full))continue;
+  symbols.set(base,full);
+  for(const raw of [row.source_base,row.base,row.baseCurrency,row.base_currency]){
+   const alias=String(raw||'').toUpperCase();if(alias&&alias!==base)aliases.push([alias,full]);
+  }
+ }
+ // Exact official symbol wins over overlapping display aliases (e.g. SOXXX vs 3SOXXX).
+ for(const [alias,full] of aliases)if(!symbols.has(alias))symbols.set(alias,full);
  return {symbols};
 }
 async function resolveSymbol(raw,type,dir){
@@ -108,7 +117,8 @@ async function resolveSymbol(raw,type,dir){
  if(c.type!=='PERP'||!dir?.symbols?.size)return c;
  let name=c.symbol.replace(/_USDT_PERP$/,'');
  // An explicitly named pair or existing exact ticker always wins over aliases.
- if(dir.symbols.has(name)||/_PERP$|_USDT$/i.test(String(raw)))return c;
+ if(dir.symbols.has(name))return {symbol:dir.symbols.get(name),type:'PERP'};
+ if(/_PERP$|_USDT$/i.test(String(raw)))return c;
  if(name==='CL'&&dir.symbols.has('WTI'))return {symbol:dir.symbols.get('WTI'),type:'PERP'};
  if(dir.symbols.has(name+'X'))return {symbol:dir.symbols.get(name+'X'),type:'PERP'};
  return c;
