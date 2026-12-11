@@ -1257,21 +1257,17 @@ body.radar-workspace{font-size:12px;background:#061523}
  .radar-workspace #liq-crypto-nav .liq-nav-values,.radar-workspace #liq-custom-nav .liq-nav-values{flex-direction:column;align-items:flex-start;gap:0}
 }
 
-/* rc.9: add exactly one narrow column, preserving the other cells and row heights. */
-:root{--ma3-column-width:34px;--liq-panel-width:calc(clamp(305px,18.5vw,365px) - 76px + var(--mouse-column-space) + var(--ma3-column-width) + 2px)}
+/* rc.25: MA3 column now shows intraday price-vs-MA3 % plus one slope dot. */
+:root{--ma3-column-width:54px;--liq-panel-width:calc(clamp(305px,18.5vw,365px) - 76px + var(--mouse-column-space) + var(--ma3-column-width) + 2px)}
 .radar-workspace .liq-nav-indicators .metric-ma3{width:var(--ma3-column-width);flex:none;padding:0;border:0;background:transparent;overflow:visible}
-/* MA3: one frame for the direction dot, label and structural band. */
-.ma3-tile{position:relative;display:block;width:100%;height:100%;padding:0;margin:0;border:1px solid #527088;background:#203547;border-radius:2px;min-width:0;min-height:0;cursor:help;box-sizing:border-box;color:#e1eaf2;--ma3-color:#526578;--ma3-label-left:6px;--ma3-dot-size:4px;--ma3-dot-left:1px;--ma3-label-size:9px;--ma3-band-height:var(--ma3-pixel-height,2px)}
-.ma3-text{position:absolute;left:var(--ma3-label-left);right:1px;top:calc(50% - var(--ma3-label-size)/2);height:var(--ma3-label-size);display:flex;align-items:center;justify-content:center;font:700 var(--ma3-label-size)/1 system-ui,sans-serif;white-space:nowrap}
-.ma3-band-layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;color:var(--ma3-color)}.ma3-band{x:var(--ma3-label-left);width:calc(100% - var(--ma3-label-left) - 1px);y:calc(50% + var(--ma3-label-size)/2);height:var(--ma3-band-height)}
-.ma3-tile[data-side="-1"] .ma3-band{y:calc(50% - var(--ma3-label-size)/2 - var(--ma3-band-height))}
+.ma3-tile{position:relative;display:flex;align-items:center;justify-content:flex-end;width:100%;height:100%;padding:0 3px 0 10px;margin:0;border:1px solid #527088;background:#203547;border-radius:2px;min-width:0;min-height:0;cursor:default;box-sizing:border-box;color:#e1eaf2;--ma3-dot-size:4px;--ma3-dot-left:2px;--ma3-label-size:9px;--ma3-value-color:#dce7ef}
+.ma3-text{font:700 var(--ma3-label-size)/1 system-ui,sans-serif;white-space:nowrap;color:var(--ma3-value-color);text-align:right;letter-spacing:-.15px}
 .ma3-dot{position:absolute;left:var(--ma3-dot-left);width:var(--ma3-dot-size);height:var(--ma3-dot-size);border-radius:50%;background:#e1eaf2;top:calc(50% - var(--ma3-dot-size)/2)}
-.ma3-tile[data-direction="up"] .ma3-dot{background:#ffe448;top:auto;bottom:1px}.ma3-tile[data-direction="down"] .ma3-dot{background:#dcb9ff;top:1px}
-.ma3-tile[data-side="0"] .ma3-band{display:none}.ma3-tile[data-kind="contact"]{border-color:#a0adb9}.ma3-tile[data-kind="missing"] .ma3-dot{display:none}.ma3-tile[data-kind="missing"] .ma3-text{color:#8295a3}
+.ma3-tile[data-direction="up"] .ma3-dot{background:#ffe448;top:auto;bottom:2px}.ma3-tile[data-direction="down"] .ma3-dot{background:#dcb9ff;top:2px}
+.ma3-tile[data-kind="missing"] .ma3-dot{display:none}.ma3-tile[data-kind="missing"] .ma3-text{color:#8295a3}
 .ma3-tile:focus-visible{outline:1px solid #bde7f4;outline-offset:1px}
-.ma3-tooltip[hidden]{display:none!important}.ma3-tooltip{position:fixed;z-index:5001;width:min(245px,calc(100vw - 14px));max-height:calc(100dvh - 14px);overflow:hidden;box-sizing:border-box;padding:10px;display:grid;gap:6px;background:#0b2332;color:#d6e8f0;border:1px solid #42687a;border-radius:7px;box-shadow:0 5px 24px #0009;font:12px/1.45 system-ui,sans-serif;pointer-events:none}.ma3-tooltip svg{width:100%;height:95px;display:block}.ma3-tooltip small{color:#9ab4c3;font-size:10px}.ma3-tip-meaning{color:#b6e0c7}
 .radar-workspace .ma3-settings input[type=range]{width:100%;max-width:100%;padding:0;accent-color:#92d050;cursor:pointer}.ma3-settings output{color:#f2cc70;font-size:18px;font-weight:700}.ma3-range-labels{display:flex;justify-content:space-between;color:#9ac6d4;font-size:10px}.dw-drawings-heading{color:#d9edf5;padding-top:3px}
-@media(max-width:800px){:root{--ma3-column-width:20px;--liq-panel-width:calc(min(300px,45vw) - 39px + var(--mouse-column-space) + var(--ma3-column-width) + 1px)}.radar-workspace #liq-custom-nav{width:calc(min(305px,55vw - 18px) - 39px + var(--mouse-column-space) + var(--ma3-column-width) + 1px)}.ma3-tile{--ma3-label-left:4px;--ma3-dot-size:3px;--ma3-dot-left:.5px;--ma3-label-size:6px}}
+@media(max-width:800px){:root{--ma3-column-width:44px;--liq-panel-width:calc(min(300px,45vw) - 39px + var(--mouse-column-space) + var(--ma3-column-width) + 1px)}.radar-workspace #liq-custom-nav{width:calc(min(305px,55vw - 18px) - 39px + var(--mouse-column-space) + var(--ma3-column-width) + 1px)}.ma3-tile{padding-left:8px;--ma3-dot-size:3px;--ma3-dot-left:1.5px;--ma3-label-size:7px}}
 
 /* Anchored text: an independent chart-pane overlay; only the note captures input. */
 .tck-anchored-layer{position:absolute;left:0;top:0;z-index:4;overflow:hidden;pointer-events:none}

@@ -1,4 +1,4 @@
-# AxisFlow MCP v1.0.0-rc.10 — MA3 規則自述
+# AxisFlow MCP v1.0.0-rc.11 — MA3 規則自述
 
 網頁維持 v1.0.0-rc.21；MCP 使用同一根目錄 `ma3-matrix.js` 的 `priceBasis()` / `classifyPrice()`。現價 MA3 六態是唯一公開 MA3 規則。原有九個工具，加上 `get_ma3_rules`；布林中軌斜率、平均K、行情來源、R2、CoinGlass 7D、CMC 及權限不變。
 
@@ -7,7 +7,7 @@
 1. 將覆蓋 ZIP 解壓到原專案根目錄，保留 `mcp/` 子資料夾。
 2. Cloudflare → Workers & Pages → `axisflow-mcp` → Edit code。以 `mcp/worker-dashboard.mjs` 整份替換並 Deploy。單檔已內嵌依賴，不需要 npm 或 Wrangler。
 3. 保留既有 `JSON_BUCKET`、`SSTATE_MARKET`、`UPSTREAM_BASE_URL`、`ENABLE_PRIVATE_WATCHLIST`、`MCP_READ_TOKEN` 等綁定及設定。不要替換主 Worker。
-4. https://axisflow-mcp.levinlive1984.workers.dev/health 應顯示 `version: 1.0.0-rc.10`、`ma3_rule_version: web-rc.21`。不再回傳第二套規則版本。
+4. https://axisflow-mcp.levinlive1984.workers.dev/health 應顯示 `version: 1.0.0-rc.11`、`ma3_rule_version: web-rc.21`。不再回傳第二套規則版本。
 5. MCP URL 維持 https://axisflow-mcp.levinlive1984.workers.dev/mcp 。在 ChatGPT 既有 MCP 設定刷新工具定義，確保取得新 `initialize` / `tools/list`。
 6. 模組版使用原 Wrangler 專案及現有正式綁定；重新產生 Dashboard 單檔：`python mcp/build-dashboard.py`。
 
