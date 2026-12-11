@@ -16,7 +16,7 @@
   const gap=gapOf(s),text=fmtPct(gap);
   for(const [k,v] of Object.entries({mode:s.mode||'price',kind:s.kind||'missing',pattern:s.pattern||'missing',direction:s.direction||'none',side:Number.isFinite(Number(s.side))?s.side:0,name:s.name||'',description:s.description||'',interpretation:s.interpretation||''}))b.dataset[k]=String(v);
   const label=b.querySelector('.ma3-text'); if(label)label.textContent=text;
-  const color=!Number.isFinite(gap)?'#8295a3':gap>0?'#58e6c5':gap<0?'#f3839b':'#dce7ef';
+  const color=!Number.isFinite(gap)?'#8295a3':gap>0?'#35ddb0':gap<0?'#fa7185':'#dce7ef';
   b.style.setProperty('--ma3-value-color',color);
   b.setAttribute('aria-label',`現價與 MA3 差 ${text}，MA3 ${dotText(s.direction)}。${s.interpretation||''}`.trim());
  }

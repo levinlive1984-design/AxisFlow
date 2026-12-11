@@ -35,8 +35,8 @@ th[data-sort] .sort-arrow{font-size:11px;color:#728ea8}
 th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descending"] .sort-arrow{color:#ffdb4a}
  .lime{color:#a3e635}.compression-track{height:4px;width:76px;margin:4px auto 0;background:#294054;border-radius:4px;overflow:hidden}.compression-fill{height:100%;background:currentColor;border-radius:4px} .controls label{white-space:nowrap;display:flex;align-items:center;gap:5px}.controls input{accent-color:#42dbad} 
 /* MA3: one frame for the direction dot, label and structural band. */
-.ma3-tile{position:relative;display:flex;align-items:center;justify-content:flex-end;width:100%;height:100%;padding:0 4px 0 10px;margin:0;border:1px solid #527088;background:#203547;border-radius:2px;min-width:0;min-height:0;cursor:default;box-sizing:border-box;color:#e1eaf2;--ma3-dot-size:4px;--ma3-dot-left:2px;--ma3-label-size:11px;--ma3-value-color:#dce7ef}
-.ma3-text{font:800 11px/1 system-ui,sans-serif;white-space:nowrap;color:var(--ma3-value-color);text-align:right;font-variant-numeric:tabular-nums;letter-spacing:0;opacity:1;text-shadow:none}
+.ma3-tile{position:relative;display:flex;align-items:center;justify-content:flex-end;width:100%;height:100%;padding:0 4px 0 10px;margin:0;border:1px solid #527088;background:#203547;border-radius:2px;min-width:0;min-height:0;cursor:default;box-sizing:border-box;color:#e1eaf2;--ma3-dot-size:4px;--ma3-dot-left:2px;--ma3-label-size:11px;--ma3-value-color:#dce7ef;font-family:inherit}
+.ma3-text{font-family:inherit;font-size:11px;font-weight:750;line-height:1.1;white-space:nowrap;color:var(--ma3-value-color);text-align:right;font-variant-numeric:tabular-nums;letter-spacing:0;opacity:1;text-shadow:none}
 .ma3-dot{position:absolute;box-sizing:content-box;left:1px;width:5px;height:5px;border:1px solid #0f2435;border-radius:50%;background:#e1eaf2;top:calc(50% - 3.5px);pointer-events:none}
 .ma3-tile[data-direction="up"] .ma3-dot{background:#ffeb3b;top:auto;bottom:2px}.ma3-tile[data-direction="down"] .ma3-dot{background:#b39ddb;top:2px}
 .ma3-tile[data-kind="missing"] .ma3-dot{display:none}.ma3-tile[data-kind="missing"] .ma3-text{color:#8295a3}
@@ -49,7 +49,7 @@ th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descen
 <script src="./daily-ma3-engine.js?v=1.0.0-rc.24"></script>
 </head>
 <body><main class="shell">
-<header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 平軌突破掃描 <small class="sm">v1.0.0-rc.26</small></h1></header>
+<header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 平軌突破掃描 <small class="sm">v1.0.0-rc.27</small></h1></header>
 <p class="subtitle">Axis Flow 共用 MA3 結構引擎｜TradingView PIONEX 清單及盤中行情＋Pionex 歷史日 K＋原版 BB(20,2)／中軌斜率計算</p>
 <div class="controls"><button id="run" class="primary">立即掃描全部</button><button id="stop" disabled>停止</button><button id="csv" disabled>匯出 MA3 CSV</button><button id="resetSort">恢復策略排序</button><label class="sm"><input type="checkbox" id="allStates"> 顯示非平緩標的</label><span id="stamp" class="sm"></span></div>
 <div class="note"><b>篩選條件：</b><span class="yellow">日中軌平緩</span>（可切換顯示全部）。MA3 顯示現價位置與日 MA3 斜率；平緩天數由多至少、布林壓縮% 由小至大。<span class="up">↑ 上斜</span> ／ → 平緩 ／ <span class="turn">↘ 下降走平中</span> ／ <span class="down">↓ 下斜</span>。日線 1D（台灣 08:00 換日）<div class="ma3-legend" id="ma3Legend"></div><div class="sm">圓點左下黃＝MA3 上斜、左中白＝平緩、左上紫＝下斜；綠字正%＝現價高於 MA3、紅字負%＝現價低於 MA3。舊中軌分類匯出摩擦區：<span id="ma3Width" class="ma3-width">5%</span>（沿用主頁設定，不影響現價百分比與斜率圓點）。</div></div>
@@ -65,7 +65,7 @@ th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descen
 <details><summary>連線紀錄／未取得資料</summary><pre id="diag">尚無紀錄</pre></details>
 <footer>沿用 TradingView PIONEX USDT PERP 清單、原 Worker／R2／Pionex 日 K。日 MA3／BB20 含今日盤中價；中軌斜率沿用原版 5 根日 K 回歸。平緩天數為連續平緩日 K，缺日中斷，≥ 表示歷史長度上限。布林壓縮%＝前120根日K寬度 ≤ 當前寬度的比例（越小越窄，含相等）。* 表示歷史日 K 缺日（可能休市），請核對。盤中訊號會變動；門檻尚未回測。</footer>
 </main>
-<script src="./ma3-matrix-ui.js?v=1.0.0-rc.26"></script>
+<script src="./ma3-matrix-ui.js?v=1.0.0-rc.27"></script>
 <script>
 (()=>{'use strict';
 const TV_URL='https://scanner.tradingview.com/crypto/scan';
