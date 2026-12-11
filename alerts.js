@@ -42,7 +42,7 @@
      const bell=r.dom?.tr?.querySelector('.liq-alert-bell');if(!bell)continue;
      const symbol=String(r.s.pionex||'').toUpperCase(),alert=state.alerts.get(symbol);
      bell.classList.toggle('active',Boolean(alert));
-     const label=alert?`${r.id} 已設定 ${alert.direction==='BELOW'?'≤':'≥'} ${formatPrice(alert.target_price)}，點擊修改或取消`:`設定 ${r.id} Telegram 價格提醒`;
+     const label=alert?`${window.AxisFlowSymbol.fromContract(r.s.pionex)} 已設定 ${alert.direction==='BELOW'?'≤':'≥'} ${formatPrice(alert.target_price)}，點擊修改或取消`:`設定 ${window.AxisFlowSymbol.fromContract(r.s.pionex)} Telegram 價格提醒`;
      bell.title=label;bell.setAttribute('aria-label',label);
    }
  }
@@ -74,7 +74,7 @@
    const r=bySymbol.get(symbol);if(!r)return;
    state.activeSymbol=symbol;
    const alert=state.alerts.get(symbol),price=currentPrice(symbol);
-   $('liq-alert-symbol').textContent=r.id;
+   $('liq-alert-symbol').textContent=window.AxisFlowSymbol.fromContract(r.s.pionex);
    $('liq-alert-current').textContent=price?'現價 '+formatPrice(price):'現價尚未就緒';
    $('liq-alert-target').value=alert?String(alert.target_price):'';
    $('liq-alert-direction').value=alert?alert.direction:'';
@@ -96,8 +96,8 @@
      const alert=normalizeAlert(out.alert);if(!alert)throw Error('Worker 沒有回傳有效的提醒紀錄');
      state.alerts.set(symbol,alert);state.telegramConfigured=out.telegram_configured!==false;
      refreshBells();closeModal();
-     if(!state.telegramConfigured)toast(`${r.id} 提醒已儲存，但 Cloudflare 尚未有 Telegram 設定`,true);
-     else toast(`${r.id} 已設定${alert.direction==='BELOW'?'下破':'上破'} ${formatPrice(target)} · ${alert.armed?'等待穿越':'等待回到起始側'} · 關閉網頁仍會監控`);
+     if(!state.telegramConfigured)toast(`${window.AxisFlowSymbol.fromContract(r.s.pionex)} 提醒已儲存，但 Cloudflare 尚未有 Telegram 設定`,true);
+     else toast(`${window.AxisFlowSymbol.fromContract(r.s.pionex)} 已設定${alert.direction==='BELOW'?'下破':'上破'} ${formatPrice(target)} · ${alert.armed?'等待穿越':'等待回到起始側'} · 關閉網頁仍會監控`);
    }catch(e){toast('提醒儲存失敗：'+e.message,true);}
    finally{state.busy=false;$('liq-alert-save').disabled=false;$('liq-alert-delete').disabled=false;}
  }

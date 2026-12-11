@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0-rc.23",
+  "version": "1.0.0-rc.24",
   "baseVersion": "2.3.1-rc.1",
-  "title": "AxisFlow 移除舊版圖表置後功能",
+  "title": "AxisFlow Pionex contract.symbol unified ticker display",
   "releaseDate": "2026-12-11"
 }

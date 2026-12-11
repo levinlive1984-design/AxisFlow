@@ -33,7 +33,8 @@ th[data-sort] .th-sort:focus-visible{outline:2px solid #6cdaf5;outline-offset:-3
 th[data-sort] .sort-arrow{font-size:11px;color:#728ea8}
 th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descending"] .sort-arrow{color:#ffdb4a}
 </style>
-<script src="./config.js?v=1.0.0-rc.2"></script><script src="./monitor-engine.js?v=0.3.22"></script>
+<script src="./config.js?v=1.0.0-rc.24"></script><script src="./symbol-identity.js?v=1.0.0-rc.24"></script>
+<script src="./monitor-engine.js?v=0.3.22"></script>
 <script src="./weekly-ma3-engine.js?v=1.0.0"></script>
 </head>
 <body><main class="shell">
@@ -58,6 +59,7 @@ th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descen
 const TV_URL='https://scanner.tradingview.com/crypto/scan';
 const WORKER=window.SSTATE_CONFIG.workerUrl;
 const PUBLIC_R2=String(window.SSTATE_CONFIG.publicR2Url||'').replace(/\/$/,'');
+const Identity=window.AxisFlowSymbol;
 const DAY=86400000, Engine=window.SStateMonitorEngine, $=id=>document.getElementById(id);
 const state={cancel:false,running:false,universe:[],done:0,failed:0,live:0,matched:[],messages:[],scanTime:0,found:new Set(),sort:{key:'symbol',dir:'asc'}};
 const tpe=ms=>new Date(ms).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
@@ -68,7 +70,7 @@ function progress(){ $('done').textContent=state.done;$('matched').textContent=s
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function json(url,options={},timeout=11000){const ctrl=new AbortController(),id=setTimeout(()=>ctrl.abort(),timeout);try{const r=await fetch(url,{...options,cache:'no-store',signal:ctrl.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(id);}}
 const cols=['name','description','exchange','close','open','high','low'];
-async function listMarket(){const found=new Map();let start=0,total=Infinity;const pageSize=400;while(start<total&&!state.cancel){
+async function listMarket(){const catalogTask=json(WORKER+'/api/monitor/symbols',{},6000).then(p=>{if(!Array.isArray(p.symbols)||!p.symbols.length)throw Error('empty contract directory');return Identity.directory(p.symbols);}).catch(error=>{log('派網合約清單未取得；保留原始 ticker 及已驗證舊代碼對照：'+error.message);return Identity.directory([]);});const found=new Map();let start=0,total=Infinity;const pageSize=400;while(start<total&&!state.cancel){
  const body={filter:[{left:'exchange',operation:'equal',right:'PIONEX'}],options:{lang:'en'},columns:cols,range:[start,start+pageSize-1]};
  const r=await json(TV_URL,{method:'POST',mode:'cors',headers:{Accept:'application/json','Content-Type':'text/plain'},body:JSON.stringify(body)},24000);
  if(!Array.isArray(r.data))throw Error('TradingView Scanner 沒有回傳 data');
@@ -80,6 +82,14 @@ async function listMarket(){const found=new Map();let start=0,total=Infinity;con
    found.set(ticker,{base,ticker,symbol:(base==='CL'?'WTI':base)+'_USDT_PERP',quote:valid?q:null});
  }
  start+=r.data.length;status(`正在取得 PIONEX 清單：${start}/${total}，USDT PERP ${found.size} 檔`);if(!r.data.length)break;
+ }
+ // Use the verified Pionex contract.symbol (rather than TradingView ticker or baseCurrency)
+ // for prices, identity and every visible ticker. Keep ticker for TradingView links.
+ const catalog=await catalogTask;
+ for(const contract of found.values()){
+   const official=catalog.resolve(contract.base);
+   if(official)contract.symbol=official;
+   contract.base=Identity.fromContract(contract.symbol);
  }
  return [...found.values()].sort((a,b)=>(Number(b.base==='TAO'||b.base==='BARD')-Number(a.base==='TAO'||a.base==='BARD'))||a.base.localeCompare(b.base));
 }

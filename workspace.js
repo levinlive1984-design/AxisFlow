@@ -166,11 +166,11 @@
    }
  }
  function updateTab(w){
-   w.tab.textContent='▧ '+w.symbol+' '+w.timeframe+(w.minimized?' ↥':'');
+   w.tab.textContent='▧ '+window.AxisFlowSymbol.display(w.symbol)+' '+w.timeframe+(w.minimized?' ↥':'');
    w.tab.classList.toggle('minimized',w.minimized);
    w.tab.classList.toggle('locked',w.locked);
    w.tab.classList.toggle('active',w.id===activeId&&!w.minimized);
-   w.tab.title=w.minimized?'點擊還原 '+w.symbol:w.locked?'已鎖定：點擊帶到前景':'點擊帶到前景 '+w.symbol;
+   w.tab.title=w.minimized?'點擊還原 '+window.AxisFlowSymbol.display(w.symbol):w.locked?'已鎖定：點擊帶到前景':'點擊帶到前景 '+window.AxisFlowSymbol.display(w.symbol);
    w.lockButton.classList.toggle('is-locked',w.locked);
    w.lockButton.textContent=w.locked?'🔒':'🔓';
    w.lockButton.title=w.locked?'解除鎖定，允許清單換幣':'鎖定目前幣種，防止清單換幣覆蓋';
@@ -203,7 +203,7 @@
    if(!obj?.type?.endsWith('-position')){announce('請先點選圖表中的做多／做空部位');return;}
    const modal=$('dwPositionModal');if(!modal)return;
    modal.hidden=false;modal.dataset.window=w.id;modal.dataset.drawing=obj.id;
-   $('dwPositionTitle').textContent=(obj.type==='long-position'?'做多':'做空')+'部位 · '+w.symbol;
+   $('dwPositionTitle').textContent=(obj.type==='long-position'?'做多':'做空')+'部位 · '+window.AxisFlowSymbol.display(w.symbol);
    for(const [id,key] of [['dwStop','stop'],['dwTarget','target'],['dwLimitPrice','entry'],['dwRisk1','riskAmount1'],['dwRisk2','riskAmount2']])$(id).value=obj[key];
    $('dwUseLimit').checked=Boolean(obj.limitEnabled);
    const summary=$('dwPositionCalc');
@@ -224,10 +224,10 @@
    const uid=id||'chart-'+(++serial);
    serial=Math.max(serial,Number(uid.replace(/^chart-/,''))||serial);
    const el=document.createElement('main');el.className='floating-chart';el.dataset.chartWindow=uid;
-   el.setAttribute('role','region');el.setAttribute('aria-label',symbol+' 浮動 4H 圖表');
+   el.setAttribute('role','region');el.setAttribute('aria-label',window.AxisFlowSymbol.display(symbol)+' 浮動 4H 圖表');
    const head=document.createElement('header');head.className='chart-titlebar';head.title='拖曳標題列移動圖表';
    const label=document.createElement('div');label.className='chart-head-label';
-   const title=document.createElement('strong');title.textContent=symbol;
+   const title=document.createElement('strong');title.textContent=window.AxisFlowSymbol.display(symbol);
    const timeframeSpan=document.createElement('span');timeframeSpan.className='chart-timeframe';timeframeSpan.textContent='4H · 即時行情';
    const price=document.createElement('span');price.className='chart-head-price';price.textContent='--';
    label.append(title,timeframeSpan,price);
@@ -414,7 +414,7 @@
    if(!w){announce('請先解鎖或關閉其中一張圖表');return false;}
    if(w.symbol!==symbol){w.dwController?.reset();w.dwToolButtons?.forEach((b,k)=>b.classList.toggle('active',k==='select'));
      w.haSelected=null;w.mouseSignalPreview=null;w.symbol=symbol;w.viewOffset=0;w.priceView=null;w.pricePan=0;w.priceScale=1;w.viewCount=w.timeframe==='1W'?48:w.timeframe==='1D'?45:84;
-     w.onDrawingChanged?.();w.el.setAttribute('aria-label',symbol+' 浮動 '+w.timeframe+' 圖表');w.dirty=true;}
+     w.onDrawingChanged?.();w.el.setAttribute('aria-label',window.AxisFlowSymbol.display(symbol)+' 浮動 '+w.timeframe+' 圖表');w.dirty=true;}
    // Deep 4H history remains fully on demand: never fetch 300 bars on a plain list click.
    activate(w);return true;
  }

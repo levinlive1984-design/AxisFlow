@@ -43,16 +43,16 @@
    const present=new Set(rows.map(x=>x.symbol));for(const id of selected)if(!present.has(id))selected.delete(id);
    for(const x of rows){const row=document.createElement('div');row.className='dw-manager-item';
      const cb=document.createElement('input');cb.type='checkbox';cb.className='dw-manager-checkbox';cb.dataset.dwSymbol=x.symbol;
-     cb.setAttribute('aria-label','選取 '+x.symbol+' 繪圖記憶');cb.checked=selected.has(x.symbol);
+     cb.setAttribute('aria-label','選取 '+window.AxisFlowSymbol.fromContract(x.symbol)+' 繪圖記憶');cb.checked=selected.has(x.symbol);
      cb.addEventListener('change',()=>{if(cb.checked)selected.add(x.symbol);else selected.delete(x.symbol);updateSelection();});
-     const info=document.createElement('span');info.textContent=`${x.symbol}｜${x.count||0} 個｜${x.updatedAt?new Date(x.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'本機資料'}`;
+     const info=document.createElement('span');info.textContent=`${window.AxisFlowSymbol.fromContract(x.symbol)}｜${x.count||0} 個｜${x.updatedAt?new Date(x.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'本機資料'}`;
      const del=document.createElement('button');del.type='button';del.textContent='清除該幣';del.title='僅清除此幣的繪圖及 HA 延伸，不影響監控清單與視窗';
-     del.addEventListener('click',async()=>{if(!confirm('確定清空 '+x.symbol+' 所有繪圖記憶？\n不會刪除監控清單或圖表視窗。'))return;
+     del.addEventListener('click',async()=>{if(!confirm('確定清空 '+window.AxisFlowSymbol.fromContract(x.symbol)+' 所有繪圖記憶？\n不會刪除監控清單或圖表視窗。'))return;
        del.disabled=true;const ok=await api.clearSymbol(x.symbol);status.textContent=ok?'已清除並寫入 R2':'尚未確認清除已同步 R2（請重新整理後重試）';await render();});
-     const short=x.symbol.replace(/_USDT_PERP$/,'');
-     if(window.LIQ_CHART_API?.hasSymbol?.(short)){
+     const chartId=window.LIQ_CHART_API?.getIdForContract?.(x.symbol);
+     if(chartId){
        const show=document.createElement('button');show.type='button';show.textContent='開啟圖表';
-       show.addEventListener('click',()=>{window.LIQ_WORKSPACE?.addWindow?.(short);modal.hidden=true;});
+       show.addEventListener('click',()=>{window.LIQ_WORKSPACE?.addWindow?.(chartId);modal.hidden=true;});
        row.append(cb,info,show,del);
      }else row.append(cb,info,del);
      list.append(row);

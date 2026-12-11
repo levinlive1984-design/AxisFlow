@@ -1,8 +1,8 @@
 # AxisFlow — Market Structure & Intelligence
 
-目前版本：**v1.0.0-rc.23**（移除舊版圖表置後功能）。本次驗收見 `RC23_REMOVE_SEND_BACK_REPORT.md`。
+目前版本：**v1.0.0-rc.24**（全頁符號顯示統一取 Pionex `contract.symbol`，而非 `baseCurrency`）。本次驗收見 `RC24_PIONEX_SYMBOL_DISPLAY_REPORT.md`。
 
-MCP 獨立版本：**v1.0.0-rc.9**（唯一 MA3 規則與網頁 rc.21 一致；新增獨立規則查詢）。部署見 `mcp/README.md`。
+MCP 獨立版本：**v1.0.0-rc.10**（唯一 MA3 規則與網頁 rc.21 一致；新增獨立規則查詢）。部署見 `mcp/README.md`。
 
 初始部署版本：**v1.0.0-rc.2**（新帳號連線候選版）。基準：使用者提供的 `SStateMarketTerminal-main (2)(2).zip`，Radar v2.3.1-rc.1。以原 Radar 作為根目錄，非重寫圖表。
 

@@ -14,9 +14,13 @@
  const pct=n=>Number.isFinite(n)?n.toFixed(2)+'%':'--';
  const tpe=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  const json=async(url,opts={},timeout=11000)=>{const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),timeout);try{const r=await fetch(url,{...opts,signal:ctrl.signal,cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(j?.ok===false||j?.result===false)throw Error(String(j.error||j.message||'API失敗'));return j;}finally{clearTimeout(tm);}};
- const providerOverrides=Object.freeze({WTI:{tv:'PIONEX:CLUSDT.P',pionex:'WTI_USDT_PERP',cg:['CL']},CL:{tv:'PIONEX:CLUSDT.P',pionex:'WTI_USDT_PERP',cg:['CL']}});
+ const SymbolIdentity=window.AxisFlowSymbol;
+ const providerOverrides=Object.freeze({LIGHTER:{tv:'PIONEX:LIGHTERUSDT.P',pionex:'LIT_USDT_PERP',cg:['LIT','LIGHTER']},WTI:{tv:'PIONEX:CLUSDT.P',pionex:'WTI_USDT_PERP',cg:['CL']},CL:{tv:'PIONEX:CLUSDT.P',pionex:'WTI_USDT_PERP',cg:['CL']}});
  function canonical(s){const over=providerOverrides[String(s.id).toUpperCase()];return over?{...s,...over,cg:[...new Set([...over.cg,...(s.cg||[])])]}:{...s};}
  const entries=Array.isArray(window.LIQ_SYMBOLS)?window.LIQ_SYMBOLS.map(canonical):[];
+ entries.forEach(s=>SymbolIdentity.register(s.id,s.pionex));
+ const displayRecord=r=>SymbolIdentity.fromContract(r?.s?.pionex||r?.id);
+ const displayId=id=>SymbolIdentity.display(id);
  const records=entries.map((s,index)=>({s,index,id:s.id,price:null,priceAt:0,priceEventAt:0,priceFeed:'',live4h:null,bars15:[],bars4h:[],daily:[],barsAt:0,h4At:0,dailyAt:0,ha:null,midline:null,liveOHLC:null,up:null,down:null,source:'none',cgId:'',cgFactor:1,upAmount:null,downAmount:null,zones:{upper:[],lower:[]},issue:'',errors:{},lastAttempt:{},dom:null}));
  const state={selected:'',sectorSort:{crypto:'marks',stock:'marks',custom:'watchlist'},cgRecords:new Map(),cgAt:0,cgVersion:'',cgError:'尚未取得',cgBusy:null,group:'all',search:'',sort:'watchlist',sortDir:1,diagDirty:false,priceAt:0,priceBusy:null,loadingJobs:0,queue:[],activeJobs:[],jobSet:new Set(),jobSeq:0,batchEnqueue:false,startupActive:false,cgInitialDone:false,priceInitialDone:false,networkLog:[],renderAt:0};
  const currentRows=()=>records;
@@ -87,7 +91,7 @@
     const bars=parseRest(r);if(bars.length<2)throw Error('Pionex REST '+interval+'：K線不足');
     return {bars,feed:'Pionex 官方 REST '+interval};
   }
-  async function binanceBars(s,interval,count){const symbol=s.id+'USDT',tf=interval==='15M'?'15m':interval==='4H'?'4h':'1d';let last='';for(const base of ['https://fapi.binance.com/fapi/v1/klines','https://data-api.binance.vision/api/v3/klines']){
+  async function binanceBars(s,interval,count){const symbol=SymbolIdentity.fromContract(s.pionex)+'USDT',tf=interval==='15M'?'15m':interval==='4H'?'4h':'1d';let last='';for(const base of ['https://fapi.binance.com/fapi/v1/klines','https://data-api.binance.vision/api/v3/klines']){
     try{const u=new URL(base);u.searchParams.set('symbol',symbol);u.searchParams.set('interval',tf);u.searchParams.set('limit',String(Math.min(800,count)));const arr=await json(u.toString(),{},9000);const bars=normalize(arr.map(r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})));if(bars.length<Math.min(35,Math.max(2,count-3)))throw Error('根數不足');return {bars,feed:base.includes('fapi')?'Binance PERP 歷史備援':'Binance SPOT 歷史備援'};}catch(e){last=e.message;}}
     throw Error(last||'Binance K線失敗');}
   async function loadHistory(s,interval,count){
@@ -292,7 +296,7 @@
  function makeRow(r){
    // Indicator nodes are mounted into the fixed sector panel; no 33-chart DOM tree.
    r.dom={
-     tr:null, name:el('span','liq-nav-symbol',r.id),
+     tr:null, name:el('span','liq-nav-symbol',displayRecord(r)),
      px:el('span','liq-nav-quote','—'), sf:el('span'),
      midLabel:el('span','mid-label unknown','--'),midSub:el('span','mid-sub','等待日線'),
      ha:el('span','ha-color unknown','--'),hn:el('span','ha-sub','等待日線'),
@@ -315,7 +319,7 @@
      {kind:'mid',tone:ms,text:(r.midline?.symbol||'')+' '+(r.midline?.label||'--')},
      {kind:'ha',tone:toneColor(ha),text:'HA '+ha,title:'前日 '+(r.ha?.priorColor||'--')+' → '+ha},
    ];
-   return {capsules,symbol:r.id,priceText:priceEnough(livePrice(r))?MONEY(r.price):'--',source:sourceName(r),
+   return {capsules,symbol:displayRecord(r),priceText:priceEnough(livePrice(r))?MONEY(r.price):'--',source:sourceName(r),
      indicator:`${r.midline?.symbol||''}${r.midline?.label||'--'}  ·  HA ${r.ha?.color||'--'} (${r.ha?.priorColor||'--'}→${r.ha?.color||'--'})`,
      chart:{bars:r.live4h&&r.bars4h.length&&r.bars4h.at(-1)?.t===r.live4h.t?[...r.bars4h.slice(0,-1),{...r.bars4h.at(-1),h:Math.max(r.bars4h.at(-1).h,r.live4h.h),l:Math.min(r.bars4h.at(-1).l,r.live4h.l),c:r.live4h.c}]:r.bars4h,daily:dailyAsOf(r),price:livePrice(r),upper:r.up,lower:r.down,source:sourceName(r),updatedAt:Date.now()}};
  }
@@ -349,7 +353,7 @@
    if(haDot.state==='anomaly'){
      const key=r.id+':'+r.ha?.t;
      if(!reportedHaDotConflicts.has(key)){
-       reportedHaDotConflicts.add(key);log(`${r.id} HA 語意圓點隱藏：${haDot.meaning}`);
+       reportedHaDotConflicts.add(key);log(`${displayRecord(r)} HA 語意圓點隱藏：${haDot.meaning}`);
      }
    }
    paintPriceMA3(r);
@@ -363,7 +367,7 @@
  // Unknown values always go to the bottom; ties fall back to original watchlist order.
  function sortValue(r,key){
    if(key==='watchlist')return r.index;
-   if(key==='symbol')return r.id.toUpperCase();
+   if(key==='symbol')return displayRecord(r).toUpperCase();
    if(key==='ha')return r.ha&&['黃','紫'].includes(r.ha.color)?(r.ha.color==='黃'?1:0):null;
    if(key==='midline')return r.midline?({'rising':4,'flat':3,'flattening':2,'falling':1}[r.midline.state]??0):null;
    const price=livePrice(r);
@@ -440,9 +444,9 @@
      const frag=document.createDocumentFragment();
      for(const r of subset){
        const wrapper=el('div','liq-nav-row');wrapper.dataset.symbol=r.id;
-       const markBtn=el('button','liq-nav-mark-trigger');markBtn.type='button';markBtn.dataset.markSymbol=String(r.s.pionex||r.id).toUpperCase();markBtn.dataset.radarId=r.id;markBtn.dataset.markLocation='side-nav';markBtn.title=`${r.id}：選擇註記顏色`;markBtn.setAttribute('aria-label',`${r.id}：選擇註記顏色`);markBtn.innerHTML='<span class="liq-nav-mark-glyph" aria-hidden="true"></span>';
+       const markBtn=el('button','liq-nav-mark-trigger');markBtn.type='button';markBtn.dataset.markSymbol=String(r.s.pionex||r.id).toUpperCase();markBtn.dataset.radarId=r.id;markBtn.dataset.markLocation='side-nav';markBtn.title=`${displayRecord(r)}：選擇註記顏色`;markBtn.setAttribute('aria-label',`${displayRecord(r)}：選擇註記顏色`);markBtn.innerHTML='<span class="liq-nav-mark-glyph" aria-hidden="true"></span>';
        const btn=el('button','liq-nav-item');btn.type='button';btn.dataset.symbol=r.id;
-       btn.title='檢視 '+r.id+' 的 4H K 線圖';btn.setAttribute('aria-label','切換至 '+r.id+' 的圖表');
+       btn.title='檢視 '+displayRecord(r)+' 的 4H K 線圖';btn.setAttribute('aria-label','切換至 '+displayRecord(r)+' 的圖表');
        const values=el('span','liq-nav-values'),change=el('span','liq-nav-change','—');
        values.append(r.dom.px,change);
        const symbolGroup=el('span','liq-nav-symbol-group');symbolGroup.append(r.dom.name);
@@ -452,7 +456,7 @@
        const m=el('span','metric metric-mid'),h=el('span','metric metric-ha');
        const ma=el('span','metric metric-ma3');r.dom.ma3=window.AxisFlowMA3UI.create();ma.append(r.dom.ma3);
        m.append(r.dom.midLabel);h.append(r.dom.ha);metrics.append(m,ma,h);
-       const bell=el('button','liq-alert-bell','♧');bell.type='button';bell.dataset.alertSymbol=String(r.s.pionex||'').toUpperCase();bell.dataset.radarId=r.id;bell.textContent='🔔';bell.setAttribute('aria-label',`設定 ${r.id} Telegram 價格提醒`);bell.title=`設定 ${r.id} Telegram 價格提醒`;
+       const bell=el('button','liq-alert-bell','♧');bell.type='button';bell.dataset.alertSymbol=String(r.s.pionex||'').toUpperCase();bell.dataset.radarId=r.id;bell.textContent='🔔';bell.setAttribute('aria-label',`設定 ${displayRecord(r)} Telegram 價格提醒`);bell.title=`設定 ${displayRecord(r)} Telegram 價格提醒`;
        wrapper.append(markBtn,bell,btn);
        const mouse=window.LiqMouseSignal?.create(r.id);if(mouse)wrapper.append(mouse);
        wrapper.append(metrics);
@@ -504,11 +508,11 @@
  function makeCustomRecord(base){
    const id=String(base||'').toUpperCase().replace(/_USDT_PERP$/,'');
    if(!/^[A-Z0-9]{1,22}$/.test(id)||records.some(x=>x.id===id))return null;
-   const symbol=id+'_USDT_PERP';
+   const symbol=customUniverse.find(x=>x.base===id)?.symbol || (id==='LIGHTER'?'LIT_USDT_PERP':id==='CL'?'WTI_USDT_PERP':id+'_USDT_PERP');
    const stockLike=['CL','WTI','XAU','TSLAX','INTCX','MSTRX','NVDAX','CRCLX','COINX','HOODX','MUX','MRVLX','METAX'].includes(id);
-   const s=canonical({id,group:'custom',assetClass:stockLike?'stock':'crypto',pionex:symbol,tv:'PIONEX:'+id+'USDT.P',cg:id==='MUX'?['MU']:customCoinGlassAliases(id)});
+   const s=canonical({id,group:'custom',assetClass:stockLike?'stock':'crypto',pionex:symbol,tv:'PIONEX:'+(customUniverse.find(x=>x.base===id)?.aliases?.[0]||id)+'USDT.P',cg:id==='MUX'?['MU']:customCoinGlassAliases(id)});
    const rec={s,index:records.length,id,price:null,priceAt:0,priceEventAt:0,priceFeed:'',live4h:null,bars15:[],bars4h:[],daily:[],barsAt:0,h4At:0,dailyAt:0,ha:null,midline:null,liveOHLC:null,up:null,down:null,source:'none',cgId:'',cgFactor:1,upAmount:null,downAmount:null,zones:{upper:[],lower:[]},issue:'',errors:{},lastAttempt:{},dom:null};
-   records.push(rec);makeRow(rec);return rec;
+   records.push(rec);SymbolIdentity.register(rec.id,rec.s.pionex);makeRow(rec);return rec;
  }
  function updateCustomPanel(){
    $('liq-custom-side-count').textContent=customIds().length+'/'+CUSTOM_MAX;
@@ -523,22 +527,26 @@
    if(!members.length){const p=el('div','custom-manage-empty','目前沒有自由清單標的');list.append(p);return;}
    for(const item of members){
      const row=el('div','custom-manage-row');
-     const label=el('span','custom-manage-name',item.id+' · PERP');
+     const label=el('span','custom-manage-name',displayRecord(item)+' · PERP');
      const remove=el('button','custom-manage-remove','移除');remove.type='button';
      // The Manage dialog already identifies the target; removal is immediate.
      // removeCustomSymbol refreshes the watchlist, Manage dialog, and storage.
-     remove.setAttribute('aria-label','移除 '+item.id);remove.addEventListener('click',()=>{
+     remove.setAttribute('aria-label','移除 '+displayRecord(item));remove.addEventListener('click',()=>{
        removeCustomSymbol(item.id);
      });row.append(label,remove);list.append(row);
    }
  }
  const closeCustomManage=()=>{$('customManageModal').hidden=true;};
  function addCustomSymbol(raw){
-   const base=String(raw||'').toUpperCase().replace(/_USDT_PERP$/,'');
+   const rawSymbol=String(raw||'').toUpperCase();
+   const base=SymbolIdentity.fromContract(rawSymbol);
    if(customIds().length>=CUSTOM_MAX){$('customSymbolHint').textContent='最多 15 檔，請至「管理」移除其他標的';return false;}
-   if(customMembers.includes(base)){$('customSymbolHint').textContent=base+' 已在自由清單內';return false;}
-   const existing=records.find(x=>x.id===base);const rec=existing||makeCustomRecord(base);if(!rec)return false;
-   customMembers.push(base);
+   const official=customUniverse.find(x=>x.symbol===rawSymbol||x.base===base)?.symbol || (rawSymbol.endsWith('_USDT_PERP')?rawSymbol:null);
+   const existing=records.find(x=>x.id===base||(official&&x.s.pionex===official));
+   const rec=existing||makeCustomRecord(base);if(!rec)return false;
+   if(official&&!existing){rec.s.pionex=official;SymbolIdentity.register(rec.id,official);}
+   if(customMembers.includes(rec.id)){$('customSymbolHint').textContent=displayRecord(rec)+' 已在自由清單內';return false;}
+   customMembers.push(rec.id);
    setupSideNav(['custom']);
    // First show a matching 7D level immediately from the already decoded market snapshot.
    // A newly created record must NOT wait for the next 60-second global polling tick
@@ -577,7 +585,7 @@
      const response=await json(WORKER+'/api/monitor/symbols',{},16000);
      const rows=Array.isArray(response.symbols)?response.symbols:[];
      customUniverse=rows.filter(x=>x&&String(x.type).toUpperCase()==='PERP'&&String(x.symbol).toUpperCase().endsWith('_USDT_PERP'))
-       .map(x=>({symbol:String(x.symbol).toUpperCase(),base:String(x.symbol).toUpperCase().replace(/_USDT_PERP$/,'')}))
+       .map(x=>({symbol:String(x.symbol).toUpperCase(),base:SymbolIdentity.fromContract(x.symbol),aliases:[x.base,x.source_base,x.baseCurrency].filter(Boolean).map(s=>String(s).toUpperCase())}))
        .filter(x=>/^[A-Z0-9]{1,22}$/.test(x.base));
      customLoaded=true;customPartial=Boolean(response.partial);
      $('customSymbolHint').textContent='派網 PERP 清單 '+customUniverse.length+' 檔'+(customPartial?'（部分清單）':'')+'；最多新增 15 檔';
@@ -590,7 +598,7 @@
  function renderCustomResults(){
    const term=String($('customSymbolQuery').value||'').trim().toUpperCase().replace(/_USDT_PERP$/,'').replace(/[^A-Z0-9]/g,'');
    const existing=new Set(customMembers);
-   let items=customUniverse.filter(x=>!term||x.base.includes(term)).slice(0,80);
+   let items=customUniverse.filter(x=>!term||x.base.includes(term)||x.aliases?.some(alias=>alias.includes(term))).slice(0,80);
    if(term&&!items.some(x=>x.base===term)&&/^[A-Z0-9]{1,22}$/.test(term)&&customPartial){
      items.unshift({base:term,symbol:term+'_USDT_PERP',manual:true});
    }
@@ -598,7 +606,7 @@
    if(!items.length){const notice=document.createElement('div');notice.className='custom-result-empty';notice.textContent=customLoaded?'沒有符合的 PERP 合約':'載入中…';holder.append(notice);return;}
    for(const item of items){const button=document.createElement('button');button.type='button';button.className='custom-result';button.disabled=existing.has(item.base);
      const left=document.createElement('span'),right=document.createElement('small');left.textContent=item.base;right.textContent=existing.has(item.base)?'已監控':item.manual?'候選 · 未驗證':'PERP';
-     button.append(left,right);button.addEventListener('click',()=>addCustomSymbol(item.base));holder.append(button);
+     button.append(left,right);button.addEventListener('click',()=>addCustomSymbol(item.symbol));holder.append(button);
    }
  }
  function setupCustomSymbols(){
@@ -664,7 +672,7 @@
        const pct=(price/open-1)*100;
        if(Number.isFinite(pct))change=(pct>0?'+':pct<0?'-':'')+Math.abs(pct).toFixed(2)+'%';
      }
-     title=`${r.id}｜${displayPrice}｜${change}`;
+     title=`${displayRecord(r)}｜${displayPrice}｜${change}`;
    }
    if(document.title!==title)document.title=title;
    return title;
@@ -679,7 +687,7 @@
      item.btn.classList.remove('is-up','is-down','is-flat');
      if(!priceEnough(price)||!priceEnough(open)){
        item.change.textContent='—';
-       item.btn.title='跳至 '+r.id+' 的 4H K 線圖（日線開盤價尚未取得）';
+       item.btn.title='跳至 '+displayRecord(r)+' 的 4H K 線圖（日線開盤價尚未取得）';
        continue;
      }
      const dayPct=(price/open-1)*100;
@@ -687,7 +695,7 @@
      const abs=Math.abs(dayPct);
      item.change.textContent=sign+abs.toFixed(abs>0&&abs<.01?4:2)+'%';
      item.btn.classList.add(dayPct>0?'is-up':dayPct<0?'is-down':'is-flat');
-     item.btn.title=r.id+' ｜ 日線開盤 '+MONEY(open)+' ｜ 現價 '+MONEY(price)+' ｜ '+item.change.textContent;
+     item.btn.title=displayRecord(r)+' ｜ 日線開盤 '+MONEY(open)+' ｜ 現價 '+MONEY(price)+' ｜ '+item.change.textContent;
    }
  }
  function chooseSort(key,sector='crypto'){
@@ -819,7 +827,7 @@
        const diff=(price/open-1)*100,sign=diff>0?'+':diff<0?'-':'';
        item.change.textContent=sign+Math.abs(diff).toFixed(Math.abs(diff)>0&&Math.abs(diff)<.01?4:2)+'%';
        item.btn.classList.add(diff>0?'is-up':diff<0?'is-down':'is-flat');
-       item.btn.title=r.id+' ｜ 日線開盤 '+MONEY(open)+' ｜ 現價 '+MONEY(price)+' ｜ '+item.change.textContent;
+       item.btn.title=displayRecord(r)+' ｜ 日線開盤 '+MONEY(open)+' ｜ 現價 '+MONEY(price)+' ｜ '+item.change.textContent;
      }else{item.change.textContent='—';}
    }
  }
@@ -991,13 +999,13 @@
          // No 300-bar truncation: historical backfill and newest candles coexist. 
          r.bars4h=merged;r.h4At=Date.now();r.h4Feed=received.feed;r.errors.h4='';} 
        else{r.daily=merged;r.dailyAt=Date.now();r.errors.day='';}
-       if(received.warning)log(`${r.id} ${interval}: ${received.warning}`);
+       if(received.warning)log(`${displayRecord(r)} ${interval}: ${received.warning}`);
        // Persist immutable closed candles only; never persist today's evolving K.
        if(cache){void cache.write(r.s.pionex,interval,merged,received.provider);if(received.provider&&(kind==='day'||kind==='h4'))void cache.writeMouse(r.s.pionex,interval,kind==='day'?r.mouseDaily:r.mouseH4,received.provider);}
        updateDerived(r);renderRow(r);reorder();renderOverview();
        if(kind==='day'&&!r.daily.some(b=>b.t===Math.floor(Date.now()/DAY)*DAY)&&!r.bars4h.some(b=>b.t===Math.floor(Date.now()/DAY)*DAY))
          enqueue(r,'h4',false,0); // a scanner quote alone cannot certify today's daily open
-     }catch(e){r.errors[kind]=String(e?.message||e);log(`${r.id} ${kind}: ${e?.message||e}`);renderRow(r);}
+     }catch(e){r.errors[kind]=String(e?.message||e);log(`${displayRecord(r)} ${kind}: ${e?.message||e}`);renderRow(r);}
      finally{
        state.loadingJobs--;state.activeJobs=state.activeJobs.filter(x=>x!==job);
        state.jobSet.delete(job.key);updateTerminalProgress();
@@ -1363,8 +1371,8 @@
    // The alerts module may have executed while remote workspace state was loading.
    // Signal readiness after publishing the complete live records context.
    window.dispatchEvent(new Event('liq-radar-alert-context-ready'));
-   window.LIQ_CHART_API={getData:chartPayload,getPrice:chartPricePayload,hasSymbol:id=>records.some(r=>r.id===id),getWeeklySpec:id=>{const r=records.find(x=>x.id===id);return r?{tv:r.s.tv,pionex:r.s.pionex}:null;},updateActiveSelection,loadExtra4H,loadExtraHistory,primeVisibleHistory,getHistoryState:historyState};
-   window.LIQ_TEST={version:'1.0.0-rc.23',setMarketPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
+   window.LIQ_CHART_API={getData:chartPayload,getPrice:chartPricePayload,hasSymbol:id=>records.some(r=>r.id===id),getIdForContract:symbol=>records.find(r=>r.s.pionex===String(symbol||'').toUpperCase())?.id||null,getWeeklySpec:id=>{const r=records.find(x=>x.id===id);return r?{tv:r.s.tv,pionex:r.s.pionex}:null;},updateActiveSelection,loadExtra4H,loadExtraHistory,primeVisibleHistory,getHistoryState:historyState};
+   window.LIQ_TEST={version:'1.0.0-rc.24',setMarketPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
  }
  (window.LIQ_SHARED_STATE?.ready||Promise.resolve()).then(setup).catch(e=>console.error('[Radar setup]',e));
 })();
