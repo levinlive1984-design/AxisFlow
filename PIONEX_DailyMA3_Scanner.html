@@ -33,6 +33,12 @@ th[data-sort] .th-sort:hover{background:#284462;color:#f6fcff}
 th[data-sort] .th-sort:focus-visible{outline:2px solid #6cdaf5;outline-offset:-3px}
 th[data-sort] .sort-arrow{font-size:11px;color:#728ea8}
 th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descending"] .sort-arrow{color:#ffdb4a}
+.midstate-filter{display:flex;align-items:center;flex-wrap:wrap;gap:5px 11px;max-width:100%;padding:6px 9px;border:1px solid #38516b;border-radius:7px;background:#101e31;min-height:36px}
+.midstate-filter .midstate-title{color:#bad9ec;font-size:12px;font-weight:700;white-space:nowrap}
+.midstate-filter label{cursor:pointer;font-size:12px;font-weight:650;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+.midstate-filter input[type=checkbox]{width:14px;height:14px;margin:0;cursor:pointer}
+.midstate-filter input:focus-visible{outline:2px solid #6cdaf5;outline-offset:2px}
+@media(max-width:640px){.midstate-filter{gap:5px 10px;padding:7px 9px}}
  .lime{color:#a3e635}.compression-track{height:4px;width:76px;margin:4px auto 0;background:#294054;border-radius:4px;overflow:hidden}.compression-fill{height:100%;background:currentColor;border-radius:4px} .controls label{white-space:nowrap;display:flex;align-items:center;gap:5px}.controls input{accent-color:#42dbad} 
 /* MA3: one frame for the direction dot, label and structural band. */
 .ma3-tile{position:relative;display:flex;align-items:center;justify-content:flex-end;width:100%;height:100%;padding:0 4px 0 10px;margin:0;border:1px solid #527088;background:#203547;border-radius:2px;min-width:0;min-height:0;cursor:default;box-sizing:border-box;color:#e1eaf2;--ma3-dot-size:4px;--ma3-dot-left:2px;--ma3-label-size:11px;--ma3-value-color:#dce7ef;font-family:inherit}
@@ -49,10 +55,10 @@ th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descen
 <script src="./daily-ma3-engine.js?v=1.0.0-rc.24"></script>
 </head>
 <body><main class="shell">
-<header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 平軌突破掃描 <small class="sm">v1.0.0-rc.27</small></h1></header>
+<header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 平軌突破掃描 <small class="sm">v1.0.0-rc.30</small></h1></header>
 <p class="subtitle">Axis Flow 共用 MA3 結構引擎｜TradingView PIONEX 清單及盤中行情＋Pionex 歷史日 K＋原版 BB(20,2)／中軌斜率計算</p>
-<div class="controls"><button id="run" class="primary">立即掃描全部</button><button id="stop" disabled>停止</button><button id="csv" disabled>匯出 MA3 CSV</button><button id="resetSort">恢復策略排序</button><label class="sm"><input type="checkbox" id="allStates"> 顯示非平緩標的</label><span id="stamp" class="sm"></span></div>
-<div class="note"><b>篩選條件：</b><span class="yellow">日中軌平緩</span>（可切換顯示全部）。MA3 顯示現價位置與日 MA3 斜率；平緩天數由多至少、布林壓縮% 由小至大。<span class="up">↑ 上斜</span> ／ → 平緩 ／ <span class="turn">↘ 下降走平中</span> ／ <span class="down">↓ 下斜</span>。日線 1D（台灣 08:00 換日）<div class="ma3-legend" id="ma3Legend"></div><div class="sm">圓點左下黃＝MA3 上斜、左中白＝平緩、左上紫＝下斜；綠字正%＝現價高於 MA3、紅字負%＝現價低於 MA3。舊中軌分類匯出摩擦區：<span id="ma3Width" class="ma3-width">5%</span>（沿用主頁設定，不影響現價百分比與斜率圓點）。</div></div>
+<div class="controls"><button id="run" class="primary">立即掃描全部</button><button id="stop" disabled>停止</button><button id="csv" disabled>匯出 MA3 CSV</button><button id="resetSort">恢復策略排序</button><div class="midstate-filter" role="group" aria-label="日中軌斜率篩選"><span class="midstate-title">日中軌：</span><label class="sm flat"><input type="checkbox" name="midState" value="flat" checked> 平緩</label><label class="sm up"><input type="checkbox" name="midState" value="rising"> 上斜</label><label class="sm turn"><input type="checkbox" name="midState" value="flattening"> 下降走平</label><label class="sm down"><input type="checkbox" name="midState" value="falling"> 下斜</label></div><span id="stamp" class="sm"></span></div>
+<div class="note"><b>篩選條件：</b><span class="yellow">預設僅顯示日中軌平緩</span>；上斜／下降走平／下斜可自由複選或單獨查看。MA3 顯示現價位置與日 MA3 斜率；平緩天數由多至少、布林壓縮% 由小至大。<span class="up">↑ 上斜</span> ／ → 平緩 ／ <span class="turn">↘ 下降走平中</span> ／ <span class="down">↓ 下斜</span>。日線 1D（台灣 08:00 換日）<div class="ma3-legend" id="ma3Legend"></div><div class="sm">圓點左下黃＝MA3 上斜、左中白＝平緩、左上紫＝下斜；綠字正%＝現價高於 MA3、紅字負%＝現價低於 MA3。舊中軌分類匯出摩擦區：<span id="ma3Width" class="ma3-width">5%</span>（沿用主頁設定，不影響現價百分比與斜率圓點）。</div></div>
 <div class="stats">
 <div class="stat"><small>TradingView PIONEX 清單</small><b id="total">—</b></div>
 <div class="stat"><small>已分析</small><b id="done">0</b></div>
@@ -133,7 +139,7 @@ function fmtPct(x){return Number.isFinite(x)?(x>0?'+':'')+x.toFixed(2)+'%':'—'
 const midText={rising:'↑ 上斜',flat:'→ 平緩',flattening:'↘ 下降走平中',falling:'↓ 下斜'};
 const midClass={rising:'up',flat:'flat',flattening:'turn',falling:'down'};
 const numericKeys=new Set(['price','midSlope','flatDays','compression','priceGap']);
-function visibleRows(){return state.matched.filter(x=>$('allStates').checked||x.midState==='flat');}
+function visibleRows(){const states=new Set([...document.querySelectorAll('input[name="midState"]:checked')].map(input=>input.value));return state.matched.filter(x=>states.has(x.midState));}
 function sortedMatches(){
  const {key,dir}=state.sort,sign=dir==='desc'?-1:1;
  const rows=visibleRows();
@@ -153,7 +159,7 @@ function setSort(key){
  state.sort={key,dir};updateSortHeaders();render();
 }
 function render(){const arr=sortedMatches();
- UI.close();const root=$('rows');root.replaceChildren();if(!arr.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='目前沒有符合篩選的標的（可勾選顯示非平緩標的；資料不足不計入）';tr.append(td);root.append(tr);$('csv').disabled=true;return;}
+ UI.close();const root=$('rows');root.replaceChildren();if(!arr.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent=document.querySelector('input[name="midState"]:checked')?'目前沒有符合所選日中軌斜率的標的（資料不足不計入）':'目前未勾選任何日中軌斜率，請至少選擇一項';tr.append(td);root.append(tr);$('csv').disabled=true;return;}
  for(const a of arr){const tr=document.createElement('tr');
   const node=(v,cls='')=>{const td=document.createElement('td');if(cls)td.className=cls;td.textContent=v;tr.append(td);return td;};
   const td=document.createElement('td');const link=document.createElement('a');link.textContent=a.base;link.href='https://www.pionex.com/zh-TW/futures/'+encodeURIComponent(a.symbol.replace(/_USDT_PERP$/, ''))+'.PERP_USDT/Manual';link.target='_blank';link.rel='noopener noreferrer';link.title=`${a.source}｜${a.gap?'日 K 非每日齊全，請核對':'歷史日 K 完整'}`;td.append(link);if(a.gap){const warn=document.createElement('span');warn.className='warning';warn.textContent=' *';warn.title=link.title;td.append(warn);}tr.append(td);
@@ -184,7 +190,7 @@ document.querySelectorAll('th[data-sort]').forEach(th=>th.querySelector('button'
 updateSortHeaders();setLegend();
 window.addEventListener('storage',e=>{if(e.key===Matrix.KEY||e.key===null){Matrix.setWidth(e.newValue);setLegend();for(const a of state.matched)a.ma3State=Matrix.classify(a.ma3Points);if(state.done)render();}});
 $('resetSort').addEventListener('click',()=>{state.sort={key:'priority',dir:'asc'};updateSortHeaders();if(state.done)render();});
-$('allStates').addEventListener('change',()=>{if(state.done)render();progress();});
+document.querySelectorAll('input[name="midState"]').forEach(input=>input.addEventListener('change',()=>{if(state.done)render();progress();if(!state.running&&$('status').textContent.includes('符合篩選 '))status($('status').textContent.replace(/符合篩選 \d+/,'符合篩選 '+visibleRows().length));}));
 $('run').addEventListener('click',run);$('stop').addEventListener('click',()=>{state.cancel=true;status('正在停止…');});
 $('csv').addEventListener('click',()=>{if(!visibleRows().length)return;const fields=[['幣種','現價','日中軌斜率狀態','日中軌斜率%','平緩天數','平緩天數達歷史上限','布林壓縮%','MA3結構','MA3狀態代碼','MA3形態代碼','MA3方向','MA3色碼','MA3摩擦區%','現價與MA3差%','日中軌','日MA3','布林帶實際寬度%','K線來源','日K非每日齊全','現價MA3狀態','現價MA3狀態代碼','現價MA3位置','日MA3斜率','現價MA3色碼'],...sortedMatches().map(x=>[x.base,x.price,midText[x.midState],x.midSlope,x.flatDays,x.flatCapped?'是':'否',x.compression,x.ma3State.name,x.ma3State.kind,x.ma3State.pattern,x.ma3State.direction,x.ma3State.color,Matrix.getWidth(),x.priceGap,x.mid,x.ma3,x.currentWidth,x.source,x.gap?'是':'否',x.ma3PriceState.name,x.ma3PriceState.kind,x.ma3PriceState.kind==='missing'?'未知':x.ma3PriceState.side>0?'高於':x.ma3PriceState.side<0?'低於':'等於',x.ma3PriceState.direction,x.ma3PriceState.color])];const csv='\ufeff'+fields.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='PIONEX_DailyMA3_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);});
 })();
