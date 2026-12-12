@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Axis Flow｜PIONEX 全市場 掃・轉・回 結構掃描</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Microsoft JhengHei",sans-serif;color:#dce7f5;background:#081626}
+*{box-sizing:border-box}body{margin:0;padding:20px}.shell{max-width:1400px;margin:auto}
+h1{font-size:23px;color:#e6f3ff;margin:0}h2{font-size:16px;margin:0 0 8px;color:#bfe3f7}.subtitle{margin:6px 0 14px;color:#92a7c2;font-size:13px;line-height:1.6}
+.scanner-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.scanner-logo{display:block;width:145px;height:auto;max-height:40px;object-fit:contain}
+.controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:11px}
+button{border:1px solid #365977;background:#183953;border-radius:7px;color:#dfebfa;padding:9px 14px;font-weight:700;cursor:pointer}button.primary{background:#176899;border-color:#29a3d0;color:white}button:disabled{opacity:.45;cursor:not-allowed}
+.group{display:flex;align-items:center;flex-wrap:wrap;gap:5px 11px;padding:6px 10px;border:1px solid #38516b;border-radius:7px;background:#101e31;min-height:36px;font-size:12px}
+.group .title{color:#bad9ec;font-weight:700;white-space:nowrap}.group label{cursor:pointer;font-weight:650;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+.group input[type=number],.single input[type=text]{width:66px;background:#0a1524;color:#dce7f5;border:1px solid #38516b;border-radius:5px;padding:4px 5px}.single input[type=text]{width:130px;font-size:14px;padding:7px 9px}
+input[type=checkbox]{accent-color:#42dbad;width:14px;height:14px;margin:0}
+.note{background:#101e31;border:1px solid #38516b;border-radius:7px;padding:10px 12px;font-size:13px;line-height:1.7;margin-bottom:12px}
+.yellow{color:#f8cf31}.cyan{color:#2ad3e5}.up{color:#42dbad}.down{color:#f3839b}.muted{color:#7d98b2}.sm{font-size:11px;color:#8b9fbb}.warn{color:#f2be69}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0}.stat{background:#14263a;border:1px solid #355370;border-radius:8px;padding:10px}.stat small{font-size:12px;color:#b1c0d5}.stat b{display:block;font-size:24px;margin-top:3px}
+progress{height:9px;width:100%;accent-color:#6ac9be}.progress{font-size:13px;color:#9fbad3;margin:8px 0 12px}
+.gridbox{border:1px solid #2d4964;background:#101c2e;border-radius:8px;overflow:auto;max-height:70vh}
+table{border-collapse:collapse;width:100%;min-width:1180px;font-size:13px;text-align:center}th{position:sticky;top:0;background:#1a2d45;color:#b6d8ef;z-index:1}td,th{padding:8px 9px;border-bottom:1px solid #293e55}tr:nth-child(even){background:#132236}tbody tr:hover{background:#243b55}
+th[data-sort]{cursor:pointer;user-select:none}th[data-sort]:hover{background:#284462}
+a{color:#a3e2f3;text-decoration:none;font-weight:750}a:hover{text-decoration:underline}
+.pill{display:inline-block;padding:3px 11px;border-radius:20px;font-weight:800;font-size:13px}
+.pill.sweep{background:linear-gradient(#d4a1fe,#7c40ba);color:#22112a}.pill.turn{background:linear-gradient(#faeb55,#d6a800);color:#3d2d07}.pill.back{background:linear-gradient(#3af0bc,#087760);color:#033b34}.pill.gone{background:#4a5a6c;color:#dbe4ee}
+.dirL{color:#42dbad;font-weight:800}.dirS{color:#f3839b;font-weight:800}
+.single{border:1px solid #38516b;border-radius:9px;background:#0d1a2b;padding:12px 14px;margin:0 0 16px}
+.single .row{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:8px}
+.tfbox{border-top:1px dashed #2d4964;margin-top:10px;padding-top:10px}.tfbox h3{margin:0 0 6px;font-size:14px;color:#e6c257}
+.line{font-size:13px;line-height:1.75}.kv{display:inline-block;margin-right:14px;white-space:nowrap}
+.chartwrap{overflow:auto;border:1px solid #243a52;border-radius:6px;background:#0a1524;margin:8px 0}svg.chart{display:block;min-width:900px;width:100%;height:auto}
+select{background:#0a1524;color:#dce7f5;border:1px solid #38516b;border-radius:5px;padding:5px 7px;max-width:100%}
+details{margin-top:10px;font-size:13px}pre{white-space:pre-wrap;overflow:auto;max-height:190px;padding:10px;border:1px solid #344d64;background:#0a1524;color:#adc6df;font-size:12px}
+footer{margin:11px 0;color:#8197ae;font-size:12px;line-height:1.7}
+@media(max-width:640px){body{padding:9px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:19px}}
+</style>
+<script src="./config.js"></script><script src="./symbol-identity.js"></script>
+</head>
+<body><main class="shell">
+<header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow" onerror="this.style.display='none'"><h1>PIONEX 全市場 掃・轉・回 結構掃描 <small class="sm">v0.3</small></h1></header>
+<p class="subtitle">找出 4H／1D 上符合「<b class="yellow">掃</b>（掃掉底齊）→<b class="yellow">轉</b>（收盤突破被掃後上方最低的頂齊）→<b class="yellow">回</b>（回踩 Fib 0.5～0.786 甜蜜區）」的合約，並標出現在走到哪個程序。做空版為上下鏡像。結構只看價格，不設 K 棒根數。</p>
+
+<section class="single" id="singleBox">
+<h2>單一幣種檢查（驗證辨識）</h2>
+<div class="row single"><input type="text" id="sym" value="ENA" aria-label="幣種" placeholder="例：ENA"><button id="check" class="primary">檢查這個幣</button><span class="sm">用下方「週期／方向／參數」設定；會列出辨識到的結構、各條件被篩掉的數量，以及帶 Fib 的對照圖。</span></div>
+<div id="singleOut" class="muted">輸入幣種後按「檢查這個幣」。</div>
+</section>
+
+<div class="controls">
+<button id="run" class="primary">立即掃描全部</button><button id="stop" disabled>停止</button><button id="recalc" disabled title="不重抓 K 線，用目前參數重新辨識">用目前參數重算</button><button id="csv" disabled>匯出 CSV</button>
+<div class="group"><span class="title">週期：</span><label><input type="checkbox" id="tf4H" checked> 4H</label><label><input type="checkbox" id="tf1D" checked> 1D</label></div>
+<div class="group"><span class="title">方向：</span><label class="dirL"><input type="checkbox" id="dirL" checked> 做多</label><label class="dirS"><input type="checkbox" id="dirS" checked> 做空（鏡像）</label></div>
+<div class="group"><span class="title">顯示程序：</span><label><input type="checkbox" id="stSweep" checked> 掃</label><label><input type="checkbox" id="stTurn" checked> 轉</label><label><input type="checkbox" id="stBack" checked> 回</label><label title="曾回踩甜蜜區之後又離開"><input type="checkbox" id="stGone"> 離</label></div>
+</div>
+<div class="controls">
+<div class="group"><span class="title">頂底齊誤差%</span><input type="number" id="tol" value="0.10" step="0.01" min="0.005" max="1"><span class="title">甜蜜區 Fib</span><input type="number" id="zoneLo" value="0.5" step="0.01" min="0.1" max="1"> ～ <input type="number" id="zoneHi" value="0.786" step="0.01" min="0.2" max="1.2"><span class="title">完成線</span><input type="number" id="doneAt" value="1.618" step="0.01" min="1.1" max="5"><span class="title">4H 歷史頁（每頁300根）</span><input type="number" id="pages" value="1" step="1" min="1" max="4"><span class="title">結構最大天數(0=不限)</span><input type="number" id="maxAge" value="0" step="1" min="0" max="3650"></div>
+</div>
+<div class="note"><b>程序定義：</b><span class="yellow">掃</span>＝低點跌破一個尚未被破壞、且上方已有（形成在它之後的）未被突破頂齊的底齊，等待收盤站回；<span class="yellow">轉</span>＝收盤突破該最低頂齊，尚未回到甜蜜區；<span class="yellow">回</span>＝現價在 Fib 甜蜜區內（低於下界但未觸及 Fib 0 標為「偏深」）。Fib 0＝掃到的最低點、Fib 1＝被突破頂齊的最高價，皆為對數座標。觸及 Fib 0 視為失效、高點到完成線視為結構結束。<span class="warn">盤中訊號會變動；這是結構辨識，不是進場訊號，也未回測。</span></div>
+<div class="stats">
+<div class="stat"><small>PIONEX USDT 永續清單</small><b id="total">—</b></div><div class="stat"><small>已分析</small><b id="done">0</b></div>
+<div class="stat"><small>符合目前篩選</small><b id="matched" class="yellow">0</b></div><div class="stat"><small>掃／轉／回</small><b id="split" style="font-size:19px">0 / 0 / 0</b></div><div class="stat"><small>資料不足／失敗</small><b id="failed">0</b></div>
+</div>
+<progress id="bar" max="100" value="0"></progress><div class="progress" id="status">尚未開始掃描</div>
+<div class="gridbox"><table><thead><tr>
+<th data-sort="symbol">幣種 ↕</th><th data-sort="tf">週期</th><th data-sort="dir">方向</th><th data-sort="stage">程序 ↕</th><th data-sort="price">現價</th><th data-sort="rNow">Fib 位置／距頂齊 ↕</th><th>甜蜜區價位</th><th data-sort="sweepTime">掃（台灣時間）↕</th><th data-sort="breakTime">轉（台灣時間）↕</th><th data-sort="ageDays">距今(天) ↕</th><th>Fib 0 → Fib 1</th><th>底齊／被突破頂齊</th><th>備註</th>
+</tr></thead><tbody id="rows"><tr><td colspan="13">點擊「立即掃描全部」</td></tr></tbody></table></div>
+<details><summary>連線紀錄／未取得資料</summary><pre id="diag">尚無紀錄</pre></details>
+<footer>清單與 K 線沿用 AxisFlow 原 Scanner 的來源：TradingView PIONEX USDT PERP 清單、主 Worker／Pionex 公開 K 線。4H 每頁 300 根（約 50 天），可加頁數；1D 取 300 根。時間皆以台灣時間顯示。</footer>
+</main>
+<script>
+/* SweepTurnBack engine: 掃 → 轉 → 回 (HUMAN-001 v0.3, structure-only, no bar-count windows).
+ * Works on ANY timeframe and both directions (short = price-mirrored long).
+ * Definitions (all price-structure, nothing counts bars):
+ *  底齊/頂齊  : candle pair whose open equals previous close within `tol`, confirmed by a close beyond the first candle's low/high within `confirm` bars (user's historical rule).
+ *  掃        : a bar's low trades below an unviolated 底齊 that has an unbroken 頂齊 above it formed after it.
+ *  轉        : a CLOSE above the lowest such 頂齊 (reversal confirmed).  A reversal fails (structure dropped) only if price
+ *              extends below the sweep low by one "zone height" (頂齊 - 底齊) before it reclaims the 頂齊 — price based, not time based.
+ *  Fib       : 0 = lowest low from sweep to break, 1 = highest price (source candle high) of the broken 頂齊, log scale (matches TradingView log fib).
+ *  回        : after the turn, price is back inside the sweet zone [zoneLo..zoneHi] of that Fib (default 0.5..0.786); price below the zone but above Fib 0 is 回(偏深).
+ *  Structure ends when price touches Fib 0 (invalid) or reaches Fib `doneAt` (default 1.618). */
+(function(root){'use strict';
+const DEF={tol:0.001,confirm:3,zoneLo:0.5,zoneHi:0.786,doneAt:1.618,tp1:1.236};
+const num=x=>Number(x);
+function norm(rows){const out=[];for(const r of rows||[]){const b={t:num(r.time??r.t),o:num(r.open??r.o),h:num(r.high??r.h),l:num(r.low??r.l),c:num(r.close??r.c)};
+  if([b.t,b.o,b.h,b.l,b.c].every(Number.isFinite)&&b.o>0&&b.h>0&&b.l>0&&b.c>0&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c))out.push(b);}
+ out.sort((a,b)=>a.t-b.t);return out.filter((b,i)=>!i||b.t!==out[i-1].t);}
+function levelsOrig(bs,tol,confirm){const out=[];for(let i=0;i+1<bs.length;i++){const x=bs[i],y=bs[i+1],top=x.c>x.o&&y.c<y.o,bottom=x.c<x.o&&y.c>y.o;
+  if(!top&&!bottom||Math.abs(y.o-x.c)/x.c>tol)continue;
+  for(let j=i+1;j<=Math.min(i+confirm,bs.length-1);j++){if(top?bs[j].c<x.l:bs[j].c>x.h){out.push({kind:top?'top':'bottom',price:x.c,sourceIndex:i,confirmedAt:j,sourceHigh:x.h,sourceLow:x.l});break;}}}
+ return out.sort((a,b)=>a.confirmedAt-b.confirmedAt||a.sourceIndex-b.sourceIndex);}
+const viewBars=(bs,d)=>d===1?bs:bs.map(b=>({t:b.t,o:-b.o,h:-b.l,l:-b.h,c:-b.c}));
+const viewLevels=(ls,d)=>d===1?ls:ls.map(l=>({kind:l.kind==='top'?'bottom':'top',price:-l.price,sourceIndex:l.sourceIndex,confirmedAt:l.confirmedAt,sourceHigh:-l.sourceLow,sourceLow:-l.sourceHigh}));
+function scan(V,ls){const act=[],structs=[];let k=0,pending=null;const F={levels:ls.length,sweepBars:0,noTopAbove:0,pendingMade:0,failedExtension:0,breaks:0};
+ for(let i=0;i<V.length;i++){const b=V[i];while(k<ls.length&&ls[k].confirmedAt<i)act.push(ls[k++]);
+  if(pending&&i>pending.sweepIndex){pending.sweepLow=Math.min(pending.sweepLow,b.l);
+   if(b.c>pending.top.price){structs.push({sweepIndex:pending.sweepIndex,breakIndex:i,sweepLow:pending.sweepLow,bottom:pending.bottom,top:pending.top});F.breaks++;pending=null;}
+   else if(b.l<pending.firstLow-pending.zoneH){F.failedExtension++;pending=null;}}
+  if(!pending){const bottom=act.filter(x=>x.kind==='bottom'&&b.l<x.price).sort((a,c)=>c.price-a.price||c.sourceIndex-a.sourceIndex)[0];
+   if(bottom){F.sweepBars++;const top=act.filter(x=>x.kind==='top'&&x.price>bottom.price&&x.sourceIndex>bottom.sourceIndex).sort((a,c)=>a.price-c.price||c.sourceIndex-a.sourceIndex)[0];
+    if(top){pending={sweepIndex:i,sweepLow:b.l,firstLow:b.l,bottom,top,zoneH:top.price-bottom.price};F.pendingMade++;}else F.noTopAbove++;}}
+  for(let j=act.length-1;j>=0;j--){const x=act[j];if(x.kind==='top'?b.c>x.price:b.l<x.price)act.splice(j,1);}}
+ return {structs,pending,funnel:F,active:act};}
+const fibPrice=(P0,P1,r)=>P0*Math.pow(P1/P0,r);
+const fibPos=(P0,P1,p)=>Math.log(p/P0)/Math.log(P1/P0);
+// Turn a raw structure (view coordinates) into original-price facts and follow it to the end of data.
+function follow(bs,s,d,o){const P0=d===1?s.sweepLow:-s.sweepLow,P1=d===1?s.top.sourceHigh:-s.top.sourceHigh;
+ const ok=d===1?P1>P0:P1<P0;if(!ok||!(P0>0)||!(P1>0))return null;
+ const rOf=p=>fibPos(P0,P1,p);let status='live',endIndex=null,zoneIdx=null,tp1Idx=null,bestR=-Infinity;
+ for(let k=s.breakIndex+1;k<bs.length;k++){const b=bs[k];
+  const adverse=d===1?b.l<=P0:b.h>=P0;if(adverse){status='invalid';endIndex=k;break;}
+  const rFav=d===1?rOf(b.h):rOf(b.l);bestR=Math.max(bestR,rFav);
+  const rA=rOf(b.h),rB=rOf(b.l),rMin=Math.min(rA,rB),rMax=Math.max(rA,rB);
+  if(zoneIdx===null&&rMin<=o.zoneHi&&rMax>=o.zoneLo)zoneIdx=k;
+  if(tp1Idx===null&&rFav>=o.tp1)tp1Idx=k;
+  if(rFav>=o.doneAt){status='done';endIndex=k;break;}}
+ const last=bs[bs.length-1],rNow=rOf(last.c);let stage=null,note='';
+ if(status==='live'){if(rNow>=o.zoneLo&&rNow<=o.zoneHi)stage='回';else if(rNow<o.zoneLo){stage='回';note='偏深(Fib<'+o.zoneLo+')';}
+  else if(zoneIdx!==null){stage='離';note='已回踩甜蜜區後離開';}else stage='轉';}
+ return {dir:d,status,stage,note,sweepIndex:s.sweepIndex,breakIndex:s.breakIndex,endIndex,P0,P1,rNow,zoneTouchIndex:zoneIdx,tp1Index:tp1Idx,
+  reached1236:tp1Idx!==null,bottomPrice:d===1?s.bottom.price:-s.bottom.price,topPrice:d===1?s.top.price:-s.top.price,
+  fib:{0.5:fibPrice(P0,P1,.5),0.618:fibPrice(P0,P1,.618),0.786:fibPrice(P0,P1,.786),1.236:fibPrice(P0,P1,1.236),1.618:fibPrice(P0,P1,1.618),zoneLo:fibPrice(P0,P1,o.zoneLo),zoneHi:fibPrice(P0,P1,o.zoneHi)},
+  price:last.c,lastTime:last.t,sweepTime:bs[s.sweepIndex].t,breakTime:bs[s.breakIndex].t};}
+function detect(rows,opts){const o={...DEF,...(opts||{})},bs=norm(rows);const dirs=(opts&&opts.dirs)||[1,-1];
+ const res={bars:bs,opts:o,dirs:{},active:[]};if(bs.length<30)return {...res,error:'bars<30'};
+ const lo=levelsOrig(bs,o.tol,o.confirm);
+ for(const d of dirs){const V=viewBars(bs,d),L=viewLevels(lo,d),sc=scan(V,L);
+  const structs=sc.structs.map(s=>follow(bs,s,d,o)).filter(Boolean);
+  let pending=null;if(sc.pending){const p=sc.pending,sw=d===1?p.sweepLow:-p.sweepLow;pending={dir:d,stage:'掃',status:'live',note:'',sweepIndex:p.sweepIndex,sweepTime:bs[p.sweepIndex].t,
+    sweepExtreme:sw,bottomPrice:d===1?p.bottom.price:-p.bottom.price,topPrice:d===1?p.top.price:-p.top.price,
+    price:bs[bs.length-1].c,lastTime:bs[bs.length-1].t,toTopPct:100*((d===1?p.top.price:-p.top.price)/bs[bs.length-1].c-1)*(d===1?1:-1)};}
+  const lvAct=sc.active.map(x=>({kind:d===1?x.kind:(x.kind==='top'?'bottom':'top'),price:d===1?x.price:-x.price,index:x.sourceIndex,time:bs[x.sourceIndex].t}));
+  res.dirs[d]={structures:structs,pending,funnel:sc.funnel,activeLevels:lvAct};
+  for(const s of structs)if(s.status==='live'&&['轉','回','離'].includes(s.stage))res.active.push(s);
+  if(pending)res.active.push(pending);}
+ res.active.sort((a,b)=>(b.breakTime||b.sweepTime)-(a.breakTime||a.sweepTime));return res;}
+root.SweepTurnBack={detect,norm,levelsOrig,fibPrice,fibPos,DEF};
+if(typeof module!=='undefined')module.exports=root.SweepTurnBack;
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+<script>
+(()=>{'use strict';
+const TV_URL='https://scanner.tradingview.com/crypto/scan';
+const CFG=window.SSTATE_CONFIG||{};const WORKER=String(CFG.workerUrl||'').replace(/\/$/,'');
+const $=id=>document.getElementById(id);const STB=window.SweepTurnBack;
+const Identity=window.AxisFlowSymbol||{directory:()=>({resolve:()=>null,size:0}),fromContract:s=>String(s||'').replace(/_USDT_PERP$/,'')};
+const DAY=864e5;
+const state={cancel:false,running:false,universe:[],done:0,failed:0,rows:[],bars:new Map(),messages:[],sort:{key:'ageDays',dir:'asc'},catalog:null,single:null};
+const pad=n=>String(n).padStart(2,'0');
+const tpe=ms=>{if(!Number.isFinite(ms))return '—';const d=new Date(ms+8*3600e3);return `${pad(d.getUTCMonth()+1)}/${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;};
+const tpeDay=ms=>{const d=new Date(ms+8*3600e3);return `${pad(d.getUTCMonth()+1)}/${pad(d.getUTCDate())}`;};
+function log(s){state.messages.push(`${tpe(Date.now())} ${s}`);if(state.messages.length>160)state.messages.shift();$('diag').textContent=state.messages.join('\n');}
+function status(s){$('status').textContent=s;}
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+async function json(url,options={},timeout=11000){const ctrl=new AbortController(),id=setTimeout(()=>ctrl.abort(),timeout);try{const r=await fetch(url,{...options,cache:'no-store',signal:ctrl.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(id);}}
+function fmtPrice(x){const n=Number(x);if(!Number.isFinite(n))return '—';if(n>=100)return n.toLocaleString('en-US',{maximumFractionDigits:2});if(n>=1)return n.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');if(n>=.01)return n.toFixed(5).replace(/0+$/,'').replace(/\.$/,'');return n.toFixed(8).replace(/0+$/,'').replace(/\.$/,'');}
+function readOpts(){const g=id=>Number($(id).value);const dirs=[];if($('dirL').checked)dirs.push(1);if($('dirS').checked)dirs.push(-1);
+ const o={tol:g('tol')/100,confirm:3,zoneLo:g('zoneLo'),zoneHi:g('zoneHi'),doneAt:g('doneAt'),dirs};
+ if(!(o.tol>0)||!(o.zoneLo>0)||!(o.zoneHi>o.zoneLo)||!(o.doneAt>1.236)){throw Error('參數不合理：誤差>0、甜蜜區上界>下界、完成線>1.236');}return o;}
+const tfs=()=>['4H','1D'].filter(t=>$('tf'+t).checked);
+// ---------- universe (copied from the original Daily MA3 scanner) ----------
+const cols=['name','description','exchange','close','open','high','low'];
+async function loadCatalog(){if(state.catalog)return state.catalog;try{const p=await json(WORKER+'/api/monitor/symbols',{},6000);if(!Array.isArray(p.symbols)||!p.symbols.length)throw Error('empty contract directory');state.catalog=Identity.directory(p.symbols);}catch(e){log('派網合約清單未取得；保留原始 ticker 對照：'+e.message);state.catalog=Identity.directory([]);}return state.catalog;}
+async function listMarket(){const catalogTask=loadCatalog();const found=new Map();let start=0,total=Infinity;const pageSize=400;
+ while(start<total&&!state.cancel){const body={filter:[{left:'exchange',operation:'equal',right:'PIONEX'}],options:{lang:'en'},columns:cols,range:[start,start+pageSize-1]};
+  const r=await json(TV_URL,{method:'POST',mode:'cors',headers:{Accept:'application/json','Content-Type':'text/plain'},body:JSON.stringify(body)},24000);
+  if(!Array.isArray(r.data))throw Error('TradingView Scanner 沒有回傳 data');const n=Number(r.totalCount);if(Number.isFinite(n))total=n;else total=start+r.data.length;
+  for(const row of r.data){const ticker=String(row.s||'').toUpperCase();if(!ticker.startsWith('PIONEX:')||!ticker.endsWith('USDT.P'))continue;const base=ticker.slice(7,-6);if(!/^[A-Z0-9]{1,30}$/.test(base))continue;
+   found.set(ticker,{base,ticker,symbol:(base==='CL'?'WTI':base)+'_USDT_PERP'});}
+  start+=r.data.length;status(`正在取得 PIONEX 清單：${start}/${total}，USDT PERP ${found.size} 檔`);if(!r.data.length)break;}
+ const catalog=await catalogTask;for(const c of found.values()){const official=catalog.resolve(c.base);if(official)c.symbol=official;c.base=Identity.fromContract(c.symbol);}
+ return [...found.values()].sort((a,b)=>a.base.localeCompare(b.base));}
+// ---------- klines: main Worker first, Pionex public REST as fallback ----------
+async function fetchPage(symbol,tf,limit,endTime){const errs=[];const q=`symbol=${encodeURIComponent(symbol)}&interval=${tf}&limit=${limit}`+(endTime?`&endTime=${endTime}`:'');
+ try{const j=await json(WORKER+'/api/monitor/klines?'+q,{},12000);const rows=STB.norm(j?.klines||j?.data?.klines||[]);if(rows.length>=(endTime?1:30))return rows;errs.push('Worker '+rows.length+' 根');}catch(e){errs.push('Worker '+e.message);}
+ if(state.cancel)return [];
+ try{const u=new URL('https://api.pionex.com/api/v1/market/klines');u.searchParams.set('symbol',symbol);u.searchParams.set('interval',tf);u.searchParams.set('limit',String(limit));if(endTime)u.searchParams.set('endTime',String(endTime));
+  const j=await json(u,{},9000);return STB.norm(j?.data?.klines||[]);}catch(e){errs.push('Pionex '+e.message);}
+ log(`${symbol} ${tf} K線未取得：${errs.join(' / ')}`);return [];}
+async function fetchBars(symbol,tf,pages){let bars=await fetchPage(symbol,tf,300,null);if(tf!=='4H')return bars;
+ for(let k=1;k<pages&&bars.length&&!state.cancel;k++){await pause(120);const older=await fetchPage(symbol,tf,300,bars[0].t-1);if(!older.length)break;const cut=older[older.length-1].t;bars=[...older,...bars.filter(b=>b.t>cut)];}return bars;}
+// ---------- analysis ----------
+function toRow(item,tf,a){const sw=a.stage==='掃',since=sw?a.sweepTime:a.breakTime;
+ return {base:item.base,symbol:item.symbol,tf,dir:a.dir,stage:a.stage,note:a.note||'',price:a.price,rNow:sw?null:a.rNow,zoneLo:sw?null:a.fib.zoneLo,zoneHi:sw?null:a.fib.zoneHi,
+  sweepTime:a.sweepTime,breakTime:sw?null:a.breakTime,ageDays:(a.lastTime-since)/DAY,p0:sw?a.sweepExtreme:a.P0,p1:sw?null:a.P1,bottom:a.bottomPrice,top:a.topPrice,toTopPct:sw?a.toTopPct:null,reached1236:!!a.reached1236};}
+function analyze(item,tf,bars,o){return STB.detect(bars,o).active.map(a=>toRow(item,tf,a));}
+const stageRank={'回':0,'轉':1,'掃':2,'離':3};
+function visibleRows(){const want=new Set();if($('stSweep').checked)want.add('掃');if($('stTurn').checked)want.add('轉');if($('stBack').checked)want.add('回');if($('stGone').checked)want.add('離');
+ const maxAge=Number($('maxAge').value)||0;
+ return state.rows.filter(r=>want.has(r.stage)&&$('tf'+r.tf)?.checked&&((r.dir===1&&$('dirL').checked)||(r.dir===-1&&$('dirS').checked))&&(!maxAge||r.ageDays<=maxAge));}
+function sortedRows(){const {key,dir}=state.sort,s=dir==='desc'?-1:1;const v=r=>key==='stage'?stageRank[r.stage]:key==='symbol'?r.base:r[key];
+ return visibleRows().sort((a,b)=>{const x=v(a),y=v(b);if(x==null&&y==null)return a.base.localeCompare(b.base);if(x==null)return 1;if(y==null)return -1;const c=typeof x==='string'?x.localeCompare(y):x-y;return c?c*s:a.base.localeCompare(b.base);});}
+function render(){const arr=sortedRows(),root=$('rows');root.replaceChildren();
+ const cnt={掃:0,轉:0,回:0};for(const r of arr)if(cnt[r.stage]!=null)cnt[r.stage]++;$('matched').textContent=arr.length;$('split').textContent=`${cnt.掃} / ${cnt.轉} / ${cnt.回}`;
+ if(!arr.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=13;td.textContent=state.done?'目前沒有符合篩選的結構':'點擊「立即掃描全部」';tr.append(td);root.append(tr);$('csv').disabled=true;return;}
+ for(const a of arr){const tr=document.createElement('tr');const node=(v,cls='')=>{const td=document.createElement('td');if(cls)td.className=cls;td.textContent=v;tr.append(td);return td;};
+  const td=document.createElement('td');const link=document.createElement('a');link.textContent=a.base;link.href='https://www.pionex.com/zh-TW/futures/'+encodeURIComponent(a.symbol.replace(/_USDT_PERP$/,''))+'.PERP_USDT/Manual';link.target='_blank';link.rel='noopener noreferrer';td.append(link);tr.append(td);
+  node(a.tf);node(a.dir===1?'多':'空',a.dir===1?'dirL':'dirS');
+  const sp=document.createElement('td');const pill=document.createElement('span');pill.className='pill '+({掃:'sweep',轉:'turn',回:'back',離:'gone'}[a.stage]);pill.textContent=a.stage;sp.append(pill);tr.append(sp);
+  node(fmtPrice(a.price),'cyan');
+  if(a.stage==='掃')node(`距頂齊 ${a.toTopPct>=0?'+':''}${a.toTopPct.toFixed(2)}%`,'muted');else node(a.rNow.toFixed(2),a.rNow>=Number($('zoneLo').value)&&a.rNow<=Number($('zoneHi').value)?'up':'');
+  node(a.zoneLo==null?'—':`${fmtPrice(Math.min(a.zoneLo,a.zoneHi))} ～ ${fmtPrice(Math.max(a.zoneLo,a.zoneHi))}`);
+  node(tpe(a.sweepTime));node(a.breakTime==null?'—':tpe(a.breakTime));node(a.ageDays.toFixed(1));
+  node(a.stage==='掃'?`${fmtPrice(a.p0)}（低點至今）`:`${fmtPrice(a.p0)} → ${fmtPrice(a.p1)}`);
+  node(`${fmtPrice(a.bottom)} ／ ${fmtPrice(a.top)}`);
+  node([a.note,a.reached1236?'已到過 1.236':''].filter(Boolean).join('；')||'—','sm');
+  root.append(tr);}
+ $('csv').disabled=false;}
+function progress(){$('done').textContent=state.done;$('failed').textContent=state.failed;$('bar').max=Math.max(1,state.universe.length);$('bar').value=state.done;}
+async function pooled(items,n,fn){let next=0;await Promise.all(Array.from({length:n},async(_,i)=>{if(i)await pause(i*60);while(!state.cancel){const k=next++;if(k>=items.length)break;await fn(items[k],k);if(next<items.length)await pause(180);}}));}
+async function run(){if(state.running)return;let o;try{o=readOpts();}catch(e){status(e.message);return;}if(!tfs().length||!o.dirs.length){status('請至少選一個週期與一個方向');return;}
+ state.running=true;state.cancel=false;state.done=0;state.failed=0;state.rows=[];state.bars=new Map();state.universe=[];state.messages=[];$('diag').textContent='尚無紀錄';$('total').textContent='—';
+ $('run').disabled=true;$('stop').disabled=false;$('csv').disabled=true;$('recalc').disabled=true;render();progress();const pages=Math.max(1,Math.min(4,Math.floor(Number($('pages').value)||1)));
+ try{status('正在以 exchange=PIONEX 取得所有合約');state.universe=await listMarket();$('total').textContent=state.universe.length;if(state.cancel){status(`已停止：${state.done}/${state.universe.length}`);return;}
+  if(!state.universe.length)throw Error('TradingView 未回傳 PIONEX USDT 永續合約');status(`PIONEX 合約 ${state.universe.length} 檔；開始取得 K 線…`);
+  await pooled(state.universe,4,async(item)=>{let ok=false;
+   for(const tf of tfs()){if(state.cancel)return;const bars=await fetchBars(item.symbol,tf,pages);if(bars.length<30)continue;ok=true;state.bars.set(item.symbol+'|'+tf,bars);
+    try{state.rows.push(...analyze(item,tf,bars,o));}catch(e){log(`${item.base} ${tf} 辨識：${e.message}`);}}
+   state.done++;if(!ok)state.failed++;progress();render();status(`已分析 ${state.done}/${state.universe.length}｜符合 ${visibleRows().length}｜資料不足 ${state.failed}`);});
+  render();$('recalc').disabled=false;status(state.cancel?`已停止：${state.done}/${state.universe.length}`:`掃描完成：${state.done}/${state.universe.length}｜符合篩選 ${visibleRows().length}｜資料不足 ${state.failed}`);}
+ catch(e){status('掃描未完成：'+e.message);log(e.stack||e.message);}
+ finally{state.running=false;$('run').disabled=false;$('stop').disabled=true;progress();}}
+function recalc(){let o;try{o=readOpts();}catch(e){status(e.message);return;}state.rows=[];const byKey=new Map(state.universe.map(u=>[u.symbol,u]));
+ for(const [key,bars] of state.bars){const [symbol,tf]=key.split('|');const item=byKey.get(symbol);if(!item||!tfs().includes(tf))continue;state.rows.push(...analyze(item,tf,bars,o));}
+ render();status(`已用目前參數重算：符合 ${visibleRows().length}（未重抓 K 線）`);}
+// ---------- single symbol check ----------
+const dirName=d=>d===1?'做多':'做空';
+function chartSVG(bars,st,tf){const W=1000,H=400,L=8,R=96,T=16,B=26;const sw=st.sweepIndex??0;const from=Math.max(0,sw-40),view=bars.slice(from);if(view.length<2)return null;
+ const lines=[];const pending=st.stage==='掃';
+ if(pending){lines.push({p:st.bottomPrice,label:'底齊',c:'#4aa3ff'},{p:st.topPrice,label:'頂齊(待突破)',c:'#9aa7b5'},{p:st.sweepExtreme,label:'掃到的極值',c:'#f3839b'});}
+ else{lines.push({p:st.P0,label:'Fib 0',c:'#f3839b'},{p:st.P1,label:'Fib 1',c:'#ffffff'},{p:st.fib[0.5],label:'0.5',c:'#2ad3e5',dash:'4 3'},{p:st.fib[0.618],label:'0.618',c:'#2ad3e5',dash:'4 3'},{p:st.fib[0.786],label:'0.786',c:'#2ad3e5',dash:'4 3'},{p:st.fib[1.236],label:'1.236',c:'#f8cf31',dash:'4 3'},{p:st.bottomPrice,label:'底齊',c:'#4aa3ff'},{p:st.topPrice,label:'頂齊',c:'#9aa7b5'});}
+ let hi=-Infinity,lo=Infinity;for(const b of view){hi=Math.max(hi,b.h);lo=Math.min(lo,b.l);}
+ for(const ln of lines){if(!(ln.p>0))continue;if(ln.label==='1.236'&&ln.p>hi*1.25)continue;hi=Math.max(hi,ln.p);lo=Math.min(lo,ln.p);}
+ hi*=1.01;lo/=1.01;const ly=Math.log(lo),span=Math.log(hi)-ly||1,pw=W-L-R,ph=H-T-B;const y=p=>T+ph*(1-(Math.log(p)-ly)/span),x=i=>L+pw*((i-from+.5)/view.length);const cw=Math.max(1,pw/view.length*.68);
+ let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${tf} ${dirName(st.dir)} 結構對照圖"><rect width="${W}" height="${H}" fill="#0a1524"/>`;
+ if(!pending&&st.fib.zoneLo>0){const a=y(Math.max(st.fib.zoneLo,st.fib.zoneHi)),b=y(Math.min(st.fib.zoneLo,st.fib.zoneHi));s+=`<rect x="${L}" y="${a}" width="${pw}" height="${b-a}" fill="#f8cf31" opacity=".10"/>`;}
+ const step=Math.max(1,Math.ceil(view.length/9));for(let i=0;i<view.length;i+=step){const xx=x(from+i);s+=`<line x1="${xx}" y1="${T}" x2="${xx}" y2="${H-B}" stroke="#16283b"/><text x="${xx}" y="${H-8}" fill="#7d98b2" font-size="10" text-anchor="middle">${tf==='1D'?tpeDay(view[i].t):tpe(view[i].t).slice(0,5)}</text>`;}
+ for(let i=0;i<view.length;i++){const b=view[i],up=b.c>=b.o,c=up?'#26a69a':'#ef5350',xx=x(from+i);s+=`<line x1="${xx}" y1="${y(b.h)}" x2="${xx}" y2="${y(b.l)}" stroke="${c}"/><rect x="${xx-cw/2}" y="${Math.min(y(b.o),y(b.c))}" width="${cw}" height="${Math.max(1,Math.abs(y(b.o)-y(b.c)))}" fill="${c}"/>`;}
+ for(const ln of lines){if(!(ln.p>0))continue;const yy=y(ln.p);s+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="${ln.c}" stroke-width="1" ${ln.dash?`stroke-dasharray="${ln.dash}"`:''}/><text x="${W-R+4}" y="${yy+3}" fill="${ln.c}" font-size="10.5">${ln.label} ${fmtPrice(ln.p)}</text>`;}
+ const mark=(idx,txt,color)=>{if(idx==null||idx<from||idx>=bars.length)return;const b=bars[idx];const up=st.dir===1;const yy=up===(txt==='掃')?y(b.l)+14:y(b.h)-6;s+=`<text x="${x(idx)}" y="${yy}" fill="${color}" font-size="13" font-weight="800" text-anchor="middle">${txt}</text>`;};
+ mark(st.sweepIndex,'掃','#d4a1fe');if(!pending)mark(st.breakIndex,'轉','#faeb55');
+ s+=`<text x="${L+4}" y="12" fill="#b6d8ef" font-size="11">${tf}・${dirName(st.dir)}・程序：${st.stage}${st.note?'（'+st.note+'）':''}</text></svg>`;return s;}
+function structOptions(res,bars){const list=[];for(const d of Object.keys(res.dirs).map(Number)){const dr=res.dirs[d];if(dr.pending)list.push({st:dr.pending,label:`${dirName(d)}｜掃（待轉）｜掃 ${tpe(dr.pending.sweepTime)}`});
+ for(const s of dr.structures)list.push({st:s,label:`${dirName(d)}｜${s.status==='live'?s.stage:s.status==='invalid'?'失效':'完成'}｜掃 ${tpe(s.sweepTime)} → 轉 ${tpe(s.breakTime)}`});}
+ list.sort((a,b)=>(b.st.breakTime||b.st.sweepTime)-(a.st.breakTime||a.st.sweepTime));return list;}
+function renderSingleTf(box,tf,bars,res){const wrap=document.createElement('div');wrap.className='tfbox';const h=document.createElement('h3');h.textContent=`${tf}｜${bars.length} 根，${tpe(bars[0].t)} → ${tpe(bars[bars.length-1].t)}｜現價 ${fmtPrice(bars[bars.length-1].c)}`;wrap.append(h);
+ const act=res.active;const verdict=document.createElement('div');verdict.className='line';
+ if(!act.length){verdict.innerHTML='<b class="warn">結果：目前沒有處於「掃／轉／回」的結構。</b>';}
+ else verdict.innerHTML=act.map(a=>`<b class="yellow">結果：${dirName(a.dir)}・程序＝${a.stage}${a.note?'（'+a.note+'）':''}</b>`+(a.stage==='掃'?`　<span class="kv">底齊 ${fmtPrice(a.bottomPrice)}</span><span class="kv">待突破頂齊 ${fmtPrice(a.topPrice)}（距 ${a.toTopPct>=0?'+':''}${a.toTopPct.toFixed(2)}%）</span>`:`　<span class="kv">Fib位置 ${a.rNow.toFixed(2)}</span><span class="kv">甜蜜區 ${fmtPrice(Math.min(a.fib.zoneLo,a.fib.zoneHi))}～${fmtPrice(Math.max(a.fib.zoneLo,a.fib.zoneHi))}</span><span class="kv">Fib0 ${fmtPrice(a.P0)}</span><span class="kv">Fib1 ${fmtPrice(a.P1)}</span><span class="kv">${a.reached1236?'已到過 1.236':'尚未到 1.236'}</span>`)).join('<br>');
+ wrap.append(verdict);
+ for(const d of Object.keys(res.dirs).map(Number)){const f=res.dirs[d].funnel;const lv=res.dirs[d].activeLevels,price=bars[bars.length-1].c;const near=k=>lv.filter(x=>x.kind===k).sort((a,b)=>Math.abs(a.price-price)-Math.abs(b.price-price)).slice(0,4).sort((a,b)=>b.price-a.price).map(x=>`${fmtPrice(x.price)}（${tpe(x.time)}）`).join('、')||'無';
+  const dg=document.createElement('div');dg.className='line sm';dg.innerHTML=`<b>${dirName(d)} 篩選過程：</b>頂底齊候選 ${f.levels}｜掃到底齊的 K 線 ${f.sweepBars}（其中上方沒有可用頂齊而被排除 ${f.noTopAbove}）｜建立「掃」${f.pendingMade}｜延伸過深失敗 ${f.failedExtension}｜成功「轉」${f.breaks}<br>目前仍有效的 ${d===1?'底齊':'頂齊'}（離現價最近）：${near(d===1?'bottom':'top')}<br>目前仍有效的 ${d===1?'頂齊':'底齊'}（離現價最近）：${near(d===1?'top':'bottom')}`;wrap.append(dg);}
+ const opts=structOptions(res,bars);
+ if(opts.length){const row=document.createElement('div');row.className='row';const sel=document.createElement('select');opts.forEach((o,i)=>{const op=document.createElement('option');op.value=i;op.textContent=o.label;sel.append(op);});
+  const startIdx=Math.max(0,opts.findIndex(o=>act.includes(o.st)));sel.value=String(startIdx);const lab=document.createElement('span');lab.className='sm';lab.textContent='對照圖（選擇結構）：';row.append(lab,sel);wrap.append(row);
+  const cw=document.createElement('div');cw.className='chartwrap';wrap.append(cw);const draw=()=>{const o=opts[Number(sel.value)];cw.innerHTML=chartSVG(bars,o.st,tf)||'<div class="muted" style="padding:10px">資料不足無法繪圖</div>';};sel.addEventListener('change',draw);draw();}
+ else{const none=document.createElement('div');none.className='line muted';none.textContent='此週期完整歷史中沒有辨識到任何「掃→轉」結構（可嘗試放寬頂底齊誤差，或增加 4H 歷史頁數）。';wrap.append(none);}
+ box.append(wrap);}
+async function checkSymbol(){const out=$('singleOut');const raw=String($('sym').value||'').trim().toUpperCase().replace(/[^A-Z0-9_]/g,'');if(!raw){out.textContent='請輸入幣種';return;}
+ let o;try{o=readOpts();}catch(e){out.textContent=e.message;return;}if(!tfs().length||!o.dirs.length){out.textContent='請至少選一個週期與一個方向';return;}
+ $('check').disabled=true;out.className='muted';out.textContent='查詢中…';state.cancel=false;
+ try{const catalog=await loadCatalog();const symbol=raw.endsWith('_USDT_PERP')?raw:(catalog.resolve(raw)||raw+'_USDT_PERP');const pages=Math.max(1,Math.min(4,Math.floor(Number($('pages').value)||1)));
+  out.replaceChildren();const head=document.createElement('div');head.className='line';head.innerHTML=`合約：<b class="cyan">${symbol}</b>　參數：頂底齊誤差 ${(o.tol*100).toFixed(2)}%｜甜蜜區 Fib ${o.zoneLo}～${o.zoneHi}｜完成線 ${o.doneAt}`;out.append(head);let any=false;
+  for(const tf of tfs()){const bars=await fetchBars(symbol,tf,pages);if(bars.length<30){const m=document.createElement('div');m.className='line warn';m.textContent=`${tf}：取得的 K 線不足（${bars.length} 根），請看下方連線紀錄`;out.append(m);continue;}any=true;
+   renderSingleTf(out,tf,bars,STB.detect(bars,o));}
+  if(!any)log(`${symbol} 單一檢查：無可用 K 線`);}
+ catch(e){out.textContent='檢查失敗：'+e.message;log(e.stack||e.message);}finally{$('check').disabled=false;}}
+// ---------- wiring ----------
+document.querySelectorAll('th[data-sort]').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.sort;state.sort={key:k,dir:state.sort.key===k&&state.sort.dir==='asc'?'desc':'asc'};render();}));
+for(const id of ['tf4H','tf1D','dirL','dirS','stSweep','stTurn','stBack','stGone','maxAge'])$(id).addEventListener('change',()=>{if(state.rows.length||state.done)render();});
+$('run').addEventListener('click',run);$('stop').addEventListener('click',()=>{state.cancel=true;status('正在停止…');});$('recalc').addEventListener('click',recalc);$('check').addEventListener('click',checkSymbol);
+$('sym').addEventListener('keydown',e=>{if(e.key==='Enter')checkSymbol();});
+$('csv').addEventListener('click',()=>{const rows=sortedRows();if(!rows.length)return;const head=['幣種','週期','方向','程序','現價','Fib位置','距頂齊%','甜蜜區下','甜蜜區上','掃(台灣)','轉(台灣)','距今天數','Fib0','Fib1','底齊','被突破頂齊','已到1.236','備註'];
+ const body=rows.map(r=>[r.base,r.tf,r.dir===1?'多':'空',r.stage,r.price,r.rNow??'',r.toTopPct??'',r.zoneLo==null?'':Math.min(r.zoneLo,r.zoneHi),r.zoneLo==null?'':Math.max(r.zoneLo,r.zoneHi),tpe(r.sweepTime),r.breakTime==null?'':tpe(r.breakTime),r.ageDays.toFixed(2),r.p0,r.p1??'',r.bottom,r.top,r.reached1236?'是':'否',r.note]);
+ const csv='\ufeff'+[head,...body].map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='PIONEX_SweepTurnBack_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);});
+window.__STB_PAGE__={state,readOpts,analyze,chartSVG,checkSymbol,run,render,sortedRows};
+})();
+</script>
+</body></html>
