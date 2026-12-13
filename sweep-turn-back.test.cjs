@@ -38,8 +38,18 @@ test('invalidation: touching Fib 0 after the turn ends the structure',()=>{
  const r=E.detect(rows,{dirs:[1]});assert.equal(r.dirs[1].structures[0].status,'invalid');});
 test('failed reversal (price keeps falling by one zone height) drops the pending sweep',()=>{
  const rows=longScenario(7);bar(rows,98.5,98.6,90,91);assert.deepEqual(stageOf(rows,1),[]);});
-test('deep pullback below the zone is still 回, flagged 偏深',()=>{
- const rows=longScenario(8);bar(rows,104,104.1,97.2,97.5);const a=E.detect(rows,{dirs:[1]}).active[0];assert.equal(a.stage,'回');assert.match(a.note,/偏深/);});
+test('deeper than the zone (but Fib 0 untouched) is its own stage 深, not 回',()=>{
+ const rows=longScenario(8);bar(rows,104,104.1,97.2,97.5);const a=E.detect(rows,{dirs:[1]}).active[0];assert.equal(a.stage,'深');assert.match(a.note,/更深/);
+ const m=mirror(longScenario(8));bar(m,200-104,200-97.2,200-104.1,200-97.5);assert.equal(E.detect(m,{dirs:[-1]}).active[0].stage,'深');});
+test('Fib 1 = extreme of BOTH candles of the broken level (pair mode) vs first candle only (source mode)',()=>{
+ const build=()=>{const rows=longScenario(9);rows[32+4].high=104.0;return rows;}; // red 2nd candle of the 頂齊 pair makes a higher high than the 1st candle (103.3)
+ const pair=E.detect(build(),{dirs:[1]}).active[0],src=E.detect(build(),{dirs:[1],p1Mode:'source'}).active[0];
+ assert.equal(pair.P1,104.0);assert.equal(src.P1,103.3);
+ const mp=E.detect(mirror(build()),{dirs:[-1]}).active[0],ms=E.detect(mirror(build()),{dirs:[-1],p1Mode:'source'}).active[0];
+ assert.equal(mp.P1,96.0,'short: lowest low of the two candles');assert.equal(ms.P1,200-103.3);});
+test('labels: long = 底齊 swept → 頂齊 broken; short = 頂齊 swept → 底齊 broken',()=>{
+ const l=E.detect(longScenario(9),{dirs:[1]}).active[0];assert.equal(l.sweptLevel,98);assert.equal(l.brokenLevel,103);
+ const s=E.detect(mirror(longScenario(9)),{dirs:[-1]}).active[0];assert.equal(s.sweptLevel,200-98);assert.equal(s.brokenLevel,200-103);assert.ok(s.sweptLevel>s.brokenLevel,'short: swept level is ABOVE the broken level');});
 test('no time/bar-count window: the same structure stretched over 10x more bars is still found',()=>{
  const rows=longScenario(7);const stretch=[];for(let i=0;i<rows.length;i++){stretch.push(rows[i]);}
  // insert 150 quiet bars between sweep and turn (price stays inside the zone height, never fails)
