@@ -1314,3 +1314,10 @@ body.radar-workspace{font-size:12px;background:#061523}
  .radar-workspace .floating-chart .chart-analog-toggle{position:absolute;z-index:21;left:72px;top:74px;font-size:9px;padding:2px 4px;min-height:19px}
  .tck-analog-info{left:5px;right:5px;bottom:8px;max-width:calc(100% - 10px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px;line-height:1.25;padding:3px 5px}
 }
+
+/* rc.36: official STUMPY remains visually distinct from local JS analog. */
+.radar-workspace .floating-chart .chart-stumpy-toggle{border-color:#9171c2;background:#35274d;color:#e0c6ff}
+.radar-workspace .floating-chart .chart-stumpy-toggle.active{background:#7141a3;border-color:#e3b7ff;color:#fff;box-shadow:inset 0 0 0 1px #c199ee}
+.tck-analog-official{border-color:#a777d7;background:#241d37ee;color:#e6d7ff}
+.tck-official-on .tck-analog-zone{background:rgba(171,113,222,.055);border-left-color:rgba(195,137,253,.8)}
+@media(max-width:850px){.radar-workspace .floating-chart .chart-stumpy-toggle{position:absolute;z-index:22;left:128px;top:74px;font-size:9px;padding:2px 4px;min-height:19px}}

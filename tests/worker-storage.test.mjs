@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-const src=await readFile(new URL('../cloudflare/worker.js',import.meta.url),'utf8');
-const worker=(await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))).default;
+// Import the actual ESM Worker, including its local STUMPY bridge.
+// A data: URI cannot resolve relative imports and no longer represents deploy behavior.
+const worker=(await import(new URL('../cloudflare/worker.js',import.meta.url))).default;
 const store=new Map(),env={JSON_BUCKET:{get:async k=>store.has(k)?{text:async()=>store.get(k),httpEtag:'"v"'}:null,put:async(k,v)=>{store.set(k,v);return {etag:'v'}}}};
 const req=async(path,method='GET',body,expected=200)=>{const r=await worker.fetch(new Request('https://fixture.invalid'+path,{method,...(body===undefined?{}:{body:JSON.stringify(body),headers:{'Content-Type':'application/json'}})}),env);const data=await r.json();assert.equal(r.status,expected,JSON.stringify(data));return data};
 const p='/api/monitor/radar/';

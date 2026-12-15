@@ -1,3 +1,4 @@
+import {serveStumpyJob} from './stumpy-jobs.js';
 // AxisFlow Worker — extracted from original backup, original R2 keys preserved.
 const PIONEX_RWA_CACHE_KEY = "pionex/cache/rwa_trade_rules.json";
 const PIONEX_RWA_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -40,6 +41,10 @@ export default {
     if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }), origin);
 
     try {
+      if(url.pathname==='/api/monitor/stumpy/jobs'||url.pathname.startsWith('/api/monitor/stumpy/jobs/')||url.pathname.startsWith('/api/internal/stumpy/jobs/')){
+        const result=await serveStumpyJob(request,env,url);
+        return cors(result,origin);
+      }
       if (request.method === "GET" && url.pathname === "/api/health") {
         return json({ ok: true, service: "AxisFlow", version:"1.0.0-rc.4", r2: true}, 200, origin);
       }

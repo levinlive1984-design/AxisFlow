@@ -92,46 +92,61 @@ class Controller{
  }
  render(o){if(this.pointerHeld&&this.chart)return;const w=this.w, complete=window.LiqRadar4H.prepare(o);this.opts=o;this.live=o.price;const identity=w.symbol+'|'+w.timeframe+'|'+w.displayMode;const same=this.identity===identity&&this.chart; if(!complete.length){if(!same){this.unmount();this.el.textContent='等待 '+w.timeframe+' K 線資料…';}return;}const rows=complete.map(r=>({time:r.t/1000,open:r.o,high:r.h,low:r.l,close:r.c,ha:r.ha,bb:r.bb,ma3:r.ma3}));if(!same){this.clearAnalog(false);this.cancel();this.unmount();this.identity=identity;this.rows=rows;this.mount();}else{const old=this.rows,oldRange=this.chart.timeScale().getVisibleLogicalRange();const oldFirst=old[0]?.time;this.rows=rows;if(this.analogActive&&(this.analogReferenceTime!==rows.at(-1)?.time||oldFirst!==rows[0]?.time))this.clearAnalog(false);this.setData();if(oldRange&&oldFirst!==rows[0]?.time){const delta=rows.findIndex(r=>r.time===oldFirst);if(delta>=0)this.chart.timeScale().setVisibleLogicalRange({from:oldRange.from+delta,to:oldRange.to+delta});}}
   this.syncMarket();this.syncStore();this.indicators();this.syncLivePrice(o.price,o.upper,o.lower);if(!same&&w.priceView){const v=w.priceView;requestAnimationFrame(()=>{if(this.identity===identity&&this.series)this.setRawRange(Math.exp(v.lo),Math.exp(v.hi));});}this.updateHA();this.paintLabels();this.paintMousePreview();this.el.__liqProjection={interval:w.timeframe,total:this.rows.length};this.refreshOHLC();}
- // BTC-only, opt-in historical analog: independent translucent future candlesticks.
- // No changes to native drawing serialization or the historical indicator series.
+ // Two distinct BTC experiment engines share the same native Lightweight Charts overlay.
+ // JS=historical analog; official STUMPY=Python STUMPY.match via protected remote worker.
  toggleAnalog(){
-   if(this.analogActive){this.clearAnalog(true);return null;}
+   if(this.analogActive&&this.analogEngine==='js'){this.clearAnalog(true);return null;}
+   if(this.analogActive)this.clearAnalog(true);
    if(!this.chart||this.rows.length<25)throw Error('BTC K 線尚未載入');
    if(!window.AxisFlowStumpyAnalog)throw Error('歷史相似型態模組未載入');
    if(this.w.symbol!=='BTC')throw Error('目前僅支援 BTC 實驗');
-   const result=window.AxisFlowStumpyAnalog.findAnalog(this.rows,this.w.timeframe);
+   return this.showAnalogResult(window.AxisFlowStumpyAnalog.findAnalog(this.rows,this.w.timeframe),'js');
+ }
+ showAnalogResult(result,engine='js'){
+   if(this.w.symbol!=='BTC'||!this.chart)throw Error('BTC 圖表尚未就緒');
+   if(!result?.bars||result.bars.length!==8||result.timeframe!==this.w.timeframe)throw Error('推演結果不符目前週期');
+   if(engine==='stumpy'&&!String(result.engine).startsWith('official-stumpy-'))throw Error('不是官方 STUMPY 分析結果');
+   if(this.analogActive)this.clearAnalog(true);
    const range=this.chart.timeScale().getVisibleLogicalRange();
    if(!range)throw Error('圖表視窗尚未就緒');
    this.analogOrigin={range:{from:range.from,to:range.to},viewCount:this.w.viewCount,viewOffset:this.w.viewOffset};
    try{
+     const colors=engine==='stumpy'?{
+       up:'rgba(183,137,250,.20)',dn:'rgba(247,151,119,.15)',bu:'rgba(201,158,255,.94)',bd:'rgba(255,173,130,.94)'
+     }:{up:'rgba(25,206,217,.18)',dn:'rgba(233,113,159,.13)',bu:'rgba(68,231,238,.86)',bd:'rgba(255,142,182,.86)'};
      this.analogSeries=this.chart.addSeries(this.E.CandlestickSeries,{
        priceScaleId:'right',priceLineVisible:false,lastValueVisible:false,
-       upColor:'rgba(25,206,217,.18)',downColor:'rgba(233,113,159,.13)',
-       borderUpColor:'rgba(68,231,238,.86)',borderDownColor:'rgba(255,142,182,.86)',
-       wickUpColor:'rgba(68,231,238,.82)',wickDownColor:'rgba(255,142,182,.82)',
+       upColor:colors.up,downColor:colors.dn,
+       borderUpColor:colors.bu,borderDownColor:colors.bd,
+       wickUpColor:colors.bu,wickDownColor:colors.bd,
        priceFormat:{type:'custom',precision:this.dp,minMove:10**(-this.dp),formatter:this.formatPrice}
      });
      this.analogSeries.setData(result.bars);
      this.analogInfo=mk('div','tck-analog-info',this.el);
+     if(engine==='stumpy')this.analogInfo.classList.add('tck-analog-official');
      const date=new Date(result.matchFrom*1000).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'});
-     this.analogInfo.textContent=`歷史類比推演 · BTC ${this.w.timeframe} · 8 根｜相似片段 ${date}｜形狀距離 ${result.distance.toFixed(2)}（越小越像）｜非 AI 預測`;
+     const pct=Number.isFinite(result.historicalRatePct)?result.historicalRatePct.toFixed(1)+'%':'—';
+     const count=Number.isInteger(result.samples)?`${result.riseCount}/${result.samples}組`:'—';
+     this.analogInfo.textContent=`${engine==='stumpy'?'官方 STUMPY':'JS 歷史類比'} · BTC ${this.w.timeframe} · 8 K｜歷史8K後上漲率 ${pct}（${count}）｜相似片段 ${date}｜樣本比例≠未來發生機率`;
      this.analogInfo.setAttribute('role','status');
      this.analogZone=mk('div','tck-analog-zone',this.layer);this.analogZone.setAttribute('aria-hidden','true');
-     this.analogActive=true;this.analogResult=result;this.analogReferenceTime=this.rows.at(-1)?.time;
-     this.el.classList.add('tck-analog-on');
-     // Shift the existing visible window, keeping bar spacing (not compressing candles).
+     this.analogActive=true;this.analogEngine=engine;this.analogResult=result;this.analogReferenceTime=this.rows.at(-1)?.time;
+     this.el.classList.add('tck-analog-on');this.el.classList.toggle('tck-official-on',engine==='stumpy');
      this.chart.timeScale().setVisibleLogicalRange({from:range.from+result.horizon,to:range.to+result.horizon});
-     this.w.forecastButton?.setAttribute('aria-pressed','true');
+     this.w.forecastButton?.setAttribute('aria-pressed',String(engine==='js'));
+     this.w.officialButton?.setAttribute('aria-pressed',String(engine==='stumpy'));
+     this.w.forecastButton?.classList.toggle('active',engine==='js');
+     this.w.officialButton?.classList.toggle('active',engine==='stumpy');
      return result;
    }catch(e){this.clearAnalog(true);throw e;}
  }
  clearAnalog(restore=true){
    if(!this.analogSeries&&!this.analogActive)return;
    const origin=this.analogOrigin;
-   this.analogActive=false;this.analogResult=null;this.analogReferenceTime=null;
+   this.analogActive=false;this.analogEngine=null;this.analogResult=null;this.analogReferenceTime=null;
    if(this.analogSeries&&this.chart){try{this.chart.removeSeries(this.analogSeries);}catch(_){}}
    this.analogSeries=null;this.analogInfo?.remove();this.analogInfo=null;this.analogZone?.remove();this.analogZone=null;
-   this.el.classList.remove('tck-analog-on');this.w.forecastButton?.setAttribute('aria-pressed','false');
+   this.el.classList.remove('tck-analog-on','tck-official-on');this.w.forecastButton?.setAttribute('aria-pressed','false');this.w.officialButton?.setAttribute('aria-pressed','false');this.w.forecastButton?.classList.remove('active');this.w.officialButton?.classList.remove('active');
    if(restore&&origin&&this.chart){
      this.chart.timeScale().setVisibleLogicalRange(origin.range);
      this.w.viewCount=origin.viewCount;this.w.viewOffset=origin.viewOffset;

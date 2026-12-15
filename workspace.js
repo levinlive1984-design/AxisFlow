@@ -104,7 +104,14 @@
    }
    // Semantic capsules live in the status strip (never inside the SVG overlay).
    syncMA3(w);
-   if(w.forecastButton){w.forecastButton.hidden=w.symbol!=='BTC';w.forecastButton.classList.toggle('active',!!w.dwController?.analogActive);w.forecastButton.setAttribute('aria-pressed',String(!!w.dwController?.analogActive));}
+   if(w.forecastButton){
+     const current=w.dwController?.analogEngine;
+     for(const [button,engine] of [[w.forecastButton,'js'],[w.officialButton,'stumpy']]){
+       if(!button)continue;
+       button.hidden=w.symbol!=='BTC';button.classList.toggle('active',current===engine);
+       button.setAttribute('aria-pressed',String(current===engine));
+     }
+   }
    w.indicator.replaceChildren();
    for(const item of (d.capsules||[])){
      const cap=document.createElement('span');cap.className='chart-semantic '+item.kind+' '+item.tone;
@@ -167,9 +174,11 @@
    }
  }
  async function toggleBTCAnalog(w){
+   if(w.stumpyAbort){w.stumpyAbort.abort();w.stumpyAbort=null;w.officialButton.textContent='STUMPY';}
    const controller=w.dwController;
    if(!controller||w.symbol!=='BTC')return;
-   if(controller.analogActive){controller.clearAnalog(true);w.forecastButton.classList.remove('active');return;}
+   if(controller.analogActive&&controller.analogEngine==='js'){controller.clearAnalog(true);return;}
+   if(controller.analogActive)controller.clearAnalog(true);
    const key=w.symbol+'|'+w.timeframe;
    try{
      let result;
@@ -195,6 +204,29 @@
      announce(message); // Existing workspace notices; no fabricated forecast.
      if(w.plot){let node=w.plot.querySelector('.tck-analog-error');if(!node){node=document.createElement('div');node.className='tck-analog-error';w.plot.append(node);}node.textContent=message;setTimeout(()=>node.remove(),6500);}
    }finally{w.forecastButton.disabled=false;w.forecastButton.textContent='⌁ 推演';}
+ }
+ // Official Python STUMPY: no JS fallback is allowed and no secret is exposed in this frontend.
+ async function toggleBTCOfficial(w){
+   const ctrl=w.dwController;if(!ctrl||w.symbol!=='BTC')return;
+   if(w.stumpyAbort){w.stumpyAbort.abort();w.stumpyAbort=null;w.officialButton.disabled=false;w.officialButton.textContent='STUMPY';return;}
+   if(ctrl.analogActive&&ctrl.analogEngine==='stumpy'){ctrl.clearAnalog(true);return;}
+   if(ctrl.analogActive)ctrl.clearAnalog(true);
+   const controller=ctrl,tf=w.timeframe,reference=controller.rows?.at(-1)?.time,token=w.id;
+   const abort=new AbortController();w.stumpyAbort=abort;
+   try{
+     if(!window.AxisFlowOfficialStumpy)throw Error('STUMPY 連線模組未載入');
+     if(!Array.isArray(controller.rows)||controller.rows.length<(tf==='1W'?33:57))throw Error('BTC 歷史 K 線不足，請先補載');
+     w.officialButton.disabled=false;w.officialButton.textContent='取消等待';
+     announce('正在提交 BTC '+tf+' 至官方 Python STUMPY…');
+     const result=await window.AxisFlowOfficialStumpy.predict(controller.rows,tf,{signal:abort.signal,onProgress:announce});
+     if(abort.signal.aborted||w.dwController!==controller||w.symbol!=='BTC'||w.timeframe!==tf||w.id!==token||!w.el.isConnected||controller.rows.at(-1)?.time!==reference)return;
+     controller.showAnalogResult(result,'stumpy');
+     // The chart's own lower-left badge shows sample rate. Do not duplicate it in a floating notice.
+   }catch(e){
+     if(!abort.signal.aborted){const message='STUMPY 未啟動：'+String(e?.message||e);announce(message);if(w.plot){const label=document.createElement('div');label.className='tck-analog-error';label.textContent=message;w.plot.append(label);setTimeout(()=>label.remove(),8000);}}
+   }finally{
+     if(w.stumpyAbort===abort){w.stumpyAbort=null;w.officialButton.textContent='STUMPY';w.officialButton.disabled=false;}
+   }
  }
  function updateTab(w){
    w.tab.textContent='▧ '+window.AxisFlowSymbol.display(w.symbol)+' '+w.timeframe+(w.minimized?' ↥':'');
@@ -290,7 +322,9 @@
    w.forecastButton=makeButton('chart-analog-toggle','⌁ 推演','BTC 歷史相似型態推演（STUMPY 概念，非 AI 直接預測）',()=>{activate(w);void toggleBTCAnalog(w);});
    w.forecastButton.setAttribute('aria-pressed','false');
    w.forecastButton.hidden=w.symbol!=='BTC';
-   syncMA3(w);indicators.append(w.indicator,w.ma3Button,w.forecastButton);
+   w.officialButton=makeButton('chart-analog-toggle chart-stumpy-toggle','STUMPY','BTC 官方 Python STUMPY.match｜歷史相似型態比較',()=>{activate(w);void toggleBTCOfficial(w);});
+   w.officialButton.setAttribute('aria-pressed','false');w.officialButton.hidden=w.symbol!=='BTC';
+   syncMA3(w);indicators.append(w.indicator,w.ma3Button,w.forecastButton,w.officialButton);
    head.append(label,indicators,buttons);
    w.plot=document.createElement('div');w.plot.className='radar-area radar-area-4h';w.plot.dataset.chartPlot=uid;
    el.append(head,w.plot);
@@ -337,11 +371,11 @@
    grip.addEventListener('pointerup',finishGrip);grip.addEventListener('pointercancel',finishGrip);
    const period=document.createElement('select');period.title='圖表 K 線週期';period.setAttribute('aria-label','圖表週期');
    for(const [value,txt] of [['4H','4H'],['1D','1D'],['1W','1W']]){const opt=document.createElement('option');opt.value=value;opt.textContent=txt;period.append(opt);}period.value=w.timeframe;
-   period.addEventListener('change',()=>{activate(w);w.dwController?.clearAnalog(false);w.forecastButton?.classList.remove('active');w.timeframe=period.value;w.viewCount=w.timeframe==='1W'?48:w.timeframe==='1D'?45:84;w.viewOffset=0;w.priceView=null;w.pricePan=0;w.priceScale=1;w.dirty=true;schedule(w,0);updateTabs();
+   period.addEventListener('change',()=>{activate(w);w.stumpyAbort?.abort();w.stumpyAbort=null;if(w.officialButton){w.officialButton.textContent='STUMPY';w.officialButton.disabled=false;}w.dwController?.clearAnalog(false);w.forecastButton?.classList.remove('active');w.timeframe=period.value;w.viewCount=w.timeframe==='1W'?48:w.timeframe==='1D'?45:84;w.viewOffset=0;w.priceView=null;w.pricePan=0;w.priceScale=1;w.dirty=true;schedule(w,0);updateTabs();
      window.LIQ_WEEKLY_HISTORY?.focus(w.timeframe==='1W'?w.symbol:null);save();});
    const mode=document.createElement('select');mode.title='K 線或收盤價折線';mode.setAttribute('aria-label','圖表型態');
    for(const [value,txt] of [['candles','K線'],['line','折線']]){const opt=document.createElement('option');opt.value=value;opt.textContent=txt;mode.append(opt);}mode.value=w.displayMode;
-   mode.addEventListener('change',()=>{activate(w);w.displayMode=mode.value;w.dirty=true;schedule(w,0);save();});
+   mode.addEventListener('change',()=>{activate(w);w.stumpyAbort?.abort();w.stumpyAbort=null;w.displayMode=mode.value;w.dirty=true;schedule(w,0);save();});
    const strip=document.createElement('div');strip.className='tck-inspection';const ohlc=document.createElement('div');ohlc.className='tck-ohlc';ohlc.textContent='開 — 高 — 低 — 收 —';const switches=document.createElement('div');switches.className='tck-periods';
    for(const [value,txt] of [['4H','4H'],['1D','1D'],['1W','1W']]){const b=makeButton('tck-period',txt,txt+' 週期',()=>{period.value=value;period.dispatchEvent(new Event('change'));});b.dataset.period=value;switches.append(b);}
    for(const [value,txt] of [['candles','K線'],['line','折線']]){const b=makeButton('tck-mode',txt,txt+' 圖表',()=>{mode.value=value;mode.dispatchEvent(new Event('change'));});b.dataset.mode=value;switches.append(b);}
@@ -446,7 +480,7 @@
    }
    if(!w){w=[...windows].reverse().find(x=>!x.locked)||create(symbol);}
    if(!w){announce('請先解鎖或關閉其中一張圖表');return false;}
-   if(w.symbol!==symbol){w.dwController?.clearAnalog(false);w.dwController?.reset();w.dwToolButtons?.forEach((b,k)=>b.classList.toggle('active',k==='select'));
+   if(w.symbol!==symbol){w.stumpyAbort?.abort();w.stumpyAbort=null;w.dwController?.clearAnalog(false);w.dwController?.reset();w.dwToolButtons?.forEach((b,k)=>b.classList.toggle('active',k==='select'));
      w.haSelected=null;w.mouseSignalPreview=null;w.symbol=symbol;w.viewOffset=0;w.priceView=null;w.pricePan=0;w.priceScale=1;w.viewCount=w.timeframe==='1W'?48:w.timeframe==='1D'?45:84;
      w.onDrawingChanged?.();w.el.setAttribute('aria-label',window.AxisFlowSymbol.display(symbol)+' 浮動 '+w.timeframe+' 圖表');w.dirty=true;}
    // Deep 4H history remains fully on demand: never fetch 300 bars on a plain list click.
