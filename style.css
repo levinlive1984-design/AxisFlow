@@ -1321,3 +1321,18 @@ body.radar-workspace{font-size:12px;background:#061523}
 .tck-analog-official{border-color:#a777d7;background:#241d37ee;color:#e6d7ff}
 .tck-official-on .tck-analog-zone{background:rgba(171,113,222,.055);border-left-color:rgba(195,137,253,.8)}
 @media(max-width:850px){.radar-workspace .floating-chart .chart-stumpy-toggle{position:absolute;z-index:22;left:128px;top:74px;font-size:9px;padding:2px 4px;min-height:19px}}
+
+/* rc.38: second compact line for fair JS/Python rolling historical replay. */
+.tck-analog-info:has(.tck-analog-replay){max-width:min(850px,calc(100% - 116px))}
+.tck-analog-replay{margin-top:2px;padding-top:2px;border-top:1px solid rgba(140,184,205,.25);color:#e0d6fa;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .tck-analog-info:has(.tck-analog-replay){max-width:calc(100% - 10px)}
+ .tck-analog-replay{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+
+.tck-analog-compact{display:none}
+@media(max-width:600px){
+ .tck-analog-info:has(.tck-analog-compact){max-height:52px;min-width:0;width:max-content;padding:3px 5px;overflow:hidden;white-space:normal}
+ .tck-analog-info:has(.tck-analog-compact) :is(.tck-analog-headline,.tck-analog-replay){display:none}
+ .tck-analog-info .tck-analog-compact{display:block;white-space:pre-line;font-size:9px;line-height:1.4;letter-spacing:-.15px}
+}

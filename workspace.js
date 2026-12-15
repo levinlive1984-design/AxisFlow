@@ -322,7 +322,7 @@
    w.forecastButton=makeButton('chart-analog-toggle','⌁ 推演','BTC 歷史相似型態推演（STUMPY 概念，非 AI 直接預測）',()=>{activate(w);void toggleBTCAnalog(w);});
    w.forecastButton.setAttribute('aria-pressed','false');
    w.forecastButton.hidden=w.symbol!=='BTC';
-   w.officialButton=makeButton('chart-analog-toggle chart-stumpy-toggle','STUMPY','BTC 官方 Python STUMPY.match｜歷史相似型態比較',()=>{activate(w);void toggleBTCOfficial(w);});
+   w.officialButton=makeButton('chart-analog-toggle chart-stumpy-toggle','STUMPY','BTC 官方 Python STUMPY.mass｜完整距離輪廓與 JS 公平樣本比較',()=>{activate(w);void toggleBTCOfficial(w);});
    w.officialButton.setAttribute('aria-pressed','false');w.officialButton.hidden=w.symbol!=='BTC';
    syncMA3(w);indicators.append(w.indicator,w.ma3Button,w.forecastButton,w.officialButton);
    head.append(label,indicators,buttons);

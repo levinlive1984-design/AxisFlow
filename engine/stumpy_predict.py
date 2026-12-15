@@ -19,74 +19,141 @@ PATTERN = {"4H": 24, "1D": 24, "1W": 12}
 HORIZON = 8
 
 
+# Matching policies must remain identical to stumpy-analog.js. Python retains
+# the upstream STUMPY library via stumpy.mass() (full distance profile);
+# unlike stumpy.match(), mass does NOT discard overlapping candidates early.
+MAX_MATCHES = 20
+REPLAY_POINTS = 18
+MA3_FLAT = .0005
+
+
+def ma3_state(closes: list[float], end: int) -> dict:
+    value = (closes[end]+closes[end-1]+closes[end-2])/3
+    previous = (closes[end-1]+closes[end-2]+closes[end-3])/3
+    slope = (value-previous)/previous
+    return {'slope':'up' if slope>MA3_FLAT else 'down' if slope < -MA3_FLAT else 'flat',
+            'position':'above' if closes[end]>=value else 'below'}
+
+
+def choose_matches(scored: list[dict], gap: int) -> list[dict]:
+    chosen=[]
+    for item in scored:
+        if any(abs(item['startIndex']-other['startIndex'])<gap for other in chosen):
+            continue
+        chosen.append({k:item[k] for k in ('startIndex','endIndex','distance')})
+        if len(chosen)==MAX_MATCHES:
+            break
+    return chosen
+
+
+def rate(matches: list[dict], cleaned: list[dict], horizon: int) -> dict:
+    up=sum(cleaned[m['endIndex']+horizon]['close']>cleaned[m['endIndex']]['close'] for m in matches)
+    n=len(matches)
+    return {'samples':n,'riseCount':int(up),'historicalRatePct':round(100*up/n,1) if n else None,
+            'matches':matches}
+
+
+def find_matches(rows: list[dict], m: int, h: int) -> dict:
+    n=len(rows)
+    q=n-m
+    if n<2*m+h+1:
+        raise ValueError(f'歷史資料不足：目前 {n} 根，至少 {2*m+h+1} 根')
+    closes=[r['close'] for r in rows]
+    logs=np.log(np.asarray(closes,dtype=np.float64))
+    query=logs[q:]
+    if float(np.std(query))<1e-9:
+        raise ValueError('目前 K 線過於平坦，無法比較類比型態')
+    # Keep every eligible candidate whose future 8K completed before query.
+    # This is the REAL official Python STUMPY MASS implementation.
+    history=logs[:q-h]
+    distances=stumpy.mass(query,history)
+    query_ma3=ma3_state(closes,n-1)
+    scored=[]
+    for start,dist in enumerate(distances):
+        if np.std(history[start:start+m])<1e-9:
+            continue
+        distance=float(dist)/math.sqrt(m)
+        if not math.isfinite(distance):
+            continue
+        end=start+m-1
+        scored.append({'startIndex':start,'endIndex':end,'distance':distance,
+                       'ma3State':ma3_state(closes,end)})
+    scored.sort(key=lambda x:(x['distance'],x['startIndex']))
+    matches=choose_matches(scored,m+h)
+    if not matches:
+        raise ValueError('STUMPY 找不到有效的歷史相似型態')
+    ma3_matches=choose_matches([x for x in scored if x['ma3State']==query_ma3],m+h)
+    return {'matches':matches,'ma3Matches':ma3_matches,'queryMA':query_ma3,'queryStartIndex':q,'candidates':len(scored)}
+
+
+def walk_forward(rows: list[dict], m: int, h: int) -> dict:
+    n=len(rows)
+    last=n-h-1
+    first=max(2*m+h,last-(REPLAY_POINTS-1)*h)
+    observations={'base':[],'ma3':[]}
+    for cutoff in range(first,last+1,h):
+        past=rows[:cutoff+1]
+        found=find_matches(past,m,h)
+        for name,choices in [('base',found['matches']),('ma3',found['ma3Matches'])]:
+            if not choices:
+                continue
+            match=choices[0]
+            predicted=past[-1]['close']*past[match['endIndex']+h]['close']/past[match['endIndex']]['close']
+            actual=rows[cutoff+h]['close']
+            hit=(predicted>past[-1]['close'])==(actual>past[-1]['close'])
+            observations[name].append({'cutoff':cutoff,'hit':hit,'ape':abs(predicted-actual)/actual*100})
+    ma3_cutoffs={x['cutoff'] for x in observations['ma3']}
+    observations['pairedBase']=[x for x in observations['base'] if x['cutoff'] in ma3_cutoffs]
+    stats={}
+    for name,items in observations.items():
+        count=len(items)
+        hits=sum(x['hit'] for x in items)
+        stats[name]={'count':count,'hits':int(hits),
+                     'hitRatePct':round(100*hits/count,1) if count else None,
+                     'mapePct':round(sum(x['ape'] for x in items)/count,2) if count else None,
+                     'cutoffs':[x['cutoff'] for x in items]}
+    return stats
+
+
 def compute_prediction(rows: list[dict], timeframe: str) -> dict[str, Any]:
     if timeframe not in STEP:
         raise ValueError('週期只允許 4H / 1D / 1W')
-    if not isinstance(rows, list) or len(rows) > 1600:
+    if not isinstance(rows,list) or len(rows)>1600:
         raise ValueError('K 線資料筆數無效')
-    m, h, n = PATTERN[timeframe], HORIZON, len(rows)
-    if n < 2*m+h+1:
-        raise ValueError(f'歷史資料不足：{timeframe} {n} 根，至少 {2*m+h+1} 根')
-    cleaned = []
+    cleaned=[]
     for r in rows:
         try:
-            item = {k: float(r[k]) for k in ('open','high','low','close')}
-            t = int(r['time'])
-        except (KeyError, ValueError, TypeError) as e:
+            item={k:float(r[k]) for k in ('open','high','low','close')}
+            t=int(r['time'])
+        except (KeyError,ValueError,TypeError) as e:
             raise ValueError('OHLC 資料格式錯誤') from e
-        if any(not math.isfinite(v) or v <= 0 for v in item.values()) or item['high'] < max(item['open'],item['close']) or item['low'] > min(item['open'],item['close']):
+        if any(not math.isfinite(v) or v<=0 for v in item.values()) or item['high']<max(item['open'],item['close']) or item['low']>min(item['open'],item['close']):
             raise ValueError('OHLC 欄位有無效價格')
-        if cleaned and t <= cleaned[-1]['time']:
+        if cleaned and t<=cleaned[-1]['time']:
             raise ValueError('K 線時間未遞增')
-        cleaned.append({'time': t, **item})
-    logs = np.log(np.asarray([r['close'] for r in cleaned], dtype=np.float64))
-    query_start = n-m
-    query = logs[query_start:]
-    if float(np.std(query)) < 1e-9:
-        raise ValueError('目前 K 線過於平坦，無法比較類比型態')
-    # `history` ends before the live query and leaves room for an observed 8-K continuation.
-    history = logs[:query_start-h]
-    if history.size < m:
-        raise ValueError('歷史資料不足：找不到已完成的後續 K 線')
-    # A REAL call into upstream STUMPY, not a JavaScript reimplementation.
-    matches = stumpy.match(query, history, max_matches=None, max_distance=np.inf)
-    scored = []
-    for distance, index in matches:
-        start = int(index)
-        end = start + m - 1
-        if start < 0 or end + h >= query_start:
-            continue
-        d = float(distance) / math.sqrt(m)
-        if not math.isfinite(d):
-            continue
-        scored.append((d, start, end))
-    scored.sort(key=lambda x: (x[0], x[1]))
-    chosen = []
-    for distance, start, end in scored:
-        # Prevent counting near-duplicates from the same historical event as independent trials.
-        if any(abs(start - other[1]) < m+h for other in chosen):
-            continue
-        chosen.append((distance, start, end))
-        if len(chosen) >= 20:
-            break
-    if not chosen:
-        raise ValueError('STUMPY 找不到有效的歷史相似型態')
-    distance, start, end = chosen[0]
-    ratio = cleaned[-1]['close'] / cleaned[end]['close']
-    future = cleaned[end+1:end+1+h]
-    scaled = [{"time": cleaned[-1]['time'] + STEP[timeframe]*(i+1),
-               **{key: float(row[key]*ratio) for key in ('open','high','low','close')}}
-              for i,row in enumerate(future)]
-    up_count = sum(cleaned[end_i+h]['close'] > cleaned[end_i]['close'] for _,_,end_i in chosen)
-    return {'engine': 'official-stumpy-'+str(stumpy.__version__), 'timeframe': timeframe,
-            'pattern':m, 'horizon':h, 'queryStartIndex':query_start,
-            'matchStartIndex':start, 'matchEndIndex':end,
-            'matchFrom': cleaned[start]['time'], 'matchTo': cleaned[end]['time'],
-            'distance':distance, 'samples':len(chosen), 'riseCount':int(up_count),
-            'historicalRatePct':round(100*up_count/len(chosen),1),
-            'metric':'8-bar-close-above-match-close', 'bars':scaled,
-            'sourceCount':n, 'candidates':len(scored),
-            'matches':[{'startIndex':s,'endIndex':e,'distance':d} for d,s,e in chosen]}
+        cleaned.append({'time':t,**item})
+    m,h=PATTERN[timeframe],HORIZON
+    found=find_matches(cleaned,m,h)
+    matches=found['matches']
+    base=rate(matches,cleaned,h)
+    ma3=rate(found['ma3Matches'],cleaned,h)
+    best=matches[0]
+    start,end=best['startIndex'],best['endIndex']
+    ratio=cleaned[-1]['close']/cleaned[end]['close']
+    future=cleaned[end+1:end+h+1]
+    scaled=[{'time':cleaned[-1]['time']+STEP[timeframe]*(i+1),
+             **{key:float(row[key]*ratio) for key in ('open','high','low','close')}}
+            for i,row in enumerate(future)]
+    return {'engine':'official-stumpy-'+str(stumpy.__version__),'timeframe':timeframe,
+            'pattern':m,'horizon':h,'queryStartIndex':found['queryStartIndex'],
+            'matchStartIndex':start,'matchEndIndex':end,
+            'matchFrom':cleaned[start]['time'],'matchTo':cleaned[end]['time'],
+            'distance':best['distance'],**base,'metric':'8-bar-close-above-match-close',
+            'bars':scaled,'sourceCount':len(cleaned),'candidates':found['candidates'],
+            'experiment':{'policy':'full-distance-ranking-independent-pattern-plus-horizon',
+                          'ma3Rule':'same-timeframe-ma3-slope-and-close-position',
+                          'ma3State':found['queryMA'],'currentMA3':ma3,
+                          'walkForward':walk_forward(cleaned,m,h)}}
 
 
 def http_json(url:str,*,payload:dict|None=None,token:str='') -> dict:

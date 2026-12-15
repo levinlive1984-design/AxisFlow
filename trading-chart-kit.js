@@ -127,7 +127,20 @@ class Controller{
      const date=new Date(result.matchFrom*1000).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'});
      const pct=Number.isFinite(result.historicalRatePct)?result.historicalRatePct.toFixed(1)+'%':'—';
      const count=Number.isInteger(result.samples)?`${result.riseCount}/${result.samples}組`:'—';
-     this.analogInfo.textContent=`${engine==='stumpy'?'官方 STUMPY':'JS 歷史類比'} · BTC ${this.w.timeframe} · 8 K｜歷史8K後上漲率 ${pct}（${count}）｜相似片段 ${date}｜樣本比例≠未來發生機率`;
+     const summary=mk('div','tck-analog-headline',this.analogInfo);
+     summary.textContent=`${engine==='stumpy'?'官方 STUMPY':'JS 歷史類比'} · BTC ${this.w.timeframe} · 8 K｜歷史8K後上漲率 ${pct}（${count}）｜相似片段 ${date}｜樣本比例≠未來發生機率`;
+     const exp=result.experiment,walk=exp?.walkForward;
+     if(walk){
+       const score=r=>r&&r.count?`${r.hitRatePct.toFixed(1)}%（${r.hits}/${r.count}）·末K均誤 ${r.mapePct.toFixed(2)}%`:'樣本不足';
+       const ma3Rate=exp.currentMA3?.samples?`${exp.currentMA3.historicalRatePct.toFixed(1)}%（${exp.currentMA3.riseCount}/${exp.currentMA3.samples}）`:'無符合樣本';
+       const detail=mk('div','tck-analog-replay',this.analogInfo);
+       detail.textContent=`回放8K方向：${score(walk.base)}｜同截點 MA3 前後：${score(walk.pairedBase||walk.base)} → ${score(walk.ma3)}｜MA3 同結構上漲率：${ma3Rate}`;
+       detail.title='固定 8K 間距歷史截點，每次僅用該時點已知 OHLC；MA3 為目前選定週期的三根收盤均線方向與價格位置。回放命中率不是未來機率；未包含交易成本。';
+       const compact=mk('div','tck-analog-compact',this.analogInfo);
+       const fmt=r=>r?.count?r.hitRatePct.toFixed(0)+'%':'—';
+       compact.textContent=`${engine==='stumpy'?'STUMPY':'JS'}｜8K↑${pct}\n回放${fmt(walk.base)}｜MA3 ${fmt(walk.ma3)}`;
+       this.analogInfo.title=summary.textContent+'｜'+detail.textContent;
+     }
      this.analogInfo.setAttribute('role','status');
      this.analogZone=mk('div','tck-analog-zone',this.layer);this.analogZone.setAttribute('aria-hidden','true');
      this.analogActive=true;this.analogEngine=engine;this.analogResult=result;this.analogReferenceTime=this.rows.at(-1)?.time;
