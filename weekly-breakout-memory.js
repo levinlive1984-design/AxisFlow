@@ -66,6 +66,15 @@
    else if(lastEvent.i===weeks.length-1){stage='first-test';label='首破觀察';}
    else{stage='first-held';label='首破後守住';}
   }
+  // The mini chart uses the SAME aggregated weekly OHLC and SMA3 values as the
+  // breakout-memory engine. No second kline fetch or recalculation in the UI.
+  const breakoutTimes=new Set(breakouts.map(b=>b.time));
+  const notablePullback=pair?.pullback??(lastEvent?weeks.find((w,i)=>i>lastEvent.i&&w.close<w.ma3):null);
+  const miniWeeks=weeks.slice(-LOOKBACK).map((w,i)=>({
+   time:w.time,open:w.open,high:w.high,low:w.low,close:w.close,ma3:w.ma3,
+   breakout:breakoutTimes.has(w.time),pullback:!!notablePullback&&w.time===notablePullback.time,
+   provisional:i===LOOKBACK-1
+  }));
   const weekGapPct=(last.close/last.ma3-1)*100,maDirection=last.direction;
   const missingDays=weeks.slice(-LOOKBACK).some(w=>w.days<(w.time===week?Math.floor((day-week)/DAY)+1:7));
   const currentWeekTag='本週週K盤中，結果未確認；已收週K沿用歷史收盤。';
@@ -75,7 +84,7 @@
    missingDays?'注意：部分週K缺少日資料（可能休市），請到主頁核對。':''].filter(Boolean).join('\n');
   return {lookbackWeeks:LOOKBACK,breakoutCount:crossCount,breakoutLabel:`${crossCount}次 / 8週`,stage,label,timeline,tooltip,
    weekMA3:last.ma3,weekPrevMA3:last.prevMa3,weekGapPct,maDirection,weekTime:week,weekOpen:last.open,weekClose:last.close,
-   provisional:true,missingDays,breakouts:breakouts.map(b=>({...b,ageWeeks:Math.round((week-b.time)/WEEK)}))};
+   provisional:true,missingDays,miniWeeks,breakouts:breakouts.map(b=>({...b,ageWeeks:Math.round((week-b.time)/WEEK)}))};
  }
  return {calculate,LOOKBACK};
 });

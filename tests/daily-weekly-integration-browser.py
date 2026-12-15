@@ -1,4 +1,4 @@
-"""AxisFlow rc31: browser test of actual daily + weekly engines with controlled OHLCV.
+"""AxisFlow rc32: browser test of actual daily + weekly engines with controlled OHLCV.
 No test doubles for calculation engines; only external network responses are simulated.
 """
 from pathlib import Path
@@ -7,7 +7,7 @@ from datetime import datetime,timezone,timedelta
 import json,re,base64,csv,os,sys
 
 R=Path(__file__).resolve().parents[1]
-OUT=Path(sys.argv[1] if len(sys.argv)>1 else '/mnt/data/axisflow_rc31/checks');OUT.mkdir(parents=True,exist_ok=True)
+OUT=Path(sys.argv[1] if len(sys.argv)>1 else '/mnt/data/axisflow_rc32/checks');OUT.mkdir(parents=True,exist_ok=True)
 WEEK=timedelta(days=7);START=datetime(2026,1,5,tzinfo=timezone.utc)
 
 def make_weeks(second,events=True):
@@ -50,7 +50,7 @@ with sync_playwright() as p:
     page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     print('install clock',w,flush=True);page.clock.install(time=datetime(2026,6,24,12,0,tzinfo=timezone.utc))
     print('set content',w,flush=True);page.set_content(html,wait_until='load');print('content loaded',w,flush=True)
-    assert [x.replace('\n',' ').strip() for x in page.locator('thead th').all_inner_texts()]==['幣種 ↕','現價 ↕','日中軌斜率 ↕','日 MA3 ↕','週上穿紀錄 ↕','週 MA3 ↕','週線續勢 ↕'],page.locator('thead').inner_text()
+    assert [x.replace('\n',' ').strip() for x in page.locator('thead th').all_inner_texts()]==['幣種 ↕','現價 ↕','日中軌斜率 ↕','日 MA3 ↕','週上穿紀錄 ↕','近8週週K·MA3','週 MA3 ↕','週線續勢 ↕'],page.locator('thead').inner_text()
     assert page.locator('input[name="midState"]').count()==4
     assert page.locator('input[name="midState"][value="flat"]').is_checked()
     assert page.locator('input[name="weekState"]').count()==0
@@ -82,7 +82,7 @@ with sync_playwright() as p:
     assert '首破(3週前)' in page.locator('#weeklyTooltip').inner_text()
     tooltip_box=page.locator('#weeklyTooltip').bounding_box()
     assert tooltip_box['x']>=0 and tooltip_box['y']>=0 and tooltip_box['x']+tooltip_box['width']<=w+1 and tooltip_box['y']+tooltip_box['height']<=h+1,tooltip_box
-    page.screenshot(path=str(OUT/f'AxisFlow_rc31_Tooltip_{w}.png'),full_page=False)
+    page.screenshot(path=str(OUT/f'AxisFlow_rc32_Backcompat_Tooltip_{w}.png'),full_page=False)
     stage.press('Tab');page.locator('#weeklyTooltip').wait_for(state='hidden',timeout=2000)
     assert row('BDOWN').locator('.ma3-tile').count()==2
     assert row('BDOWN').locator('.ma3-tile').nth(1).get_attribute('data-direction')=='down'
@@ -104,10 +104,10 @@ with sync_playwright() as p:
     assert page.locator('th[data-sort="weeklyRank"]').get_attribute('aria-sort')=='none'
     dimensions=page.evaluate('''()=>({body:document.documentElement.scrollWidth,viewport:innerWidth,head:[...document.querySelectorAll('thead th')].map(x=>({w:Math.round(x.getBoundingClientRect().width),h:Math.round(x.getBoundingClientRect().height)})),rows:[...document.querySelectorAll('#rows tr')].map(x=>Math.round(x.getBoundingClientRect().height))})''')
     assert dimensions['body']<=w+1,(w,dimensions)
-    assert min(dimensions['rows'])>=36 and max(dimensions['rows'])<=61,(w,dimensions)
+    assert min(dimensions['rows'])>=72 and max(dimensions['rows'])<=109,(w,dimensions)
     assert not errors,(w,errors)
-    page.screenshot(path=str(OUT/f'AxisFlow_rc31_DailyWeekly_{w}.png'),full_page=True)
-    print(f'PASS {w}x{h}: 7cols, 8wk records, second up/down, tooltip, sorting, CSV, 4 warm requests, weekly gap retained, layout {dimensions}',flush=True)
+    page.screenshot(path=str(OUT/f'AxisFlow_rc32_Backcompat_DailyWeekly_{w}.png'),full_page=True)
+    print(f'PASS {w}x{h}: 8cols, 8wk records, second up/down, tooltip, sorting, CSV, 4 warm requests, weekly gap retained, layout {dimensions}',flush=True)
     ctx.close()
  browser.close()
 print('PASS: Daily/Weekly Scanner integrated real OHLC calculators, no browser errors')

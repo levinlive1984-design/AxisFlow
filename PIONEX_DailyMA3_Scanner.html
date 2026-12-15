@@ -17,7 +17,7 @@ button{border:1px solid #365977;background:#183953;border-radius:7px;color:#dfeb
 .stat{background:#14263a;border:1px solid #355370;border-radius:8px;padding:10px}.stat small{font-size:12px;color:#b1c0d5}.stat b{display:block;font-size:24px;margin-top:3px}
 progress{height:9px;width:100%;accent-color:#6ac9be}.progress{font-size:13px;color:#9fbad3;margin:8px 0 13px}
 .gridbox{border:1px solid #2d4964;background:#101c2e;border-radius:8px;overflow:auto;max-height:73vh}
-table{border-collapse:collapse;width:100%;min-width:980px;font-size:13px;text-align:center}th{position:sticky;top:0;background:#1a2d45;color:#b6d8ef;z-index:1}td,th{padding:9px 10px;border-bottom:1px solid #293e55}tr:nth-child(even){background:#132236}tbody tr:hover{background:#243b55}
+table{border-collapse:collapse;width:100%;min-width:1460px;font-size:13px;text-align:center}th{position:sticky;top:0;background:#1a2d45;color:#b6d8ef;z-index:1}td,th{padding:9px 10px;border-bottom:1px solid #293e55}tr:nth-child(even){background:#132236}tbody tr:hover{background:#243b55}
 a{color:#a3e2f3;text-decoration:none;font-weight:750}a:hover{text-decoration:underline}
 .pill{display:inline-block;padding:3px 8px;border-radius:20px;font-weight:800;background:#31435f;color:#dee3f4;font-size:12px}
 .pill.s3{background:linear-gradient(#faeb55,#d6a800);color:#3d2d07}.pill.s05{background:linear-gradient(#d4a1fe,#7c40ba);color:#22112a}.pill.s1{background:linear-gradient(#629dff,#2155a7);color:white}.pill.s2{background:linear-gradient(#3af0bc,#087760);color:#033b34}.pill.s0{background:#9baaba;color:#102333}.pill.other-up{background:#18866c;color:#e4fff5}.pill.other-dn{background:#a43750;color:#fff}
@@ -60,6 +60,16 @@ th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descen
 .week-stage:focus-visible{outline:2px solid #62c9e6;outline-offset:2px}
 .gridbox{scrollbar-color:#526b80 #101c2e}
 @media(max-width:640px){.week-stage{min-width:83px;font-size:11px;padding:5px 5px}}
+/* 8 weekly candles + SMA3: dedicated SVG column, no change to other scanner columns. */
+th.week-chart-head,td.week-chart-cell{width:250px;min-width:250px;max-width:250px}
+.week-chart-head{font-size:12px;white-space:nowrap}
+td.week-chart-cell{padding:6px 8px}
+.weekly-mini{display:inline-flex;align-items:center;justify-content:center;width:232px;height:72px;border:1px solid #35546a;border-radius:3px;background:#0b2538;vertical-align:middle;cursor:help;overflow:hidden}
+.weekly-mini svg{display:block;width:232px;height:72px;overflow:visible;flex:none;pointer-events:none}
+.weekly-mini:hover,.weekly-mini:focus-visible{outline:1px solid #6bd5df;outline-offset:1px}
+.weekly-mini-missing{width:232px;min-height:72px;display:inline-flex;align-items:center;justify-content:center;color:#8aa1b6;background:#0b2538;border:1px solid #35546a;border-radius:3px;cursor:help}
+/* Horizontal scrolling stays inside the original table container, not the document. */
+.gridbox{overflow:auto;overscroll-behavior-x:contain}
 
 .weekly-tooltip[hidden]{display:none!important}
 .weekly-tooltip{position:fixed;z-index:9000;pointer-events:none;white-space:pre-line;background:#0b2538;color:#d6edf6;border:1px solid #5b8da2;border-radius:8px;box-shadow:0 8px 26px #000a;padding:11px 13px;max-width:min(365px,calc(100vw - 16px));font:12px/1.65 system-ui,-apple-system,"Microsoft JhengHei",sans-serif;overflow-wrap:break-word}
@@ -70,14 +80,15 @@ th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descen
 <script src="./symbol-identity.js?v=1.0.0-rc.24"></script>
 <script src="./daily-ma3-engine.js?v=1.0.0-rc.24"></script>
 <script src="./weekly-ma3-engine.js?v=1.0.0-rc.31"></script>
-<script src="./weekly-breakout-memory.js?v=1.0.0-rc.31"></script>
+<script src="./weekly-breakout-memory.js?v=1.0.0-rc.32"></script>
+<script src="./weekly-mini-chart.js?v=1.0.0-rc.32"></script>
 </head>
 <body><main class="shell">
-<header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 × 週 MA3 掃描器 <small class="sm">v1.0.0-rc.31</small></h1></header>
+<header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 × 週 MA3 掃描器 <small class="sm">v1.0.0-rc.32</small></h1></header>
 <p class="subtitle">Axis Flow 共用日 MA3／週 MA3 引擎｜沿用 Pionex 日 K、TradingView PIONEX 盤中行情，固定追蹤最近 8 週突破記憶</p>
 <div class="controls"><button id="run" class="primary">立即掃描全部</button><button id="stop" disabled>停止</button><button id="csv" disabled>匯出 MA3 CSV</button><button id="resetSort">恢復策略排序</button><div class="midstate-filter" role="group" aria-label="日中軌斜率篩選"><span class="midstate-title">日中軌：</span><label class="sm flat"><input type="checkbox" name="midState" value="flat" checked> 平緩</label><label class="sm up"><input type="checkbox" name="midState" value="rising"> 上斜</label><label class="sm turn"><input type="checkbox" name="midState" value="flattening"> 下降走平</label><label class="sm down"><input type="checkbox" name="midState" value="falling"> 下斜</label></div><span id="stamp" class="sm"></span></div>
 <div class="note"><b>日中軌篩選：</b><span class="yellow">預設僅平緩</span>；上斜／下降走平／下斜可自由複選。日與週 MA3 的數值皆為現價相對 MA3 的差%；<span class="yellow">左下黃點</span>上斜、左中白點持平、左上紫點下斜。<br>
-<b>週線記憶：</b>固定近 <span class="yellow">8 週（56 天）</span>，記錄「綠週 K 從下方收回週 MA3」的事件次數；兩次事件間須出現收盤跌回週 MA3 下方。<b>週線續勢</b>滑鼠停留可查看「首破 → 回落 → 二突」時間軸。最新一週採盤中價估算、不是已收週 K；本頁是第一步篩選，請回主頁確認進場位置。<div class="ma3-legend" id="ma3Legend"></div><div class="sm">日 K 依台灣 08:00 換日、週 K 依 UTC 週一換週；摩擦區 <span id="ma3Width" class="ma3-width">5%</span> 沿用主頁設定，僅供舊 MA3 結構資訊匯出參考。</div></div>
+<b>週線記憶：</b>固定近 <span class="yellow">8 週（56 天）</span>，記錄「綠週 K 從下方收回週 MA3」的事件次數；兩次事件間須出現收盤跌回週 MA3 下方。<b>近8週週K：</b>綠／紅為週漲跌 K，桃紅線為週 MA3，黃點標示上穿、空心紫點標示回落；最右側虛線區為本週盤中。<b>週線續勢</b>滑鼠停留可查看「首破 → 回落 → 二突」時間軸。最新一週採盤中價估算、不是已收週 K；本頁是第一步篩選，請回主頁確認進場位置。<div class="ma3-legend" id="ma3Legend"></div><div class="sm">日 K 依台灣 08:00 換日、週 K 依 UTC 週一換週；摩擦區 <span id="ma3Width" class="ma3-width">5%</span> 沿用主頁設定，僅供舊 MA3 結構資訊匯出參考。</div></div>
 <div class="stats">
 <div class="stat"><small>TradingView PIONEX 清單</small><b id="total">—</b></div>
 <div class="stat"><small>已分析</small><b id="done">0</b></div>
@@ -86,7 +97,7 @@ th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descen
 <div class="stat"><small>資料不足／失敗</small><b id="failed">0</b></div>
 </div>
 <progress id="bar" max="100" value="0"></progress><div class="progress" id="status">尚未開始掃描</div>
-<div class="gridbox"><table><thead><tr><th data-sort="symbol" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：幣種">幣種 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="price" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：現價">現價 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="midSlope" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：日中軌斜率">日中軌斜率 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="priceGap" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：現價與日 MA3 差% / 斜率">日 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="weeklyCount" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：最近8週上穿次數（含本週盤中）">週上穿紀錄 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="weekGapPct" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：現價與週 MA3 差% / 斜率">週 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="weeklyRank" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：週線階段與突破歷史">週線續勢 <span class="sort-arrow" aria-hidden="true">↕</span></button></th></tr></thead><tbody id="rows"><tr><td colspan="7">點擊「立即掃描全部」</td></tr></tbody></table></div>
+<div class="gridbox"><table><thead><tr><th data-sort="symbol" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：幣種">幣種 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="price" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：現價">現價 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="midSlope" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：日中軌斜率">日中軌斜率 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="priceGap" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：現價與日 MA3 差% / 斜率">日 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="weeklyCount" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：最近8週上穿次數（含本週盤中）">週上穿紀錄 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th class="week-chart-head" scope="col">近8週週K·MA3</th><th data-sort="weekGapPct" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：現價與週 MA3 差% / 斜率">週 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="weeklyRank" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：週線階段與突破歷史">週線續勢 <span class="sort-arrow" aria-hidden="true">↕</span></button></th></tr></thead><tbody id="rows"><tr><td colspan="8">點擊「立即掃描全部」</td></tr></tbody></table></div>
 <details><summary>連線紀錄／未取得資料</summary><pre id="diag">尚無紀錄</pre></details>
 <footer>沿用 TradingView PIONEX USDT PERP 清單、原 Worker／R2／Pionex 日 K 批次資料。日線中軌仍沿用原版 5 根日 K 斜率判定；週 MA3 為 3 根週 K 收盤均線。週上穿事件只計一次穿越，週線續勢 tooltip 顯示歷史順序，含本週盤中預估。日 K 資料缺失可能影響週 K，請回主頁再核對。</footer>
 </main>
@@ -97,7 +108,7 @@ th[data-sort][aria-sort="ascending"] .sort-arrow,th[data-sort][aria-sort="descen
 const TV_URL='https://scanner.tradingview.com/crypto/scan';
 const WORKER=window.SSTATE_CONFIG.workerUrl;
 const PUBLIC_R2=String(window.SSTATE_CONFIG.publicR2Url||'').replace(/\/$/,'');
-const DAY=86400000, Engine=window.SStateMonitorEngine, Matrix=window.AxisFlowMA3, UI=window.AxisFlowMA3UI, WeekEngine=window.PionexWeeklyMA3, WeekMemory=window.AxisFlowWeeklyBreakout, $=id=>document.getElementById(id);
+const DAY=86400000, Engine=window.SStateMonitorEngine, Matrix=window.AxisFlowMA3, UI=window.AxisFlowMA3UI, WeekEngine=window.PionexWeeklyMA3, WeekMemory=window.AxisFlowWeeklyBreakout, Mini=window.AxisFlowWeeklyMiniChart, $=id=>document.getElementById(id);
 const Identity=window.AxisFlowSymbol;
 const state={cancel:false,running:false,universe:[],done:0,failed:0,live:0,matched:[],messages:[],scanTime:0,found:new Set(),sort:{key:'priority',dir:'asc'}};
 const tpe=ms=>new Date(ms).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
@@ -148,6 +159,11 @@ async function warm(item){const path=`/api/monitor/klines?symbol=${encodeURIComp
 const kindOrder=['above-up','above-flat','above-down','below-up','below-flat','below-down','contact','missing'];
 const ma3Compare=(a,b)=>kindOrder.indexOf(a.ma3PriceState.kind)-kindOrder.indexOf(b.ma3PriceState.kind);
 function setLegend(){const items=[['綠字正%：現價高於 MA3','#58e6c5'],['紅字負%：現價低於 MA3','#f3839b'],['灰字：接觸／缺資料','#a0adb9']];$('ma3Legend').replaceChildren(...items.map(([label,color])=>{const s=document.createElement('span'),i=document.createElement('i');i.style.backgroundColor=color;s.append(i,label);return s;}));$('ma3Width').textContent=Matrix.getWidth()+'%';}
+// Rendering 8 SVG weekly candles per row makes a full rebuild after every
+// contract quadratic. Keep the existing batch requests; refresh the UI at most
+// every 250ms while scanning and always render the final result.
+let lastPreview=0;
+function previewRows(){const now=performance.now();if(state.done===1||now-lastPreview>=250){lastPreview=now;render();}}
 function calc(item,payload){state.done++;
  if(!payload){state.failed++;progress();return;}
  try{const result=window.PionexDailyMA3.calculate(payload.bars,item.quote,state.scanTime,Engine,Matrix);state.live++;
@@ -155,7 +171,7 @@ function calc(item,payload){state.done++;
  let weekly=null,weeklyError='';
  try{weekly=WeekMemory.calculate(payload.bars,item.quote,state.scanTime,Engine,WeekEngine);}
  catch(e){weeklyError=e.message;log(`${item.base} 週線資料不足：${weeklyError}`);}
- state.matched.push({...item,...result,weekly,weeklyError,weeklyCount:weekly?.breakoutCount??null,weekGapPct:weekly?.weekGapPct??null,weeklyRank:weekly?weekPriority(weekly.stage):null,ma3State:Matrix.classify(result.ma3Points),ma3PriceState:Matrix.classifyPrice(result.ma3PriceBasis,result.price),source:payload.source});render();
+ state.matched.push({...item,...result,weekly,weeklyError,weeklyCount:weekly?.breakoutCount??null,weekGapPct:weekly?.weekGapPct??null,weeklyRank:weekly?weekPriority(weekly.stage):null,ma3State:Matrix.classify(result.ma3Points),ma3PriceState:Matrix.classifyPrice(result.ma3PriceBasis,result.price),source:payload.source});previewRows();
  }catch(e){state.failed++;log(`${item.base} 日線計算：${e.message}`);}progress();}
 function fmtPrice(x){const n=Number(x);if(!Number.isFinite(n))return '—';if(n>=100)return n.toLocaleString('en-US',{maximumFractionDigits:2});if(n>=1)return n.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');if(n>=.01)return n.toFixed(5).replace(/0+$/,'').replace(/\.$/,'');return n.toFixed(10).replace(/0+$/,'').replace(/\.$/,'');}
 function fmtPct(x){return Number.isFinite(x)?(x>0?'+':'')+x.toFixed(2)+'%':'—';}
@@ -185,7 +201,7 @@ function setSort(key){
  state.sort={key,dir};updateSortHeaders();render();
 }
 function render(){const arr=sortedMatches();
- hideWeeklyTip();UI.close();const root=$('rows');root.replaceChildren();if(!arr.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent=document.querySelector('input[name="midState"]:checked')?'目前沒有符合所選日中軌斜率的標的（資料不足不計入）':'目前未勾選任何日中軌斜率，請至少選擇一項';tr.append(td);root.append(tr);$('csv').disabled=true;return;}
+ hideWeeklyTip();UI.close();const root=$('rows');root.replaceChildren();if(!arr.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.textContent=document.querySelector('input[name="midState"]:checked')?'目前沒有符合所選日中軌斜率的標的（資料不足不計入）':'目前未勾選任何日中軌斜率，請至少選擇一項';tr.append(td);root.append(tr);$('csv').disabled=true;return;}
  for(const a of arr){const tr=document.createElement('tr');
   const node=(v,cls='')=>{const td=document.createElement('td');if(cls)td.className=cls;td.textContent=v;tr.append(td);return td;};
   const td=document.createElement('td');const link=document.createElement('a');link.textContent=a.base;link.href='https://www.pionex.com/zh-TW/futures/'+encodeURIComponent(a.symbol.replace(/_USDT_PERP$/, ''))+'.PERP_USDT/Manual';link.target='_blank';link.rel='noopener noreferrer';link.title=`${a.source}｜${a.gap?'日 K 非每日齊全，請核對':'歷史日 K 完整'}`;td.append(link);if(a.gap){const warn=document.createElement('span');warn.className='warning';warn.textContent=' *';warn.title=link.title;td.append(warn);}tr.append(td);
@@ -193,6 +209,13 @@ function render(){const arr=sortedMatches();
   const m=node(`${midText[a.midState]} ${fmtPct(a.midSlope)}`,midClass[a.midState]);m.title=`日 BB20 中軌：${fmtPrice(a.mid)}；原版5根日K回歸斜率 %/日`;
   const mg=node('');const cell=document.createElement('div');cell.className='ma3-cell';const tile=UI.create();UI.paint(tile,a.ma3PriceState);tile.title=`現價 ${fmtPrice(a.price)} / 日MA3 ${fmtPrice(a.ma3)}｜${a.ma3PriceState.direction==='up'?'上斜':a.ma3PriceState.direction==='down'?'下斜':'平緩'}｜${a.ma3PriceState.name}`;cell.append(tile);mg.append(cell);
   const record=node('');const count=document.createElement('span');count.className='week-event';count.dataset.count=String(a.weekly?.breakoutCount??-1);count.textContent=a.weekly?.breakoutLabel??'—';count.title=a.weekly?.tooltip??`週資料不足：${a.weeklyError||'未知錯誤'}`;record.append(count);
+  const chartTd=document.createElement('td');chartTd.className='week-chart-cell';
+  const miniLabel=a.weekly?`${a.base} 最近8週週K與週MA3：${a.weekly.breakoutLabel}；${a.weekly.label}；最右為本週盤中`:`${a.base}：週 K 資料不足`;
+  if(a.weekly?.miniWeeks?.length===8){
+   try{chartTd.append(Mini.render(a.weekly.miniWeeks,{label:miniLabel,tooltip:a.weekly.tooltip}));}
+   catch(e){const missing=document.createElement('span');missing.className='weekly-mini-missing';missing.textContent='—';missing.dataset.heading='近8週週K資料不足';missing.dataset.tip=e.message;missing.tabIndex=0;chartTd.append(missing);}
+  }else{const missing=document.createElement('span');missing.className='weekly-mini-missing';missing.textContent='—';missing.dataset.heading='近8週週K資料不足';missing.dataset.tip=a.weeklyError||'週 K 歷史不足';missing.tabIndex=0;chartTd.append(missing);}
+  tr.append(chartTd);
   const weekMa=node('');const weekCell=document.createElement('div');weekCell.className='ma3-cell';const weekTile=UI.create();const w=a.weekly;
   UI.paint(weekTile,w?{mode:'week-price',kind:'week',direction:w.maDirection,side:w.weekGapPct>0?1:w.weekGapPct<0?-1:0,gapPct:w.weekGapPct,price:w.weekClose,ma:w.weekMA3,interpretation:w.label}:{mode:'week-price',kind:'missing',direction:'none'});
   weekTile.title=w?`週MA3 ${fmtPrice(w.weekMA3)}｜${w.tooltip}`:`週MA3資料不足：${a.weeklyError||'未知錯誤'}`;weekCell.append(weekTile);weekMa.append(weekCell);
@@ -202,8 +225,8 @@ function render(){const arr=sortedMatches();
  $('csv').disabled=false;
 }
 async function pooled(items,n,fn){let next=0;await Promise.all(Array.from({length:n},async(_,i)=>{if(i)await pause(i*60);while(!state.cancel){const k=next++;if(k>=items.length)break;await fn(items[k],k);if(next<items.length)await pause(180);}}));}
-async function run(){if(state.running)return;state.running=true;state.cancel=false;state.done=0;state.failed=0;state.live=0;state.matched=[];state.universe=[];state.messages=[];state.scanTime=Date.now();$('stamp').textContent='開始 '+tpe(state.scanTime);$('total').textContent='—';$('diag').textContent='尚無紀錄';$('rows').innerHTML='<tr><td colspan="7">正在取得 TradingView PIONEX 全市場資料…</td></tr>';$('run').disabled=true;$('stop').disabled=false;$('csv').disabled=true;progress();
- try{if(!Engine?.rollingBollinger||!Engine.normalizeKlines||!window.PionexDailyMA3?.calculate||!WeekEngine?.monday||!WeekMemory?.calculate||!Matrix?.classify||!UI?.create)throw Error('日線計算引擎未能載入');
+async function run(){if(state.running)return;state.running=true;state.cancel=false;state.done=0;state.failed=0;state.live=0;state.matched=[];state.universe=[];state.messages=[];state.scanTime=Date.now();lastPreview=0;$('stamp').textContent='開始 '+tpe(state.scanTime);$('total').textContent='—';$('diag').textContent='尚無紀錄';$('rows').innerHTML='<tr><td colspan="8">正在取得 TradingView PIONEX 全市場資料…</td></tr>';$('run').disabled=true;$('stop').disabled=false;$('csv').disabled=true;progress();
+ try{if(!Engine?.rollingBollinger||!Engine.normalizeKlines||!window.PionexDailyMA3?.calculate||!WeekEngine?.monday||!WeekMemory?.calculate||!Mini?.render||!Matrix?.classify||!UI?.create)throw Error('日線計算引擎未能載入');
   status('正在以 exchange=PIONEX 取得所有合約及盤中行情');state.universe=await listMarket();$('total').textContent=state.universe.length;
   if(state.cancel){status(`已停止：${state.done}/${state.universe.length}`);return;}
   if(!state.universe.length)throw Error('TradingView 未回傳 PIONEX USDT 永續合約');
@@ -217,7 +240,7 @@ async function run(){if(state.running)return;state.running=true;state.cancel=fal
 const weeklyTip=$('weeklyTooltip');
 function showWeeklyTip(badge){
  if(!badge)return;const body=badge.dataset.tip||'週線資料不足';weeklyTip.replaceChildren();
- const heading=document.createElement('strong');heading.textContent=badge.textContent;
+ const heading=document.createElement('strong');heading.textContent=badge.dataset.heading||badge.textContent;
  const content=document.createElement('span');content.textContent=body;
  weeklyTip.append(heading,content);weeklyTip.hidden=false;
  const target=badge.getBoundingClientRect(),tip=weeklyTip.getBoundingClientRect(),pad=8;
@@ -226,10 +249,10 @@ function showWeeklyTip(badge){
  weeklyTip.style.left=x+'px';weeklyTip.style.top=y+'px';
 }
 function hideWeeklyTip(){weeklyTip.hidden=true;}
-$('rows').addEventListener('pointerover',e=>{const b=e.target.closest('.week-stage');if(b)showWeeklyTip(b);});
-$('rows').addEventListener('pointerout',e=>{if(e.target.closest('.week-stage'))hideWeeklyTip();});
-$('rows').addEventListener('focusin',e=>{const b=e.target.closest('.week-stage');if(b)showWeeklyTip(b);});
-$('rows').addEventListener('focusout',e=>{if(e.target.closest('.week-stage'))hideWeeklyTip();});
+$('rows').addEventListener('pointerover',e=>{const b=e.target.closest('.week-stage,.weekly-mini,.weekly-mini-missing');if(b)showWeeklyTip(b);});
+$('rows').addEventListener('pointerout',e=>{if(e.target.closest('.week-stage,.weekly-mini,.weekly-mini-missing'))hideWeeklyTip();});
+$('rows').addEventListener('focusin',e=>{const b=e.target.closest('.week-stage,.weekly-mini,.weekly-mini-missing');if(b)showWeeklyTip(b);});
+$('rows').addEventListener('focusout',e=>{if(e.target.closest('.week-stage,.weekly-mini,.weekly-mini-missing'))hideWeeklyTip();});
 window.addEventListener('scroll',hideWeeklyTip,true);
 document.querySelectorAll('th[data-sort]').forEach(th=>th.querySelector('button').addEventListener('click',()=>setSort(th.dataset.sort)));
 updateSortHeaders();setLegend();
