@@ -77,8 +77,9 @@ window.fetch=async (url)=>{const u=new URL(url,location.href);let data;
    page.locator('input[value="rising"][name="midState"]').check()
    page.locator('input[value="flattening"][name="midState"]').check()
    assert set(selected())=={'FLAT','RISE','TURN','FALL'}
-   page.locator('#resetSort').click()
+   page.locator('th[data-sort="weeklyRank"] button').click()
    assert page.locator('th[data-sort="symbol"]').get_attribute('aria-sort')=='none'
+   assert page.locator('#resetSort').count()==0
    assert page.locator('#rows tr').count()==4
    assert not errors, errors
    # No unwanted page-level horizontal scrolling. The table itself is allowed to scroll horizontally on mobile.

@@ -58,10 +58,11 @@ with sync_playwright() as pw:
     assert not page.evaluate('document.querySelector(".gridbox").scrollWidth > document.querySelector(".gridbox").clientWidth'), 'unexpected desktop horizontal scrollbar'
     page.locator('th[data-sort="price"] button').click()
     assert page.locator('th[data-sort="price"]').get_attribute('aria-sort')=='descending'
-    page.locator('#resetSort').click()
+    page.locator('th[data-sort="weeklyRank"] button').click()
     assert page.locator('th[data-sort="weeklyRank"]').get_attribute('aria-sort')=='ascending'
+    assert page.locator('#resetSort').count()==0
     got_after=[tr.locator('a').first.inner_text() for tr in page.locator('#rows tr').all()]
     assert got_after==expected,got_after
     assert not errors,errors
-    print('PASS: default weekly-stage order, recent second precedes stale lost second, 7 columns, reset, desktop no X-scroll',got)
+    print('PASS: default weekly-stage order, recent second precedes stale lost second, 7 columns, weekly header sorting, desktop no X-scroll',got)
     browser.close()

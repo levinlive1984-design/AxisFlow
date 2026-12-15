@@ -98,8 +98,11 @@ with sync_playwright() as p:
     assert page.locator('#rows .week-stage').first.inner_text()=='二突·下斜'
     assert page.locator('th[data-sort="weeklyRank"]').get_attribute('aria-sort')=='ascending'
     assert page.locator('th[data-sort="weeklyCount"]').count()==0
-    page.locator('#resetSort').click()
+    page.locator('th[data-sort="weeklyRank"] button').click()
+    assert page.locator('th[data-sort="weeklyRank"]').get_attribute('aria-sort')=='descending'
+    page.locator('th[data-sort="weeklyRank"] button').click()
     assert page.locator('th[data-sort="weeklyRank"]').get_attribute('aria-sort')=='ascending'
+    assert page.locator('#resetSort').count()==0
     dimensions=page.evaluate('''()=>({body:document.documentElement.scrollWidth,viewport:innerWidth,head:[...document.querySelectorAll('thead th')].map(x=>({w:Math.round(x.getBoundingClientRect().width),h:Math.round(x.getBoundingClientRect().height)})),rows:[...document.querySelectorAll('#rows tr')].map(x=>Math.round(x.getBoundingClientRect().height))})''')
     assert dimensions['body']<=w+1,(w,dimensions)
     assert min(dimensions['rows'])>=72 and max(dimensions['rows'])<=109,(w,dimensions)

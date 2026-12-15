@@ -74,7 +74,7 @@ with sync_playwright() as p:
     for sym in ['BDOWN','BUP','NOCROSS']:
         mini=row(sym).locator('.weekly-mini')
         assert mini.count()==1
-        assert mini.locator('svg line').count()==8
+        assert mini.locator('svg line').count()==9
         assert mini.locator('svg rect').count()==9  # eight candle bodies and live-week lane
         assert mini.locator('svg polyline').count()==1
         assert mini.get_attribute('role')=='img'
@@ -83,9 +83,11 @@ with sync_playwright() as p:
     assert row('NOCROSS').locator('.weekly-mini svg circle').count()==0
     assert row('BUP').locator('.weekly-mini svg polyline').get_attribute('stroke')=='#f238a8'
     chart=row('BDOWN').locator('.weekly-mini');chart.scroll_into_view_if_needed();chart.hover();
-    page.locator('#weeklyTooltip').wait_for(state='visible',timeout=2500)
-    assert '首破(3週前)' in page.locator('#weeklyTooltip').inner_text()
-    page.mouse.move(4,4);page.locator('#resetSort').focus();page.locator('#weeklyTooltip').wait_for(state='hidden',timeout=2500)
+    assert chart.locator('.weekly-hover-guide').count()==1
+    assert chart.locator('.weekly-hover-guide').get_attribute('opacity')=='1'
+    assert page.locator('#weeklyTooltip').is_hidden()
+    page.mouse.move(4,4)
+    assert chart.locator('.weekly-hover-guide').get_attribute('opacity')=='0'
     assert '缺口' in row('WGAP').locator('.week-stage').get_attribute('data-tip')
     assert row('BDOWN').locator('.week-stage').inner_text()=='二突·下斜'
     assert row('BUP').locator('.week-stage').inner_text()=='二突·上斜'
@@ -99,7 +101,7 @@ with sync_playwright() as p:
     assert '首破(3週前)' in page.locator('#weeklyTooltip').inner_text()
     tooltip_box=page.locator('#weeklyTooltip').bounding_box()
     assert tooltip_box['x']>=0 and tooltip_box['y']>=0 and tooltip_box['x']+tooltip_box['width']<=w+1 and tooltip_box['y']+tooltip_box['height']<=h+1,tooltip_box
-    page.screenshot(path=str(OUT/f'AxisFlow_rc33_Tooltip_{w}.png'),full_page=False)
+    page.screenshot(path=str(OUT/f'AxisFlow_rc34_Tooltip_{w}.png'),full_page=False)
     stage.press('Tab');page.locator('#weeklyTooltip').wait_for(state='hidden',timeout=2000)
     assert row('BDOWN').locator('.ma3-tile').count()==2
     assert row('BDOWN').locator('td').count()==7
@@ -118,8 +120,9 @@ with sync_playwright() as p:
     page.locator('th[data-sort="weeklyRank"] button').click()
     assert page.locator('th[data-sort="weeklyRank"]').get_attribute('aria-sort')=='descending'
     assert page.locator('th[data-sort="weeklyCount"]').count()==0
-    page.locator('#resetSort').click()
+    page.locator('th[data-sort="weeklyRank"] button').click()
     assert page.locator('th[data-sort="weeklyRank"]').get_attribute('aria-sort')=='ascending'
+    assert page.locator('#resetSort').count()==0
     dimensions=page.evaluate('''()=>({body:document.documentElement.scrollWidth,viewport:innerWidth,head:[...document.querySelectorAll('thead th')].map(x=>({w:Math.round(x.getBoundingClientRect().width),h:Math.round(x.getBoundingClientRect().height)})),rows:[...document.querySelectorAll('#rows tr')].map(x=>Math.round(x.getBoundingClientRect().height))})''')
     assert dimensions['body']<=w+1,(w,dimensions)
     if w==1366:assert page.evaluate('document.querySelector(".gridbox").scrollWidth <= document.querySelector(".gridbox").clientWidth+1'),dimensions
@@ -127,10 +130,10 @@ with sync_playwright() as p:
     assert not errors,(w,errors)
     # Reset the table's internal scroll after sortable-column interactions.
     page.evaluate("document.querySelector('.gridbox').scrollLeft=0")
-    page.screenshot(path=str(OUT/f'AxisFlow_rc33_MiniWeek_{w}.png'),full_page=True)
+    page.screenshot(path=str(OUT/f'AxisFlow_rc34_MiniWeek_{w}.png'),full_page=True)
     # A second screenshot centers the mini SVG column in the horizontal viewport.
     page.evaluate("document.querySelector('.gridbox').scrollLeft=" + ("750" if w==390 else "110"))
-    page.screenshot(path=str(OUT/f'AxisFlow_rc33_MiniWeek_chart_{w}.png'),full_page=False)
+    page.screenshot(path=str(OUT/f'AxisFlow_rc34_MiniWeek_chart_{w}.png'),full_page=False)
     print(f'PASS {w}x{h}: 7cols, 8 weekly K SVG, 8wk records, second up/down, tooltip, sorting, CSV, 4 warm requests, weekly gap retained, layout {dimensions}',flush=True)
     ctx.close()
  browser.close()
