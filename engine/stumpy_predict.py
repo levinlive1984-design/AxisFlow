@@ -9,6 +9,7 @@ import math
 import os
 import sys
 import urllib.request
+import urllib.error
 from typing import Any
 import numpy as np
 import stumpy
@@ -90,11 +91,29 @@ def compute_prediction(rows: list[dict], timeframe: str) -> dict[str, Any]:
 
 def http_json(url:str,*,payload:dict|None=None,token:str='') -> dict:
     data=None if payload is None else json.dumps(payload,ensure_ascii=False).encode()
-    headers={'Accept':'application/json'}
+    # Cloudflare's workers.dev Browser Integrity Check blocks Python-urllib's default UA.
+    # Use a descriptive application UA for BOTH job input GET and result callback POST.
+    headers={'Accept':'application/json','User-Agent':'AxisFlow-STUMPY-Runner/1.0 (+https://github.com/levinlive1984-design/AxisFlow)'}
     if data is not None:headers['Content-Type']='application/json'
     if token:headers['Authorization']='Bearer '+token
-    with urllib.request.urlopen(urllib.request.Request(url,data=data,headers=headers,method='POST' if data is not None else 'GET'),timeout=45) as response:
-        return json.loads(response.read())
+    method='POST' if data is not None else 'GET'
+    req=urllib.request.Request(url,data=data,headers=headers,method=method)
+    try:
+        with urllib.request.urlopen(req,timeout=45) as response:
+            return json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        # Don't echo credentials or user-supplied OHLC into public Actions logs.
+        content_type=error.headers.get('Content-Type','') if error.headers else ''
+        body=error.read(2048).decode('utf-8','replace')
+        reason='request denied'
+        if 'application/json' in content_type:
+            try:
+                reason=str(json.loads(body).get('error','request denied'))[:140]
+            except (ValueError,AttributeError):
+                pass
+        elif error.code==403 and '1010' in body:
+            reason='Cloudflare workers.dev Browser Integrity Check (1010)'
+        raise RuntimeError(f'{method} Worker HTTP {error.code}: {reason}') from error
 
 
 def run_job() -> None:
@@ -108,7 +127,12 @@ def run_job() -> None:
         response={'status':'ready','result':result}
     except Exception as e:
         response={'status':'error','error':str(e)[:300]}
-    final=http_json(base,payload=response,token=token)
+    try:
+        final=http_json(base,payload=response,token=token)
+    except Exception as callback_error:
+        if response['status']=='error':
+            raise RuntimeError('STUMPY input/analysis failed: '+response['error']+'; callback failed: '+str(callback_error)) from callback_error
+        raise RuntimeError('STUMPY callback failed: '+str(callback_error)) from callback_error
     if not final.get('ok') or response['status']=='error':
         raise RuntimeError('STUMPY job failure: '+str(response.get('error','callback rejected')))
 
