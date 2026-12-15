@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {serveStumpyJob} from '../cloudflare/stumpy-jobs.js';
+import worker from '../cloudflare/worker.js';
+// Exercise the shipped single-file Worker, not the retired duplicate module.
+const serveStumpyJob=(request,env)=>worker.fetch(request,env);
 class MockBucket{
  constructor(){this.store=new Map();}
  async get(k){const v=this.store.get(k);return v===undefined?null:{text:async()=>v};}

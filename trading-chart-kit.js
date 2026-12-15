@@ -92,18 +92,17 @@ class Controller{
  }
  render(o){if(this.pointerHeld&&this.chart)return;const w=this.w, complete=window.LiqRadar4H.prepare(o);this.opts=o;this.live=o.price;const identity=w.symbol+'|'+w.timeframe+'|'+w.displayMode;const same=this.identity===identity&&this.chart; if(!complete.length){if(!same){this.unmount();this.el.textContent='等待 '+w.timeframe+' K 線資料…';}return;}const rows=complete.map(r=>({time:r.t/1000,open:r.o,high:r.h,low:r.l,close:r.c,ha:r.ha,bb:r.bb,ma3:r.ma3}));if(!same){this.clearAnalog(false);this.cancel();this.unmount();this.identity=identity;this.rows=rows;this.mount();}else{const old=this.rows,oldRange=this.chart.timeScale().getVisibleLogicalRange();const oldFirst=old[0]?.time;this.rows=rows;if(this.analogActive&&(this.analogReferenceTime!==rows.at(-1)?.time||oldFirst!==rows[0]?.time))this.clearAnalog(false);this.setData();if(oldRange&&oldFirst!==rows[0]?.time){const delta=rows.findIndex(r=>r.time===oldFirst);if(delta>=0)this.chart.timeScale().setVisibleLogicalRange({from:oldRange.from+delta,to:oldRange.to+delta});}}
   this.syncMarket();this.syncStore();this.indicators();this.syncLivePrice(o.price,o.upper,o.lower);if(!same&&w.priceView){const v=w.priceView;requestAnimationFrame(()=>{if(this.identity===identity&&this.series)this.setRawRange(Math.exp(v.lo),Math.exp(v.hi));});}this.updateHA();this.paintLabels();this.paintMousePreview();this.el.__liqProjection={interval:w.timeframe,total:this.rows.length};this.refreshOHLC();}
- // Two distinct BTC experiment engines share the same native Lightweight Charts overlay.
+ // Historical analog supports every chart symbol; official STUMPY remains BTC-only and optional.
  // JS=historical analog; official STUMPY=Python STUMPY.match via protected remote worker.
  toggleAnalog(){
    if(this.analogActive&&this.analogEngine==='js'){this.clearAnalog(true);return null;}
    if(this.analogActive)this.clearAnalog(true);
-   if(!this.chart||this.rows.length<25)throw Error('BTC K 線尚未載入');
+   if(!this.chart||this.rows.length<25)throw Error('K 線尚未載入');
    if(!window.AxisFlowStumpyAnalog)throw Error('歷史相似型態模組未載入');
-   if(this.w.symbol!=='BTC')throw Error('目前僅支援 BTC 實驗');
    return this.showAnalogResult(window.AxisFlowStumpyAnalog.findAnalog(this.rows,this.w.timeframe),'js');
  }
  showAnalogResult(result,engine='js'){
-   if(this.w.symbol!=='BTC'||!this.chart)throw Error('BTC 圖表尚未就緒');
+   if(!this.chart)throw Error('圖表尚未就緒');
    if(!result?.bars||result.bars.length!==8||result.timeframe!==this.w.timeframe)throw Error('推演結果不符目前週期');
    if(engine==='stumpy'&&!String(result.engine).startsWith('official-stumpy-'))throw Error('不是官方 STUMPY 分析結果');
    if(this.analogActive)this.clearAnalog(true);
@@ -124,23 +123,9 @@ class Controller{
      this.analogSeries.setData(result.bars);
      this.analogInfo=mk('div','tck-analog-info',this.el);
      if(engine==='stumpy')this.analogInfo.classList.add('tck-analog-official');
-     const date=new Date(result.matchFrom*1000).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'});
-     const pct=Number.isFinite(result.historicalRatePct)?result.historicalRatePct.toFixed(1)+'%':'—';
-     const count=Number.isInteger(result.samples)?`${result.riseCount}/${result.samples}組`:'—';
      const summary=mk('div','tck-analog-headline',this.analogInfo);
-     summary.textContent=`${engine==='stumpy'?'官方 STUMPY':'JS 歷史類比'} · BTC ${this.w.timeframe} · 8 K｜歷史8K後上漲率 ${pct}（${count}）｜相似片段 ${date}｜樣本比例≠未來發生機率`;
-     const exp=result.experiment,walk=exp?.walkForward;
-     if(walk){
-       const score=r=>r&&r.count?`${r.hitRatePct.toFixed(1)}%（${r.hits}/${r.count}）·末K均誤 ${r.mapePct.toFixed(2)}%`:'樣本不足';
-       const ma3Rate=exp.currentMA3?.samples?`${exp.currentMA3.historicalRatePct.toFixed(1)}%（${exp.currentMA3.riseCount}/${exp.currentMA3.samples}）`:'無符合樣本';
-       const detail=mk('div','tck-analog-replay',this.analogInfo);
-       detail.textContent=`回放8K方向：${score(walk.base)}｜同截點 MA3 前後：${score(walk.pairedBase||walk.base)} → ${score(walk.ma3)}｜MA3 同結構上漲率：${ma3Rate}`;
-       detail.title='固定 8K 間距歷史截點，每次僅用該時點已知 OHLC；MA3 為目前選定週期的三根收盤均線方向與價格位置。回放命中率不是未來機率；未包含交易成本。';
-       const compact=mk('div','tck-analog-compact',this.analogInfo);
-       const fmt=r=>r?.count?r.hitRatePct.toFixed(0)+'%':'—';
-       compact.textContent=`${engine==='stumpy'?'STUMPY':'JS'}｜8K↑${pct}\n回放${fmt(walk.base)}｜MA3 ${fmt(walk.ma3)}`;
-       this.analogInfo.title=summary.textContent+'｜'+detail.textContent;
-     }
+     summary.textContent=window.AxisFlowStumpyAnalog.formatSummary(result,window.AxisFlowSymbol?.display?.(this.w.symbol)||this.w.symbol,this.w.timeframe);
+     this.analogInfo.title='依歷史最佳相似片段推演後續 8 根 K；百分比是歷史逐步回測的方向命中率，不是未來發生機率，也不是交易勝率。';
      this.analogInfo.setAttribute('role','status');
      this.analogZone=mk('div','tck-analog-zone',this.layer);this.analogZone.setAttribute('aria-hidden','true');
      this.analogActive=true;this.analogEngine=engine;this.analogResult=result;this.analogReferenceTime=this.rows.at(-1)?.time;

@@ -1315,6 +1315,12 @@ body.radar-workspace{font-size:12px;background:#061523}
  .tck-analog-info{left:5px;right:5px;bottom:8px;max-width:calc(100% - 10px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px;line-height:1.25;padding:3px 5px}
 }
 
+/* rc.39: final production label for the all-symbol historical pattern projection. */
+.radar-workspace .floating-chart .chart-analog-toggle:not(.chart-stumpy-toggle){border-color:#319caa;background:linear-gradient(135deg,#16475a 0%,#113447 100%);color:#b5f6f4;border-radius:5px;letter-spacing:.12px;box-shadow:inset 0 1px 0 #7fdce724,0 1px 2px #0004}
+.radar-workspace .floating-chart .chart-analog-toggle:not(.chart-stumpy-toggle).active{background:linear-gradient(135deg,#1b7a87,#155769);border-color:#89f0ee;box-shadow:0 0 0 1px #37b7ba88}
+.tck-analog-info{max-width:min(660px,calc(100% - 118px));font-size:11px;font-weight:650;line-height:1.45;padding:5px 9px}
+@media(max-width:600px){.tck-analog-info{max-width:calc(100% - 10px);white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-size:9px}}
+
 /* rc.36: official STUMPY remains visually distinct from local JS analog. */
 .radar-workspace .floating-chart .chart-stumpy-toggle{border-color:#9171c2;background:#35274d;color:#e0c6ff}
 .radar-workspace .floating-chart .chart-stumpy-toggle.active{background:#7141a3;border-color:#e3b7ff;color:#fff;box-shadow:inset 0 0 0 1px #c199ee}

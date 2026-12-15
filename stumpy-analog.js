@@ -1,4 +1,4 @@
-/* AxisFlow BTC historical analog experiment. This is NOT Python STUMPY or a
+/* AxisFlow multi-symbol historical analog. This is NOT Python STUMPY or a
  * calibrated forecast. Python uses official STUMPY MASS; JS uses equivalent
  * normalized Euclidean log-close distances. Both share the same episode policy.
  */
@@ -16,5 +16,13 @@
   const eligible=new Set(result.ma3.map(x=>x.cutoff));result.pairedBase=result.base.filter(x=>eligible.has(x.cutoff));
   const stats={};for(const k of ['base','ma3','pairedBase']){const found=result[k],count=found.length,hits=found.filter(x=>x.hit).length;stats[k]={count,hits,hitRatePct:count?Number((100*hits/count).toFixed(1)):null,mapePct:count?Number((found.reduce((s,x)=>s+x.ape,0)/count).toFixed(2)):null,cutoffs:found.map(x=>x.cutoff)};}return stats;}
  function findAnalog(input,timeframe='1D',options={}){if(!(timeframe in PERIOD))throw Error('不支援的週期 '+timeframe);const rows=clean(input),pattern=options.pattern??(timeframe==='1W'?12:24),horizon=options.horizon??8;if(!Number.isInteger(pattern)||pattern<6||!Number.isInteger(horizon)||horizon<1||horizon>24)throw Error('比對範圍無效');const core=scoreCore(rows,pattern,horizon),sum=summarize(core.matches,rows,horizon),ma3=summarize(core.ma3Matches,rows,horizon),best=core.matches[0],ratio=rows.at(-1).close/rows[best.endIndex].close;const bars=rows.slice(best.endIndex+1,best.endIndex+horizon+1).map((r,i)=>({time:rows.at(-1).time+PERIOD[timeframe]*(i+1),open:r.open*ratio,high:r.high*ratio,low:r.low*ratio,close:r.close*ratio}));return {engine:'axisflow-js-analog',...sum,metric:'8-bar-close-above-match-close',timeframe,pattern,horizon,queryStartIndex:core.queryStartIndex,matchStartIndex:best.startIndex,matchEndIndex:best.endIndex,matchFrom:rows[best.startIndex].time,matchTo:rows[best.endIndex].time,distance:best.distance,candidates:core.candidates,sourceCount:rows.length,basePrice:rows.at(-1).close,bars,method:'z-normalized-log-close-nearest-historical-segment',experiment:{policy:'full-distance-ranking-independent-pattern-plus-horizon',ma3Rule:'same-timeframe-ma3-slope-and-close-position',ma3State:core.queryMA,currentMA3:ma3,walkForward:replay(rows,pattern,horizon)}};}
- return Object.freeze({findAnalog,PERIOD});
+ function formatSummary(result,symbol,timeframe){
+  const end=result?.bars?.at(-1)?.close,base=result?.basePrice;
+  const direction=Number.isFinite(end)&&Number.isFinite(base)?end>base?'看漲':end<base?'看跌':'持平':'未定';
+  const stat=result?.experiment?.walkForward?.base;
+  const success=stat?.count>0&&Number.isFinite(stat.hitRatePct)?`${Number(stat.hitRatePct).toFixed(1)}%（${stat.hits}/${stat.count}）`:'樣本不足';
+  const stamp=Number.isFinite(result?.matchFrom)?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(result.matchFrom*1000)):'未知';
+  return `${symbol} ${timeframe}｜8K${direction}｜歷史回測命中 ${success}｜相似片段 ${stamp}`;
+ }
+ return Object.freeze({findAnalog,formatSummary,PERIOD});
 });

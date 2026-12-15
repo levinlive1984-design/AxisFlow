@@ -31,6 +31,8 @@ with sync_playwright() as p:
   for css in ['style.css','mouse-signal.css','youtube-player-host.css']:page.add_style_tag(content=(ROOT/css).read_text())
   for js in ['vendor/engine.js','daily-sync.js','chart4h.js','stumpy-analog.js','stumpy-client.js','trading-chart-kit.js']:page.add_script_tag(content=(ROOT/js).read_text())
   page.add_script_tag(content=stub)
+  # Test the retained optional official STUMPY branch with the normally-off flag explicitly enabled.
+  page.evaluate('window.SSTATE_CONFIG = { enableOfficialStumpy: true }')
   page.add_script_tag(content=(ROOT/'workspace.js').read_text())
   page.wait_for_timeout(900)
   assert page.locator('.chart-analog-toggle').count()>=2,(width,errors)
@@ -49,18 +51,18 @@ with sync_playwright() as p:
    o=page.locator('.chart-stumpy-toggle').first
    print("STEP js click",width,tf,flush=True);j.click(timeout=6000);page.wait_for_timeout(260)
    jsstate=page.evaluate('''({engine:LIQ_WORKSPACE.getActiveWindow().dwController.analogEngine,label:document.querySelector('.tck-analog-info')?.textContent,match:LIQ_WORKSPACE.getActiveWindow().dwController.analogResult.matches.map(x=>x.startIndex),rate:LIQ_WORKSPACE.getActiveWindow().dwController.analogResult.historicalRatePct})''')
-   assert jsstate['engine']=='js' and '歷史8K後上漲率' in jsstate['label'],jsstate
-   assert page.locator('.tck-analog-replay').count()==1,'JS 回放指標缺失'
-   if width==390: assert page.locator('.tck-analog-compact').is_visible(),'手機沒有精簡回放資訊'
+   assert jsstate['engine']=='js' and '歷史回測命中' in jsstate['label'],jsstate
+   assert '相似片段' in jsstate['label'],'JS 片段來源缺失'
+   if width==390: assert page.locator('.tck-analog-info').is_visible(),'手機沒有推演資訊'
    if tf=='1D' and width==1366:
     folder=ROOT.parent/'checks';folder.mkdir(exist_ok=True)
     page.screenshot(path=str(folder/'rc38_JS_1366.png'))
    print("STEP official click",width,tf,flush=True);o.click(timeout=6000);page.wait_for_function("LIQ_WORKSPACE.getActiveWindow().dwController.analogEngine === 'stumpy'",timeout=30000)
    state=page.evaluate('''({engine:LIQ_WORKSPACE.getActiveWindow().dwController.analogEngine,label:document.querySelector('.tck-analog-info')?.textContent,bars:LIQ_WORKSPACE.getActiveWindow().dwController.analogResult.bars.length,prev:document.querySelector('.tck-analog-official')?.textContent,buttons:[...document.querySelectorAll('.chart-analog-toggle')].map(e=>e.getAttribute('aria-pressed'))})''')
-   assert state['engine']=='stumpy' and state['bars']==8 and '官方 STUMPY' in state['label'] and state['buttons']==['false','true'],state
+   assert state['engine']=='stumpy' and state['bars']==8 and '歷史回測命中' in state['label'] and state['buttons']==['false','true'],state
    official_stats=page.evaluate('''({match:LIQ_WORKSPACE.getActiveWindow().dwController.analogResult.matches.map(x=>x.startIndex),rate:LIQ_WORKSPACE.getActiveWindow().dwController.analogResult.historicalRatePct})''')
    assert official_stats['match']==jsstate['match'] and official_stats['rate']==jsstate['rate'],('candidate mismatch',tf,jsstate,official_stats)
-   assert page.locator('.tck-analog-replay').count()==1,'官方 STUMPY 回放指標缺失'
+   assert '相似片段' in state['label'],'官方 STUMPY 片段來源缺失'
    if tf=='1D':
     out=ROOT.parent/'checks';out.mkdir(exist_ok=True)
     page.screenshot(path=str(out/f'rc38_official_STUMPY_{width}.png'),full_page=False)

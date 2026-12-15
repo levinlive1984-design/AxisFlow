@@ -14,6 +14,8 @@
  const MA3_KEY='SStateLiquidityRadar.windowMA3.v1';
  const TOOLBAR_KEY='SStateLiquidityRadar.combinedToolbar.v1';
  const LIMIT=4;
+ // Keep the official Python STUMPY trial disabled by default.
+ const officialStumpyEnabled=window.SSTATE_CONFIG?.enableOfficialStumpy===true;
  const windows=[];
  let activeId=null,serial=0,drag=null,noticeTimer=0,resizeTimer=0,layoutVariant=1;
  let riskDefaults={riskAmount1:1000,riskAmount2:100};
@@ -108,7 +110,7 @@
      const current=w.dwController?.analogEngine;
      for(const [button,engine] of [[w.forecastButton,'js'],[w.officialButton,'stumpy']]){
        if(!button)continue;
-       button.hidden=w.symbol!=='BTC';button.classList.toggle('active',current===engine);
+       button.hidden=engine==='stumpy'&&(!officialStumpyEnabled||w.symbol!=='BTC');button.classList.toggle('active',current===engine);
        button.setAttribute('aria-pressed',String(current===engine));
      }
    }
@@ -173,10 +175,10 @@
      else void window.LIQ_CHART_API?.loadExtraHistory?.(w.symbol,w.timeframe);
    }
  }
- async function toggleBTCAnalog(w){
+ async function togglePatternForecast(w){
    if(w.stumpyAbort){w.stumpyAbort.abort();w.stumpyAbort=null;w.officialButton.textContent='STUMPY';}
    const controller=w.dwController;
-   if(!controller||w.symbol!=='BTC')return;
+   if(!controller)return;
    if(controller.analogActive&&controller.analogEngine==='js'){controller.clearAnalog(true);return;}
    if(controller.analogActive)controller.clearAnalog(true);
    const key=w.symbol+'|'+w.timeframe;
@@ -198,12 +200,12 @@
        result=w.dwController.toggleAnalog();
      }
      w.forecastButton.classList.add('active');
-     w.forecastButton.title=`BTC ${w.timeframe} 歷史類比：${result.candidates} 個歷史候選，形狀距離 ${result.distance.toFixed(2)}｜再按一下還原`;
+     w.forecastButton.title=`${window.AxisFlowSymbol.display(w.symbol)} ${w.timeframe} 型態推演｜歷史候選 ${result.candidates} 組｜形狀距離 ${result.distance.toFixed(2)}｜再按一次還原`;
    }catch(e){
      const message='歷史推演未啟動：'+String(e?.message||e);
      announce(message); // Existing workspace notices; no fabricated forecast.
      if(w.plot){let node=w.plot.querySelector('.tck-analog-error');if(!node){node=document.createElement('div');node.className='tck-analog-error';w.plot.append(node);}node.textContent=message;setTimeout(()=>node.remove(),6500);}
-   }finally{w.forecastButton.disabled=false;w.forecastButton.textContent='⌁ 推演';}
+   }finally{w.forecastButton.disabled=false;w.forecastButton.textContent='◈ 型態推演';}
  }
  // Official Python STUMPY: no JS fallback is allowed and no secret is exposed in this frontend.
  async function toggleBTCOfficial(w){
@@ -319,11 +321,11 @@
    w.ma3Button=makeButton('chart-ma3-toggle','MA3','MA3 開關',()=>{
      w.showMA3=!w.showMA3;syncMA3(w);saveMA3();w.dirty=true;schedule(w,0);
    });
-   w.forecastButton=makeButton('chart-analog-toggle','⌁ 推演','BTC 歷史相似型態推演（STUMPY 概念，非 AI 直接預測）',()=>{activate(w);void toggleBTCAnalog(w);});
+   w.forecastButton=makeButton('chart-analog-toggle','◈ 型態推演','歷史相似型態推演｜8 根 K 線｜非未來保證',()=>{activate(w);void togglePatternForecast(w);});
    w.forecastButton.setAttribute('aria-pressed','false');
-   w.forecastButton.hidden=w.symbol!=='BTC';
+   w.forecastButton.hidden=false;
    w.officialButton=makeButton('chart-analog-toggle chart-stumpy-toggle','STUMPY','BTC 官方 Python STUMPY.mass｜完整距離輪廓與 JS 公平樣本比較',()=>{activate(w);void toggleBTCOfficial(w);});
-   w.officialButton.setAttribute('aria-pressed','false');w.officialButton.hidden=w.symbol!=='BTC';
+   w.officialButton.setAttribute('aria-pressed','false');w.officialButton.hidden=!officialStumpyEnabled||w.symbol!=='BTC';
    syncMA3(w);indicators.append(w.indicator,w.ma3Button,w.forecastButton,w.officialButton);
    head.append(label,indicators,buttons);
    w.plot=document.createElement('div');w.plot.className='radar-area radar-area-4h';w.plot.dataset.chartPlot=uid;
