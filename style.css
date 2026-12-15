@@ -1296,3 +1296,21 @@ body.radar-workspace{font-size:12px;background:#061523}
   background:#0b2538;
 }
 .radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .liq-alert-bell:not(.active){background:#0b2538!important}
+
+/* rc.35: BTC-only STUMPY-inspired history analogue; no overlay on drawings. */
+.radar-workspace .floating-chart .chart-analog-toggle{flex:none;white-space:nowrap;cursor:pointer;border:1px solid #217c90;background:#15394a;color:#7ce6f1;border-radius:4px;font-family:inherit;font-weight:700;font-size:10px;line-height:1.1;padding:3px 6px;min-height:19px}
+.radar-workspace .floating-chart .chart-analog-toggle.active{background:#15616d;border-color:#5ae3ed;color:#fff;box-shadow:inset 0 0 0 1px #3db5bf}
+.radar-workspace .floating-chart .chart-analog-toggle[hidden]{display:none!important}
+.radar-workspace .floating-chart .chart-analog-toggle[disabled]{opacity:.55;cursor:wait}
+.radar-workspace .floating-chart .chart-analog-toggle:focus-visible{outline:2px solid #8df3ff;outline-offset:1px}
+.tck-analog-info,.tck-analog-error{position:absolute;z-index:8;pointer-events:none;left:12px;right:105px;bottom:36px;max-width:max-content;padding:5px 8px;background:#0d2633e8;border:1px solid #398696;border-radius:4px;color:#b6e8f2;font:10px/1.4 system-ui,sans-serif;box-shadow:0 3px 9px #0008;white-space:normal}
+.tck-analog-error{color:#f7c4af;border-color:#a96b62}
+@media(max-width:850px){.radar-workspace .floating-chart .chart-analog-toggle{font-size:9px;padding:2px 4px}.tck-analog-info{left:5px;right:100px;bottom:26px;font-size:9px}}
+
+.tck-analog-zone{position:absolute;top:24px;bottom:26px;min-width:0;background:rgba(20,203,218,.055);border-left:1px dashed rgba(72,225,235,.75);pointer-events:none;z-index:1}
+/* BTC experiment: keep the opt-in control reachable in extremely narrow chart tiles. */
+@media (max-width:600px){
+ .radar-workspace .floating-chart .chart-indicator-group{overflow:visible}
+ .radar-workspace .floating-chart .chart-analog-toggle{position:absolute;z-index:21;left:72px;top:74px;font-size:9px;padding:2px 4px;min-height:19px}
+ .tck-analog-info{left:5px;right:5px;bottom:8px;max-width:calc(100% - 10px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px;line-height:1.25;padding:3px 5px}
+}

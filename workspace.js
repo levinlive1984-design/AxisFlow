@@ -104,6 +104,7 @@
    }
    // Semantic capsules live in the status strip (never inside the SVG overlay).
    syncMA3(w);
+   if(w.forecastButton){w.forecastButton.hidden=w.symbol!=='BTC';w.forecastButton.classList.toggle('active',!!w.dwController?.analogActive);w.forecastButton.setAttribute('aria-pressed',String(!!w.dwController?.analogActive));}
    w.indicator.replaceChildren();
    for(const item of (d.capsules||[])){
      const cap=document.createElement('span');cap.className='chart-semantic '+item.kind+' '+item.tone;
@@ -164,6 +165,36 @@
      if(w.timeframe==='1W')void window.LIQ_WEEKLY_HISTORY?.loadOlder(w.symbol);
      else void window.LIQ_CHART_API?.loadExtraHistory?.(w.symbol,w.timeframe);
    }
+ }
+ async function toggleBTCAnalog(w){
+   const controller=w.dwController;
+   if(!controller||w.symbol!=='BTC')return;
+   if(controller.analogActive){controller.clearAnalog(true);w.forecastButton.classList.remove('active');return;}
+   const key=w.symbol+'|'+w.timeframe;
+   try{
+     let result;
+     try{result=controller.toggleAnalog();}
+     catch(e){
+       if(!/歷史資料不足|尚未載入/.test(String(e.message)))throw e;
+       const prior=w.timeframe;
+       w.forecastButton.disabled=true;w.forecastButton.textContent='讀取中';
+       if(prior==='1W'){
+         await window.LIQ_WEEKLY_HISTORY?.ensure(w.symbol);
+         for(let step=0;step<3&&(window.LIQ_WEEKLY_HISTORY?.getWeeks(w.symbol)||[]).length<45;step++){
+           const ok=await window.LIQ_WEEKLY_HISTORY?.loadOlder(w.symbol);if(!ok)break;
+         }
+       }else await window.LIQ_CHART_API?.primeVisibleHistory?.(w.symbol,prior);
+       if(w.symbol+'|'+w.timeframe!==key||!w.el.isConnected)return;
+       w.dirty=true;render(w,true);
+       result=w.dwController.toggleAnalog();
+     }
+     w.forecastButton.classList.add('active');
+     w.forecastButton.title=`BTC ${w.timeframe} 歷史類比：${result.candidates} 個歷史候選，形狀距離 ${result.distance.toFixed(2)}｜再按一下還原`;
+   }catch(e){
+     const message='歷史推演未啟動：'+String(e?.message||e);
+     announce(message); // Existing workspace notices; no fabricated forecast.
+     if(w.plot){let node=w.plot.querySelector('.tck-analog-error');if(!node){node=document.createElement('div');node.className='tck-analog-error';w.plot.append(node);}node.textContent=message;setTimeout(()=>node.remove(),6500);}
+   }finally{w.forecastButton.disabled=false;w.forecastButton.textContent='⌁ 推演';}
  }
  function updateTab(w){
    w.tab.textContent='▧ '+window.AxisFlowSymbol.display(w.symbol)+' '+w.timeframe+(w.minimized?' ↥':'');
@@ -256,7 +287,10 @@
    w.ma3Button=makeButton('chart-ma3-toggle','MA3','MA3 開關',()=>{
      w.showMA3=!w.showMA3;syncMA3(w);saveMA3();w.dirty=true;schedule(w,0);
    });
-   syncMA3(w);indicators.append(w.indicator,w.ma3Button);
+   w.forecastButton=makeButton('chart-analog-toggle','⌁ 推演','BTC 歷史相似型態推演（STUMPY 概念，非 AI 直接預測）',()=>{activate(w);void toggleBTCAnalog(w);});
+   w.forecastButton.setAttribute('aria-pressed','false');
+   w.forecastButton.hidden=w.symbol!=='BTC';
+   syncMA3(w);indicators.append(w.indicator,w.ma3Button,w.forecastButton);
    head.append(label,indicators,buttons);
    w.plot=document.createElement('div');w.plot.className='radar-area radar-area-4h';w.plot.dataset.chartPlot=uid;
    el.append(head,w.plot);
@@ -303,7 +337,7 @@
    grip.addEventListener('pointerup',finishGrip);grip.addEventListener('pointercancel',finishGrip);
    const period=document.createElement('select');period.title='圖表 K 線週期';period.setAttribute('aria-label','圖表週期');
    for(const [value,txt] of [['4H','4H'],['1D','1D'],['1W','1W']]){const opt=document.createElement('option');opt.value=value;opt.textContent=txt;period.append(opt);}period.value=w.timeframe;
-   period.addEventListener('change',()=>{activate(w);w.timeframe=period.value;w.viewCount=w.timeframe==='1W'?48:w.timeframe==='1D'?45:84;w.viewOffset=0;w.priceView=null;w.pricePan=0;w.priceScale=1;w.dirty=true;schedule(w,0);updateTabs();
+   period.addEventListener('change',()=>{activate(w);w.dwController?.clearAnalog(false);w.forecastButton?.classList.remove('active');w.timeframe=period.value;w.viewCount=w.timeframe==='1W'?48:w.timeframe==='1D'?45:84;w.viewOffset=0;w.priceView=null;w.pricePan=0;w.priceScale=1;w.dirty=true;schedule(w,0);updateTabs();
      window.LIQ_WEEKLY_HISTORY?.focus(w.timeframe==='1W'?w.symbol:null);save();});
    const mode=document.createElement('select');mode.title='K 線或收盤價折線';mode.setAttribute('aria-label','圖表型態');
    for(const [value,txt] of [['candles','K線'],['line','折線']]){const opt=document.createElement('option');opt.value=value;opt.textContent=txt;mode.append(opt);}mode.value=w.displayMode;
@@ -412,7 +446,7 @@
    }
    if(!w){w=[...windows].reverse().find(x=>!x.locked)||create(symbol);}
    if(!w){announce('請先解鎖或關閉其中一張圖表');return false;}
-   if(w.symbol!==symbol){w.dwController?.reset();w.dwToolButtons?.forEach((b,k)=>b.classList.toggle('active',k==='select'));
+   if(w.symbol!==symbol){w.dwController?.clearAnalog(false);w.dwController?.reset();w.dwToolButtons?.forEach((b,k)=>b.classList.toggle('active',k==='select'));
      w.haSelected=null;w.mouseSignalPreview=null;w.symbol=symbol;w.viewOffset=0;w.priceView=null;w.pricePan=0;w.priceScale=1;w.viewCount=w.timeframe==='1W'?48:w.timeframe==='1D'?45:84;
      w.onDrawingChanged?.();w.el.setAttribute('aria-label',window.AxisFlowSymbol.display(symbol)+' 浮動 '+w.timeframe+' 圖表');w.dirty=true;}
    // Deep 4H history remains fully on demand: never fetch 300 bars on a plain list click.
