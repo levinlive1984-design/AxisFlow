@@ -42,15 +42,17 @@ def main():
     button=pg.locator('.chart-analog-toggle:not(.chart-stumpy-toggle)').first
     button.evaluate('el=>el.click()')
     pg.wait_for_function("LIQ_WORKSPACE.getActiveWindow().dwController.analogActive === true",timeout=10000)
-    state=pg.evaluate('''() => ({engine:LIQ_WORKSPACE.getActiveWindow().dwController.analogEngine,bars:LIQ_WORKSPACE.getActiveWindow().dwController.analogResult.bars.length,summary:document.querySelector('.tck-analog-info')?.textContent,badge:document.querySelector('.tck-analog-info')?.getBoundingClientRect().toJSON(),button:document.querySelector('.chart-analog-toggle:not(.chart-stumpy-toggle)')?.getBoundingClientRect().toJSON(),error:window.fixtureErrors})''')
+    state=pg.evaluate('''() => ({engine:LIQ_WORKSPACE.getActiveWindow().dwController.analogEngine,bars:LIQ_WORKSPACE.getActiveWindow().dwController.analogResult.bars.length,summary:document.querySelector('.tck-analog-info')?.textContent,badge:document.querySelector('.tck-analog-info')?.getBoundingClientRect().toJSON(),badgeClientHeight:document.querySelector('.tck-analog-info')?.clientHeight,badgeScrollHeight:document.querySelector('.tck-analog-info')?.scrollHeight,button:document.querySelector('.chart-analog-toggle:not(.chart-stumpy-toggle)')?.getBoundingClientRect().toJSON(),error:window.fixtureErrors})''')
     assert state['engine']=='js' and state['bars']==8,state
-    assert symbol in state['summary'] and tf in state['summary'],state
-    assert ('看漲' in state['summary'] or '看跌' in state['summary']),state
-    assert '歷史回測命中' in state['summary'] and '相似片段' in state['summary'],state
-    assert '上漲率' not in state['summary'] and 'MA3' not in state['summary'],state
+    assert symbol in state['summary'] and ('4小時圖' if tf=='4H' else '日線圖' if tf=='1D' else '週線圖') in state['summary'],state
+    assert ('預測未來'+('32小時' if tf=='4H' else '8天' if tf=='1D' else '8週')) in state['summary'],state
+    assert ('上漲' in state['summary'] or '下跌' in state['summary']),state
+    assert '歷史預測成功率' in state['summary'] and '參考歷史：' in state['summary'],state
+    assert '8K' not in state['summary'] and '相似片段' not in state['summary'] and 'MA3' not in state['summary'],state
     assert state['button']['x']>=0 and state['button']['x']+state['button']['width']<=width+1,('button clipping',width,state)
     assert state['badge']['x']>=0 and state['badge']['x']+state['badge']['width']<=width+1,('badge clipping',width,state)
-    if symbol=='ETH':pg.screenshot(path=str(ROOT.parent/'checks'/f'rc39_ETH_{width}.png'))
+    assert state['badgeScrollHeight']<=state['badgeClientHeight']+1,('text clipping',width,state)
+    if symbol=='ETH':pg.screenshot(path=str(ROOT.parent/'checks'/f'rc40_ETH_{width}.png'))
     button.evaluate('el=>el.click()');pg.wait_for_timeout(130)
     after=pg.evaluate('LIQ_WORKSPACE.getActiveWindow().dwController.chart.timeScale().getVisibleLogicalRange()')
     assert after==before,('range mismatch',symbol,tf,before,after)

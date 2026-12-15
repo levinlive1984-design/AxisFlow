@@ -51,18 +51,18 @@ with sync_playwright() as p:
    o=page.locator('.chart-stumpy-toggle').first
    print("STEP js click",width,tf,flush=True);j.click(timeout=6000);page.wait_for_timeout(260)
    jsstate=page.evaluate('''({engine:LIQ_WORKSPACE.getActiveWindow().dwController.analogEngine,label:document.querySelector('.tck-analog-info')?.textContent,match:LIQ_WORKSPACE.getActiveWindow().dwController.analogResult.matches.map(x=>x.startIndex),rate:LIQ_WORKSPACE.getActiveWindow().dwController.analogResult.historicalRatePct})''')
-   assert jsstate['engine']=='js' and '歷史回測命中' in jsstate['label'],jsstate
-   assert '相似片段' in jsstate['label'],'JS 片段來源缺失'
+   assert jsstate['engine']=='js' and '歷史預測成功率' in jsstate['label'],jsstate
+   assert '參考歷史：' in jsstate['label'],'JS 片段來源缺失'
    if width==390: assert page.locator('.tck-analog-info').is_visible(),'手機沒有推演資訊'
    if tf=='1D' and width==1366:
     folder=ROOT.parent/'checks';folder.mkdir(exist_ok=True)
     page.screenshot(path=str(folder/'rc38_JS_1366.png'))
    print("STEP official click",width,tf,flush=True);o.click(timeout=6000);page.wait_for_function("LIQ_WORKSPACE.getActiveWindow().dwController.analogEngine === 'stumpy'",timeout=30000)
    state=page.evaluate('''({engine:LIQ_WORKSPACE.getActiveWindow().dwController.analogEngine,label:document.querySelector('.tck-analog-info')?.textContent,bars:LIQ_WORKSPACE.getActiveWindow().dwController.analogResult.bars.length,prev:document.querySelector('.tck-analog-official')?.textContent,buttons:[...document.querySelectorAll('.chart-analog-toggle')].map(e=>e.getAttribute('aria-pressed'))})''')
-   assert state['engine']=='stumpy' and state['bars']==8 and '歷史回測命中' in state['label'] and state['buttons']==['false','true'],state
+   assert state['engine']=='stumpy' and state['bars']==8 and '歷史預測成功率' in state['label'] and state['buttons']==['false','true'],state
    official_stats=page.evaluate('''({match:LIQ_WORKSPACE.getActiveWindow().dwController.analogResult.matches.map(x=>x.startIndex),rate:LIQ_WORKSPACE.getActiveWindow().dwController.analogResult.historicalRatePct})''')
    assert official_stats['match']==jsstate['match'] and official_stats['rate']==jsstate['rate'],('candidate mismatch',tf,jsstate,official_stats)
-   assert '相似片段' in state['label'],'官方 STUMPY 片段來源缺失'
+   assert '參考歷史：' in state['label'],'官方 STUMPY 片段來源缺失'
    if tf=='1D':
     out=ROOT.parent/'checks';out.mkdir(exist_ok=True)
     page.screenshot(path=str(out/f'rc38_official_STUMPY_{width}.png'),full_page=False)

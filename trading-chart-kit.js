@@ -125,7 +125,7 @@ class Controller{
      if(engine==='stumpy')this.analogInfo.classList.add('tck-analog-official');
      const summary=mk('div','tck-analog-headline',this.analogInfo);
      summary.textContent=window.AxisFlowStumpyAnalog.formatSummary(result,window.AxisFlowSymbol?.display?.(this.w.symbol)||this.w.symbol,this.w.timeframe);
-     this.analogInfo.title='依歷史最佳相似片段推演後續 8 根 K；百分比是歷史逐步回測的方向命中率，不是未來發生機率，也不是交易勝率。';
+     this.analogInfo.title='根據過去相似行情推測未來漲跌。顯示的是歷史回測中方向猜對的比例，不代表這次預測成功的機率，也不是交易勝率。';
      this.analogInfo.setAttribute('role','status');
      this.analogZone=mk('div','tck-analog-zone',this.layer);this.analogZone.setAttribute('aria-hidden','true');
      this.analogActive=true;this.analogEngine=engine;this.analogResult=result;this.analogReferenceTime=this.rows.at(-1)?.time;
