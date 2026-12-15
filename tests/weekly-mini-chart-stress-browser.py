@@ -37,9 +37,9 @@ with sync_playwright() as p:
   raise
  elapsed=time.perf_counter()-start
  counts=page.evaluate('''()=>({rows:document.querySelectorAll('#rows tr').length,svg:document.querySelectorAll('.weekly-mini svg').length,warm:window._warm.length,docScroll:document.documentElement.scrollWidth>innerWidth,tableScroll:document.querySelector('.gridbox').scrollWidth>document.querySelector('.gridbox').clientWidth})''')
- assert counts=={'rows':N,'svg':N,'warm':N,'docScroll':False,'tableScroll':True},counts
+ assert counts=={'rows':N,'svg':N,'warm':N,'docScroll':False,'tableScroll':False},counts
  assert not errors,errors
- page.locator('th[data-sort="weeklyCount"] button').click()
+ page.locator('th[data-sort="weeklyRank"] button').click()
  assert page.locator('#rows tr').count()==N
- print(f'PASS: {N} OHLCV contracts, {N} SVG mini weekly charts, one Pionex daily warm per contract, table scroll, sorted render; elapsed {elapsed:.2f}s; browser errors={len(errors)}')
+ print(f'PASS: {N} OHLCV contracts, {N} SVG mini weekly charts, one Pionex daily warm per contract, no desktop table overflow, sorted render; elapsed {elapsed:.2f}s; browser errors={len(errors)}')
  page.close();browser.close()
