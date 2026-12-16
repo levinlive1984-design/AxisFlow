@@ -1,6 +1,8 @@
 # AxisFlow — Market Structure & Intelligence
 
-目前版本：**v1.0.0-rc.24**（全頁符號顯示統一取 Pionex `contract.symbol`，而非 `baseCurrency`）。本次驗收見 `RC24_PIONEX_SYMBOL_DISPLAY_REPORT.md`。
+目前版本：**v1.0.0-rc.42**：新增底部「美股攻防指數」按鈕，首次點擊才載入獨立 MRI 頁面，沿用恐懼與貪婪的 1020 × 660px 卡片上限。主 Worker、MRI Worker、資料來源、既有圖表均不修改。
+
+歷史版本：**v1.0.0-rc.24**（全頁符號顯示統一取 Pionex `contract.symbol`，而非 `baseCurrency`）。本次驗收見 `RC24_PIONEX_SYMBOL_DISPLAY_REPORT.md`。
 
 MCP 獨立版本：**v1.0.0-rc.10**（唯一 MA3 規則與網頁 rc.21 一致；新增獨立規則查詢）。部署見 `mcp/README.md`。
 

@@ -1,0 +1,18 @@
+/* Reuse the original fg capsule and popover rules. Scope all differences to MRI. */
+#mriPanel.fg-click-open{background:#101116!important;border-color:#426787!important}
+#mriPanel iframe{background:#101116}
+#mriPanel::before{box-shadow:none}
+#mriTrigger[aria-expanded="true"]{background:#1b4a59;color:#fff4b2;border-color:#d5b863}
+/* The terminal strip is decorative (pointer-events:none), but its background
+   must not cover the additional capsule on phones. */
+@media(min-width:631px) and (max-width:760px){
+ .radar-workspace #terminalStatus.terminal-status{width:clamp(0px,calc(100vw - 494px),220px)!important}
+}
+@media(max-width:630px){
+ .radar-workspace #terminalStatus.terminal-status{right:240px!important;min-width:0}
+}
+@media(max-width:400px){
+ .radar-workspace #workspaceFooter{gap:4px;padding-inline:5px}
+ .radar-workspace #workspaceFooter .header-status{gap:3px}
+ .radar-workspace #workspaceFooter .header-status button:not(#axisMusicTrigger){padding-inline:5px}
+}
