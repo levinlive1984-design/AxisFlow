@@ -321,12 +321,7 @@
    w.ma3Button=makeButton('chart-ma3-toggle','MA3','MA3 開關',()=>{
      w.showMA3=!w.showMA3;syncMA3(w);saveMA3();w.dirty=true;schedule(w,0);
    });
-   w.forecastButton=makeButton('chart-analog-toggle','◈ 型態推演','歷史相似型態推演｜8 根 K 線｜非未來保證',()=>{activate(w);void togglePatternForecast(w);});
-   w.forecastButton.setAttribute('aria-pressed','false');
-   w.forecastButton.hidden=false;
-   w.officialButton=makeButton('chart-analog-toggle chart-stumpy-toggle','STUMPY','BTC 官方 Python STUMPY.mass｜完整距離輪廓與 JS 公平樣本比較',()=>{activate(w);void toggleBTCOfficial(w);});
-   w.officialButton.setAttribute('aria-pressed','false');w.officialButton.hidden=!officialStumpyEnabled||w.symbol!=='BTC';
-   syncMA3(w);indicators.append(w.indicator,w.ma3Button,w.forecastButton,w.officialButton);
+   syncMA3(w);indicators.append(w.indicator,w.ma3Button);
    head.append(label,indicators,buttons);
    w.plot=document.createElement('div');w.plot.className='radar-area radar-area-4h';w.plot.dataset.chartPlot=uid;
    el.append(head,w.plot);
