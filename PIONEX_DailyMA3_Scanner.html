@@ -154,6 +154,44 @@ td.week-chart-cell{padding:6px 8px}
 @media(max-width:960px){#rows{grid-template-columns:minmax(0,1fr)}#rows tr{grid-template-rows:62px 357px}}
 @media(max-width:620px){body{padding:10px}.scanner-sortbar{padding:9px;gap:8px}.scanner-sortbar label{flex:1 1 auto}.scanner-sortbar select{min-width:0;width:min(100%,210px)}.scan-sort-help{flex:1 1 100%;margin-left:0}#rows tr{grid-template-rows:55px 423px;padding:0 8px 8px}#rows td:nth-child(1) a{font-size:18px}#rows td:nth-child(2){font-size:16px;gap:5px}#rows td:nth-child(3),#rows td:nth-child(4),#rows td:nth-child(6),#rows td:nth-child(7){width:48%;height:27px;padding:2px 4px}#rows td:nth-child(3){top:66px;left:2%;border-radius:5px 0 0 0}#rows td:nth-child(4){top:66px;left:50%;border-radius:0 5px 0 0}#rows td:nth-child(7){top:94px;left:2%;border-radius:0 0 0 5px}#rows td:nth-child(6){top:94px;left:50%;border-radius:0 0 5px 0}#rows td:nth-child(3)::before,#rows td:nth-child(4)::before,#rows td:nth-child(6)::before,#rows td:nth-child(7)::before{font-size:10px}#rows .ma3-cell .ma3-tile{width:76px;height:21px}#rows td.week-chart-cell .scan-chart-legend{bottom:4px;right:6px;font-size:9px}#rows td.week-chart-cell::before{bottom:20px;left:7px;font-size:9px}}
 
+/* rc.50: exact user-exported HYPE layout JSON values. Layout ONLY; source data,
+   MA3 classification, weekly stages and scanner/sort/CSV are unchanged. */
+#rows tr{grid-template-rows:62px 357px;padding:0 14px 14px;border-radius:13px;contain-intrinsic-size:auto 433px}
+#rows td:nth-child(1) a{font-size:22px}
+#rows td:nth-child(2){font-size:20px}
+#rows td.week-chart-cell{border-radius:9px}
+#rows td.week-chart-cell .weekly-mini{border-radius:9px}
+#rows td.week-chart-cell::after{content:'';position:absolute;z-index:1;top:0px;left:0px;right:0px;height:21px;border-radius:0px;background:rgba(6,25,39,0.3);backdrop-filter:blur(0px);pointer-events:none}
+#rows td:nth-child(3),#rows td:nth-child(4),#rows td:nth-child(6),#rows td:nth-child(7){top:62px;width:calc(25% - 7.0px);height:21px;padding:0 4px;gap:4px;background:transparent;overflow:hidden;font-size:14px;align-items:center}
+#rows td:nth-child(3){left:14px}
+#rows td:nth-child(4){left:calc(25% + 7.0px)}
+#rows td:nth-child(7){left:50%}
+#rows td:nth-child(6){left:calc(75% - 7.0px)}
+#rows td:nth-child(3)::before,#rows td:nth-child(4)::before,#rows td:nth-child(6)::before,#rows td:nth-child(7)::before{font-size:14px;font-weight:550;line-height:1.15}
+#rows .ma3-cell .ma3-tile{height:min(20px,21px);width:75px}
+#rows .ma3-text{font-size:14px}
+#rows td.mid-slope-cell{font-size:14px}
+#rows .week-stage{font-size:clamp(10px,.95vw,14px);min-height:20px;padding:1px 4px;line-height:1.05}
+#rows td.week-chart-cell::before{bottom:0px;font-size:12px}
+#rows td.week-chart-cell .scan-chart-legend{bottom:0px;font-size:12px}
+#rows td.week-chart-cell .weekly-mini:hover::after{opacity:0.75}
+@media(max-width:960px){#rows tr{grid-template-rows:62px 357px}}
+@media(max-width:620px){
+ #rows tr{grid-template-rows:55px 357px;padding:0 8px 8px}
+ #rows td:nth-child(3),#rows td:nth-child(4),#rows td:nth-child(6),#rows td:nth-child(7){width:calc(50% - 8px);height:21px;padding:0 3px}
+ #rows td:nth-child(3){top:55px;left:8px;border-radius:0}
+ #rows td:nth-child(4){top:55px;left:50%;border-radius:0}
+ #rows td:nth-child(7){top:76px;left:8px;border-radius:0}
+ #rows td:nth-child(6){top:76px;left:50%;border-radius:0}
+ #rows td:nth-child(3)::before,#rows td:nth-child(4)::before,#rows td:nth-child(6)::before,#rows td:nth-child(7)::before{font-size:11px}
+ #rows td.mid-slope-cell,#rows .ma3-text{font-size:12px}
+ #rows .week-stage{font-size:11px}
+ #rows td.week-chart-cell::after{height:42px}
+ /* Both legends remain visible without colliding on narrow screens. */
+ #rows td.week-chart-cell::before{bottom:18px;left:7px;font-size:12px}
+ #rows td.week-chart-cell .scan-chart-legend{bottom:0;right:6px;font-size:12px}
+}
+
 </style>
 <script src="./config.js?v=1.0.0-rc.24"></script><script src="./monitor-engine.js?v=0.3.22"></script>
 <script src="./ma3-matrix.js?v=1.0.0-rc.25"></script>
@@ -164,7 +202,7 @@ td.week-chart-cell{padding:6px 8px}
 <script src="./weekly-mini-chart.js?v=1.0.0-rc.34"></script>
 </head>
 <body><main class="shell">
-<div class="scanner-topline"><header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 × 週 MA3 掃描器 <small class="sm">v1.0.0-rc.49</small></h1></header>
+<div class="scanner-topline"><header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 × 週 MA3 掃描器 <small class="sm">v1.0.0-rc.50</small></h1></header>
 <div class="controls"><button id="run" class="primary">立即掃描全部</button><button id="stop" disabled>停止</button><button id="csv" disabled>匯出 MA3 CSV</button><div class="midstate-filter" role="group" aria-label="日中軌斜率篩選"><span class="midstate-title">日中軌：</span><label class="sm flat"><input type="checkbox" name="midState" value="flat" checked> 平緩</label><label class="sm up"><input type="checkbox" name="midState" value="rising"> 上斜</label><label class="sm turn"><input type="checkbox" name="midState" value="flattening"> 下降走平</label><label class="sm down"><input type="checkbox" name="midState" value="falling"> 下斜</label></div></div></div>
 <div class="scanner-subline"><p class="subtitle">Axis Flow 共用日 MA3／週 MA3 引擎｜沿用 Pionex 日 K、TradingView PIONEX 盤中行情，固定追蹤最近 8 週突破記憶</p><span id="stamp" class="sm"></span></div>
 <div class="scanner-sortbar" role="group" aria-label="掃描結果排序"><label for="scannerSort">排列方式 <select id="scannerSort" aria-label="掃描器排序"><optgroup label="主要排序"><option value="priceGap">日 MA3 排序</option><option value="weekGapPct">週 MA3 排序</option><option value="weeklyRank" selected>週線續勢排序</option></optgroup><optgroup label="原版欄位排序"><option value="symbol">幣種排序</option><option value="price">現價排序</option><option value="midSlope">日中軌斜率排序</option></optgroup></select></label><button type="button" id="sortReverse" title="沿用原版升冪／降冪與黃紫圓點排序規則">升／降切換</button><span class="scan-sort-help">雙欄大圖 · 按原版規則排序 · 滑入圖表顯示虛線</span></div>
@@ -193,6 +231,60 @@ const DAY=86400000, Engine=window.SStateMonitorEngine, Matrix=window.AxisFlowMA3
 const Identity=window.AxisFlowSymbol;
 const state={cancel:false,running:false,universe:[],done:0,failed:0,live:0,matched:[],messages:[],scanTime:0,found:new Set(),sort:{key:'weeklyRank',dir:'asc'}};
 const tpe=ms=>new Date(ms).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+// rc.50: Apply the approved HYPE JSON in exact CSS pixel units to each weekly
+// chart, without non-uniform SVG stretching. Eight candles, MA3 values and
+// original breakout/pullback flags still come exclusively from Mini.buildGeometry.
+const CHART_LAYOUT=Object.freeze({"overlay":{"height":21,"opacity":0.3,"top":0,"side":0,"radius":0,"blur":0,"fontSize":14,"tileWidth":75},"ma3Line":{"width":2,"opacity":1,"color":"#f43eaa","verticalShift":0},"signals":{"yellowSize":10,"purpleSize":10,"ringStroke":2,"yOffset":-15,"bottom":25,"xOffset":0,"yellowColor":"#ffe04b","purpleColor":"#c2a0ea"},"chart":{"height":355,"candleWidth":30,"candleStroke":2,"wickWidth":2,"candleScale":1,"plotTop":0,"focusWidth":85,"focusOpacity":0.53,"focusDash":9,"hoverOpacity":0.75},"card":{"radius":13,"padding":14,"headerHeight":62,"nameSize":22,"priceSize":20,"chartRadius":9,"legendBottom":0,"legendSize":12}});
+let weeklyPaintQueue=[];
+function tunedEl(tag,props){
+ const out=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const [key,value] of Object.entries(props))out.setAttribute(key,String(value));
+ return out;
+}
+function paintActualWeeklyChart(box,weeks,commonSize){
+ const svg=box?.querySelector('svg');if(!svg)return;
+ const w=Math.max(100,commonSize?.width||box.clientWidth),h=CHART_LAYOUT.chart.height;
+ const g=Mini.buildGeometry(weeks),settings=CHART_LAYOUT;
+ const margin=Math.max(20,Math.min(50,w*.06));
+ const x=i=>margin+(w-margin*2)*i/7;
+ const yTop=34+settings.chart.plotTop;
+ const yEnd=h-Math.max(62,settings.signals.bottom-settings.signals.yOffset+30)+settings.chart.plotTop;
+ const y=yValue=>yTop+(yValue-5)/53*(yEnd-yTop);
+ const yc=(val,mid)=>y(mid)+(y(val)-y(mid))*settings.chart.candleScale;
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ svg.setAttribute('preserveAspectRatio','none');
+ svg.replaceChildren();
+ if(g.candles.at(-1)?.provisional){
+  const fw=settings.chart.focusWidth;
+  svg.append(tunedEl('rect',{x:w-fw-7,y:9,width:fw,height:h-24,rx:8,fill:'none',stroke:'#82aec1','stroke-width':2.3,'stroke-dasharray':`${settings.chart.focusDash} ${settings.chart.focusDash*.72}`,opacity:settings.chart.focusOpacity}));
+ }
+ g.candles.forEach((b,i)=>{
+  const tone=b.rising?'#4be0b5':b.falling?'#f07890':'#bbc8d5';
+  const mid=b.bodyY+b.bodyHeight/2;
+  const top=yc(b.bodyY,mid),end=yc(b.bodyY+b.bodyHeight,mid);
+  svg.append(tunedEl('line',{x1:x(i),y1:yc(b.wickTop,mid),x2:x(i),y2:yc(b.wickBottom,mid),stroke:tone,'stroke-width':settings.chart.wickWidth,'stroke-opacity':b.provisional?.78:1}));
+  svg.append(tunedEl('rect',{x:x(i)-settings.chart.candleWidth/2,y:top,width:settings.chart.candleWidth,height:Math.max(2,end-top),rx:1,fill:b.rising?'#126c59':b.falling?'#823149':'#66788b',stroke:tone,'stroke-width':settings.chart.candleStroke,'stroke-opacity':b.provisional?.8:1}));
+ });
+ // Preserve the original MA3 prices and chronological order: only render style changes.
+ svg.append(tunedEl('polyline',{points:g.maPoints.map((p,i)=>`${x(i).toFixed(2)},${(y(p.y)+settings.ma3Line.verticalShift).toFixed(2)}`).join(' '),fill:'none',stroke:settings.ma3Line.color,'stroke-width':settings.ma3Line.width,'stroke-linecap':'round','stroke-linejoin':'round',opacity:settings.ma3Line.opacity}));
+ const markY=h-settings.signals.bottom+settings.signals.yOffset;
+ g.candles.forEach((b,i)=>{
+  if(b.breakout)svg.append(tunedEl('circle',{cx:x(i)+settings.signals.xOffset,cy:markY,r:settings.signals.yellowSize/2,fill:settings.signals.yellowColor,stroke:'#18303e','stroke-width':.6}));
+  else if(b.pullback)svg.append(tunedEl('circle',{cx:x(i)+settings.signals.xOffset,cy:markY,r:settings.signals.purpleSize/2,fill:'none',stroke:settings.signals.purpleColor,'stroke-width':settings.signals.ringStroke}));
+ });
+ svg.append(tunedEl('line',{class:'weekly-hover-guide',x1:2,x2:w-2,y1:yTop,y2:yTop,stroke:'#d3effa','stroke-width':.9,'stroke-dasharray':'4 3','stroke-opacity':settings.chart.hoverOpacity,opacity:0}));
+}
+function repaintWeeklyCharts(){
+ if(!weeklyPaintQueue.length)return;
+ // Both columns use the same width, so measure once to avoid forcing 400+
+ // synchronous reflows during progressive scanner updates.
+ const first=weeklyPaintQueue[0][0],width=first.clientWidth;
+ if(width<100)return;
+ for(const [box,weeks] of weeklyPaintQueue)paintActualWeeklyChart(box,weeks,{width});
+}
+if(typeof ResizeObserver==='function')new ResizeObserver(()=>requestAnimationFrame(repaintWeeklyCharts)).observe(document.querySelector('.gridbox'));
+else window.addEventListener('resize',()=>requestAnimationFrame(repaintWeeklyCharts));
+
 
 function log(s){state.messages.push(`${tpe(Date.now())} ${s}`);if(state.messages.length>160)state.messages.shift();$('diag').textContent=state.messages.join('\n');}
 function status(s){$('status').textContent=s;}
@@ -306,7 +398,7 @@ function setSort(key){
  const dir=state.sort.key===key?(state.sort.dir==='asc'?'desc':'asc'):(key==='weeklyRank'?'asc':numericKeys.has(key)?'desc':'asc');
  state.sort={key,dir};updateSortHeaders();render();
 }
-function render(){const arr=sortedMatches();
+function render(){const arr=sortedMatches();weeklyPaintQueue=[];
  hideWeeklyTip();UI.close();const root=$('rows');root.replaceChildren();if(!arr.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent=document.querySelector('input[name="midState"]:checked')?'目前沒有符合所選日中軌斜率的標的（資料不足不計入）':'目前未勾選任何日中軌斜率，請至少選擇一項';tr.append(td);root.append(tr);$('csv').disabled=true;return;}
  for(const a of arr){const tr=document.createElement('tr');
   const node=(v,cls='')=>{const td=document.createElement('td');if(cls)td.className=cls;td.textContent=v;tr.append(td);return td;};
@@ -317,7 +409,7 @@ function render(){const arr=sortedMatches();
   const chartTd=document.createElement('td');chartTd.className='week-chart-cell';
   const miniLabel=a.weekly?`${a.base} 最近8週週K與週MA3：${a.weekly.breakoutLabel}；${a.weekly.label}；最右為本週盤中`:`${a.base}：週 K 資料不足`;
   if(a.weekly?.miniWeeks?.length===8){
-   try{const wide=Mini.render(a.weekly.miniWeeks,{label:miniLabel});wide.querySelector('svg')?.setAttribute('preserveAspectRatio','none');chartTd.append(wide);}
+   try{const wide=Mini.render(a.weekly.miniWeeks,{label:miniLabel});chartTd.append(wide);weeklyPaintQueue.push([wide,a.weekly.miniWeeks]);}
    catch(e){const missing=document.createElement('span');missing.className='weekly-mini-missing';missing.textContent='—';missing.setAttribute('aria-label','近8週週K資料不足：'+e.message);chartTd.append(missing);}
   }else{const missing=document.createElement('span');missing.className='weekly-mini-missing';missing.textContent='—';missing.setAttribute('aria-label','近8週週K資料不足：'+(a.weeklyError||'週 K 歷史不足'));chartTd.append(missing);}
   tr.append(chartTd);
@@ -330,6 +422,7 @@ function render(){const arr=sortedMatches();
   root.append(tr);
  }
  $('csv').disabled=false;
+ repaintWeeklyCharts();
 }
 async function pooled(items,n,fn){let next=0;await Promise.all(Array.from({length:n},async(_,i)=>{if(i)await pause(i*60);while(!state.cancel){const k=next++;if(k>=items.length)break;await fn(items[k],k);if(next<items.length)await pause(180);}}));}
 async function run(){if(state.running)return;state.running=true;state.cancel=false;state.done=0;state.failed=0;state.live=0;state.matched=[];state.universe=[];state.messages=[];state.scanTime=Date.now();lastPreview=0;$('stamp').textContent='開始 '+tpe(state.scanTime);$('total').textContent='—';$('diag').textContent='尚無紀錄';$('rows').innerHTML='<tr><td colspan="7">正在取得 TradingView PIONEX 全市場資料…</td></tr>';$('run').disabled=true;$('stop').disabled=false;$('csv').disabled=true;progress();
@@ -358,7 +451,7 @@ function showWeeklyTip(badge){
 function hideWeeklyTip(){weeklyTip.hidden=true;}
 // Stage badges retain the detailed timeline tooltip. Mini SVG only has a
 // cursor-following horizontal guide; its old tooltip is deliberately removed.
-function moveMiniCrosshair(mini,e){Mini.moveGuide(mini,e.clientY);const r=mini.getBoundingClientRect();mini.style.setProperty('--hover-x',Math.max(0,Math.min(r.width,e.clientX-r.left))+'px');}
+function moveMiniCrosshair(mini,e){const r=mini.getBoundingClientRect(),guide=mini.querySelector('.weekly-hover-guide');if(guide){const y=Math.max(0,Math.min(r.height,e.clientY-r.top));guide.setAttribute('y1',y);guide.setAttribute('y2',y);guide.setAttribute('opacity','1');}mini.style.setProperty('--hover-x',Math.max(0,Math.min(r.width,e.clientX-r.left))+'px');}
 $('rows').addEventListener('pointerover',e=>{const stage=e.target.closest('.week-stage');if(stage)showWeeklyTip(stage);const mini=e.target.closest('.weekly-mini');if(mini)moveMiniCrosshair(mini,e);});
 $('rows').addEventListener('pointermove',e=>{const mini=e.target.closest('.weekly-mini');if(mini)moveMiniCrosshair(mini,e);});
 $('rows').addEventListener('pointerout',e=>{const stage=e.target.closest('.week-stage');if(stage&&!stage.contains(e.relatedTarget))hideWeeklyTip();const mini=e.target.closest('.weekly-mini');if(mini&&!mini.contains(e.relatedTarget))Mini.hideGuide(mini);});
