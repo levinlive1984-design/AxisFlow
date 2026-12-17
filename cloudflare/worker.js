@@ -845,12 +845,17 @@ function cleanMonitorPriceAlert(row){
   // Legacy threshold alerts have no explicit crossing state. Do not immediately
   // trigger them on the first post-upgrade observation; they must first arm.
   const armed=row.armed===true && Number.isFinite(previous)&&previous>0;
+  const source=row.source==='MA3_4H'?'MA3_4H':'PRICE';
+  const lastCandle=Number(row.last_candle_open),triggeredCandle=Number(row.triggered_candle_open);
   return {
     id:safeMemoText(row.id,80)||crypto.randomUUID(),
-    symbol,type,target_price:target,direction,
+    symbol,type,target_price:target,direction,source,
+    note:safeMemoText(row.note,160),
     created_price:Number.isFinite(createdPrice)&&createdPrice>0?createdPrice:null,
     created_at:safeMemoText(row.created_at,40)||new Date().toISOString(),
     last_price:Number.isFinite(previous)&&previous>0?previous:null,
+    last_candle_open:source==='MA3_4H'&&Number.isFinite(lastCandle)&&lastCandle>0?lastCandle:null,
+    triggered_candle_open:source==='MA3_4H'&&Number.isFinite(triggeredCandle)&&triggeredCandle>0?triggeredCandle:null,
     armed,
     pending_delivery:row.pending_delivery===true
   };
@@ -869,29 +874,70 @@ async function writeMonitorPriceAlerts(env,alerts){
   await env.JSON_BUCKET.put(MONITOR_PRICE_ALERTS_KEY,JSON.stringify(payload,null,2),{httpMetadata:{contentType:"application/json; charset=utf-8"}});
   return payload;
 }
+// Pionex 4H candles are timestamped by OPEN time in UTC.  The 20:00
+// Asia/Taipei candle is confirmed only at 00:00 the following day.
+const MONITOR_ALERT_4H_MS=4*60*60*1000;
+function latestConfirmed4HStart(now=Date.now()){
+  return Math.floor(now/MONITOR_ALERT_4H_MS)*MONITOR_ALERT_4H_MS-MONITOR_ALERT_4H_MS;
+}
+async function loadClosed4HMa3(env,symbol,now=Date.now()){
+  // Fetch official completed Pionex OHLC, not the TradingView close-price scan.
+  // Do not use the 12-hour R2 K-line cache for newly completed 4H alerts.
+  // The 4H CHART displays projected DAILY MA3, not SMA of three 4H closes.
+  // Reuse its semantics: two prior completed 1D closes plus the latest
+  // confirmed 4H close of the ongoing UTC day (Asia/Taipei 08:00 reset).
+  const [four,daily]=await Promise.all([
+    fetchMonitorKlines(symbol,"4H",48,null,env),
+    fetchMonitorKlines(symbol,"1D",30,null,env)
+  ]);
+  const dayMs=24*60*60*1000,cutoff=latestConfirmed4HStart(now);
+  const readRows=list=>[...new Map(list.map(b=>({t:Number(b.time)<1e12?Number(b.time)*1000:Number(b.time),c:Number(b.close)}))
+    .filter(b=>Number.isFinite(b.t)&&Number.isFinite(b.c)&&b.c>0).map(b=>[b.t,b])).values()].sort((a,b)=>a.t-b.t);
+  const fourRows=readRows(four).filter(b=>b.t%MONITOR_ALERT_4H_MS===0&&b.t<=cutoff);
+  const dailyRows=readRows(daily).filter(b=>b.t%dayMs===0);
+  if(!fourRows.length||fourRows.at(-1).t!==cutoff)
+    throw httpError(503,`${symbol} Pionex 4H 最新收盤資料尚未就緒`);
+  const ma3=[];
+  for(const bar of fourRows){
+    const dayStart=Math.floor(bar.t/dayMs)*dayMs;
+    // Exclude the current unfinished UTC-day daily bar from the two anchors.
+    const prev=dailyRows.filter(d=>d.t<dayStart).slice(-2);
+    if(prev.length!==2)continue;
+    ma3.push({t:bar.t,value:(prev[0].c+prev[1].c+bar.c)/3});
+  }
+  if(!ma3.length||ma3.at(-1).t!==cutoff)throw httpError(503,`${symbol} 日線 MA3 參考資料不足`);
+  return ma3;
+}
 async function upsertMonitorPriceAlert(env,body){
   const symbol=safeMonitorSymbol(body?.symbol);
   const type=String(body?.type||"").toUpperCase()==="SPOT"?"SPOT":"PERP";
   const target=Number(body?.target_price);
   const clientPrice=Number(body?.current_price);
   const explicit=String(body?.direction||"").toUpperCase();
+  const source=body?.source==='MA3_4H'?'MA3_4H':'PRICE';
+  const note=safeMemoText(body?.note,160);
   if(!Number.isFinite(target)||target<=0) throw httpError(400,"target_price must be > 0");
   if(!Number.isFinite(clientPrice)||clientPrice<=0) throw httpError(400,"current_price must be > 0");
   if(explicit&&!['ABOVE','BELOW'].includes(explicit))throw httpError(400,"direction must be ABOVE or BELOW");
-  // Browser prices may be delayed. Use the SAME provider as the Cron checker for
-  // the baseline, not the browser quote. If it is unavailable, leave the alert
-  // disarmed until a future check confirms the starting side of the boundary.
-  let checkedPrice=null;
-  try{
-    const stub={symbol,type,target_price:target};
-    const quotes=type==="SPOT"?await loadSpotAlertPrices([stub]):await loadTradingViewAlertPrices([stub]);
-    const quote=Number(quotes.get(symbol));
-    if(Number.isFinite(quote)&&quote>0)checkedPrice=quote;
-  }catch(e){console.warn('Price-alert baseline price unavailable:',e?.message||String(e));}
+  let checkedPrice=null,lastCandle=null;
+  if(source==='MA3_4H'){
+    const series=await loadClosed4HMa3(env,symbol);
+    checkedPrice=series.at(-1).value;
+    lastCandle=series.at(-1).t;
+  }else{
+    // Preserve the original real-time price-alert provider and arm semantics.
+    try{
+      const stub={symbol,type,target_price:target};
+      const quotes=type==="SPOT"?await loadSpotAlertPrices([stub]):await loadTradingViewAlertPrices([stub]);
+      const quote=Number(quotes.get(symbol));
+      if(Number.isFinite(quote)&&quote>0)checkedPrice=quote;
+    }catch(e){console.warn('Price-alert baseline price unavailable:',e?.message||String(e));}
+  }
   const direction=explicit|| (target> (checkedPrice??clientPrice)?"ABOVE":"BELOW");
-  const alert={id:crypto.randomUUID(),symbol,type,target_price:target,direction,
+  const alert={id:crypto.randomUUID(),symbol,type,target_price:target,direction,source,note,
     created_price:checkedPrice??clientPrice,created_at:new Date().toISOString(),
-    last_price:checkedPrice,armed:checkedPrice!==null&&monitorAlertStartSide({target_price:target,direction},checkedPrice),pending_delivery:false};
+    last_price:checkedPrice,last_candle_open:lastCandle,triggered_candle_open:null,
+    armed:checkedPrice!==null&&monitorAlertStartSide({target_price:target,direction},checkedPrice),pending_delivery:false};
   const existing=await readMonitorPriceAlerts(env);
   const alerts=[alert,...existing.alerts.filter(x=>x.symbol!==symbol)];
   const payload=await writeMonitorPriceAlerts(env,alerts);
@@ -961,7 +1007,8 @@ function formatAlertTarget(value){
   const n=Number(value);
   if(!Number.isFinite(n)) return String(value??"");
   if(Number.isInteger(n)) return String(n);
-  return n.toFixed(10).replace(/0+$/,"").replace(/\.$/,"");
+  // Tiny Pionex quotes (e.g. PEPE) must retain their significant digits.
+  return n.toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:15});
 }
 function formatTaiwanDateTime(value=Date.now()){
   const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).formatToParts(new Date(value));
@@ -971,7 +1018,12 @@ function formatTaiwanDateTime(value=Date.now()){
 async function sendTelegramPriceAlert(env,alert,triggeredAt=Date.now()){
   const token=telegramBotToken(env), chatId=telegramChatId(env);
   if(!token||!chatId) throw httpError(500,"Telegram Worker secrets not configured");
-  const text=`${alertBaseSymbol(alert.symbol)}   觸發${formatAlertTarget(alert.target_price)}\n時間：${formatTaiwanDateTime(triggeredAt)}`;
+  const direction=alert.direction==='BELOW'?'下破':'上破';
+  const typeLabel=alert.source==='MA3_4H'?'日 MA3（4H 收盤確認）':'價格';
+  const closedAt=alert.source==='MA3_4H'&&alert.triggered_candle_open
+    ?`\n4H 收盤：${formatTaiwanDateTime(alert.triggered_candle_open+MONITOR_ALERT_4H_MS)}`:'';
+  const memo=alert.note?`\n備註：${alert.note}`:'';
+  const text=`${alertBaseSymbol(alert.symbol)}｜${typeLabel}${direction}提醒\n目標價格：${formatAlertTarget(alert.target_price)}${closedAt}\n通知時間：${formatTaiwanDateTime(triggeredAt)}${memo}`;
   const r=await fetch(`https://api.telegram.org/bot${token}/sendMessage`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chatId,text,disable_web_page_preview:true})});
   let payload=null; try{payload=await r.json();}catch(_){}
   if(!r.ok||payload?.ok===false) throw httpError(502,`Telegram send failed: ${payload?.description||r.status}`);
@@ -1013,8 +1065,8 @@ async function checkMonitorPriceAlerts(env,source="manual"){
 
   const prices=new Map(); const errors=[];
   const [perpResult,spotResult]=await Promise.allSettled([
-    loadTradingViewAlertPrices(existing.alerts),
-    loadSpotAlertPrices(existing.alerts)
+    loadTradingViewAlertPrices(existing.alerts.filter(a=>a.source!=='MA3_4H')),
+    loadSpotAlertPrices(existing.alerts.filter(a=>a.source!=='MA3_4H'))
   ]);
   if(perpResult.status==="fulfilled") for(const [k,v] of perpResult.value) prices.set(k,v);
   else errors.push(perpResult.reason?.message||String(perpResult.reason));
@@ -1023,7 +1075,49 @@ async function checkMonitorPriceAlerts(env,source="manual"){
 
   const remaining=[]; const triggered=[];
   let changed=false;
+  // One verified 4H OHLC read per MA3 symbol, only when a new K has closed.
+  // Keep Telegram retries independent of the market-data endpoint.
+  const expectedCandle=latestConfirmed4HStart(now);
+  const ma3BySymbol=new Map();
+  const due=[...new Set(existing.alerts.filter(a=>a.source==='MA3_4H'&&!a.pending_delivery&&a.last_candle_open<expectedCandle).map(a=>a.symbol))];
+  for(let i=0;i<due.length;i+=5){
+    const group=due.slice(i,i+5);
+    const results=await Promise.allSettled(group.map(s=>loadClosed4HMa3(env,s,now)));
+    results.forEach((result,j)=>{if(result.status==='fulfilled')ma3BySymbol.set(group[j],result.value);
+      else errors.push(`${group[j]}: ${result.reason?.message||String(result.reason)}`);});
+  }
   for(const alert of existing.alerts){
+    if(alert.source==='MA3_4H'){
+      if(alert.pending_delivery){
+        try{const sent=await sendTelegramPriceAlert(env,alert,now);
+          triggered.push({id:alert.id,symbol:alert.symbol,target_price:alert.target_price,price:alert.last_price,telegram_message_id:sent.message_id});changed=true;continue;
+        }catch(err){errors.push(`${alert.symbol}: ${err?.message||String(err)}`);remaining.push(alert);continue;}
+      }
+      const series=ma3BySymbol.get(alert.symbol);
+      if(!series?.length){remaining.push(alert);continue;}
+      const unseen=series.filter(row=>row.t>alert.last_candle_open);
+      if(!unseen.length){remaining.push(alert);continue;}
+      // Do not claim a reliable crossover across a gap in available OHLC.
+      if(unseen[0].t!==alert.last_candle_open+MONITOR_ALERT_4H_MS){
+        errors.push(`${alert.symbol}: 4H K線缺口，等待連續收盤資料`);remaining.push(alert);continue;
+      }
+      let fired=false;
+      for(const row of unseen){
+        const previous=alert.last_price;
+        const crossed=monitorAlertReached(alert,previous,row.value);
+        alert.last_candle_open=row.t;alert.last_price=row.value;changed=true;
+        if(crossed){
+          alert.triggered_candle_open=row.t;
+          try{const sent=await sendTelegramPriceAlert(env,alert,now);
+            triggered.push({id:alert.id,symbol:alert.symbol,target_price:alert.target_price,price:row.value,telegram_message_id:sent.message_id});
+            fired=true;break;
+          }catch(err){alert.pending_delivery=true;errors.push(`${alert.symbol}: ${err?.message||String(err)}`);break;}
+        }
+        if(!alert.armed&&monitorAlertStartSide(alert,row.value))alert.armed=true;
+      }
+      if(!fired)remaining.push(alert);
+      continue;
+    }
     const price=prices.get(alert.symbol);
     if(!Number.isFinite(price)||price<=0){remaining.push(alert);continue;}
     // An armed alert requires a transition between two verified prices. If the

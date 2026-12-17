@@ -66,7 +66,7 @@
    const days=projectDaily(daily,all,now,nowTime),ha=dailyHA(days),bb=bollinger(days),bbByDay=new Map();
    days.forEach((d,i)=>{const band=bb[i];if(Number.isFinite(band?.mid))bbByDay.set(dayOf(d.t),band);});
    const maByDay=new Map();
-   if(showMA3){const values=ma3(days);days.forEach((d,i)=>maByDay.set(dayOf(d.t),values[i]));}
+   {const values=ma3(days);days.forEach((d,i)=>maByDay.set(dayOf(d.t),values[i]));}
    return all.map(b=>({...b,bb:bbByDay.get(dayOf(b.t))||null,ha:ha.get(dayOf(b.t))||null,ma3:maByDay.get(dayOf(b.t))??null}));
  }
  function prepare({bars=[],daily=[],weekly=[],price=null,updatedAt=Date.now(),timeframe='4H',showMA3=false}={}){
