@@ -1348,7 +1348,7 @@ body.radar-workspace{font-size:12px;background:#061523}
 #liq-alert-source:focus-visible,#liq-alert-note:focus-visible{outline:2px solid #55caea;outline-offset:1px}
 #liq-alert-note{resize:vertical;line-height:1.45;min-height:52px}
 .tck-ohlc-indicator{color:#aabfcd;white-space:nowrap}
-.tck-ohlc-indicator b{font-weight:600;color:#d5e4ef}
+.tck-ohlc-indicator b{font-weight:400;color:#d5e4ef}
 .tck-ohlc-indicator.ma3 b{color:#ff8ac9}
 
 /* Keep the two extra reminder fields and save action visible within the original modal. */
