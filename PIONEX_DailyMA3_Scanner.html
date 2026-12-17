@@ -122,32 +122,37 @@ td.week-chart-cell{padding:6px 8px}
 #rows td:nth-child(1) a{font-size:21px;line-height:1.3;color:#f1f8ff;letter-spacing:.35px}
 #rows td:nth-child(2){grid-column:2;grid-row:1;display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:0 9px;font-size:18px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
 #rows td:nth-child(2)::before{content:'現價';font-size:11px;font-weight:650;color:#86a9bc}
-#rows td.week-chart-cell{grid-column:1/-1;grid-row:2;display:block;width:auto;max-width:none;min-width:0;position:relative;z-index:0;padding:96px 12px 18px;border:1px solid #254b60;border-radius:9px;background:#082033;overflow:hidden}
-#rows td.week-chart-cell::before{content:'近8週 週K + MA3';position:absolute;top:77px;left:13px;color:#9ac5d7;font-size:12px;line-height:14px;font-weight:700}
-#rows td.week-chart-cell .weekly-mini{display:block;position:relative;width:100%;height:240px;max-width:none;min-width:0;border:0;border-radius:4px;background:#092338;cursor:crosshair;overflow:hidden}
+/* rc.49: main-chart style. Indicators float OVER the existing weekly SVG,
+   never allocate a separate vertical strip or change scanner result data. */
+#rows td.week-chart-cell{grid-column:1/-1;grid-row:2;display:block;position:relative;z-index:0;width:auto;min-width:0;max-width:none;padding:0;border:1px solid #254b60;border-radius:9px;background:#082033;overflow:hidden}
+#rows td.week-chart-cell .weekly-mini{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;min-width:0;border:0;border-radius:8px;background:#092338;cursor:crosshair;overflow:hidden}
 #rows td.week-chart-cell .weekly-mini svg{display:block;width:100%;height:100%;max-width:none;overflow:hidden;pointer-events:none}
 #rows td.week-chart-cell .weekly-mini::after{content:'';position:absolute;top:0;bottom:0;left:var(--hover-x,50%);border-left:1px dashed #c0e9f7;opacity:0;pointer-events:none}
 #rows td.week-chart-cell .weekly-mini:hover::after{opacity:.78}
-#rows td.week-chart-cell .weekly-mini-missing{display:flex;width:100%;height:240px;align-items:center;justify-content:center}
-#rows td.week-chart-cell .scan-chart-legend{position:absolute;bottom:3px;right:13px;font-size:10px;color:#8eafc5;white-space:nowrap;pointer-events:none}
-#rows td:nth-child(3),#rows td:nth-child(4),#rows td:nth-child(6),#rows td:nth-child(7){position:absolute;z-index:2;top:75px;width:24%;height:64px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:5px 8px;border:1px solid #234d5f;background:rgba(10,34,53,.94);min-width:0}
-#rows td:nth-child(3){left:2%;border-radius:7px 0 0 7px}
+#rows td.week-chart-cell .weekly-mini-missing{display:flex;position:absolute;inset:0;width:100%;height:100%;align-items:center;justify-content:center}
+/* Decorative chart subtitle and original legend remain overlays, not layout rows. */
+#rows td.week-chart-cell::before{content:'近8週 週K + MA3';position:absolute;top:auto;bottom:20px;left:10px;z-index:1;color:#9ac5d7;font-size:10px;line-height:13px;font-weight:600;pointer-events:none}
+#rows td.week-chart-cell .scan-chart-legend{position:absolute;bottom:4px;right:10px;z-index:1;font-size:10px;color:#8eafc5;white-space:nowrap;pointer-events:none}
+/* The original four data cells keep their original labels, values, stage
+   tooltip and UI.create/UI.paint slope dots. Only their positions change. */
+#rows td:nth-child(3),#rows td:nth-child(4),#rows td:nth-child(6),#rows td:nth-child(7){position:absolute;z-index:2;top:73px;width:24%;height:29px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:5px;padding:3px 4px;border:0;border-radius:0;background:rgba(6,23,37,.65);min-width:0;white-space:nowrap}
+#rows td:nth-child(3){left:2%}
 #rows td:nth-child(4){left:26%}
 #rows td:nth-child(7){left:50%}
-#rows td:nth-child(6){left:74%;border-radius:0 7px 7px 0}
-#rows td:nth-child(3)::before{content:'日中軌斜率'}
-#rows td:nth-child(4)::before{content:'日 MA3'}
-#rows td:nth-child(7)::before{content:'週 MA3'}
+#rows td:nth-child(6){left:74%}
+#rows td:nth-child(3)::before{content:'日中軌'}
+#rows td:nth-child(4)::before{content:'日MA3'}
+#rows td:nth-child(7)::before{content:'週MA3'}
 #rows td:nth-child(6)::before{content:'週線續勢'}
-#rows td:nth-child(3)::before,#rows td:nth-child(4)::before,#rows td:nth-child(6)::before,#rows td:nth-child(7)::before{color:#83acc0;font-size:11px;font-weight:600;line-height:14px;white-space:nowrap}
-#rows td.mid-slope-cell{font-weight:750;font-size:12px;white-space:nowrap;max-width:none}
-#rows .ma3-cell{display:flex;width:100%;justify-content:flex-start}
-#rows .ma3-cell .ma3-tile{height:22px;width:90px;max-width:100%;flex:0 1 auto}
-#rows .week-stage{max-width:100%;min-width:0;min-height:22px;padding:3px 7px;font-size:11px;line-height:1.1;text-align:center;white-space:nowrap}
+#rows td:nth-child(3)::before,#rows td:nth-child(4)::before,#rows td:nth-child(6)::before,#rows td:nth-child(7)::before{flex:none;color:#9bbccd;font-size:10px;font-weight:600;line-height:14px;white-space:nowrap}
+#rows td.mid-slope-cell{font-weight:750;font-size:11px;white-space:nowrap;max-width:none}
+#rows .ma3-cell{display:flex;width:auto;min-width:0;justify-content:flex-start;align-items:center;flex:0 1 auto}
+#rows .ma3-cell .ma3-tile{height:21px;width:75px;max-width:100%;flex:0 1 auto}
+#rows .week-stage{max-width:100%;min-width:0;min-height:21px;padding:2px 4px;font-size:10px;line-height:1.2;text-align:center;white-space:nowrap}
 #rows tr:has(>td[colspan]){grid-column:1/-1;grid-template-rows:100px;min-height:100px;display:flex;align-items:center;justify-content:center}
 #rows tr:has(>td[colspan]) td{color:#a5bdcd}
 @media(max-width:960px){#rows{grid-template-columns:minmax(0,1fr)}#rows tr{grid-template-rows:62px 357px}}
-@media(max-width:620px){body{padding:10px}.scanner-sortbar{padding:9px;gap:8px}.scanner-sortbar label{flex:1 1 auto}.scanner-sortbar select{min-width:0;width:min(100%,210px)}.scan-sort-help{flex:1 1 100%;margin-left:0}#rows tr{grid-template-rows:55px 423px;padding:0 8px 8px}#rows td:nth-child(1) a{font-size:18px}#rows td:nth-child(2){font-size:16px;gap:5px}#rows td:nth-child(3),#rows td:nth-child(4),#rows td:nth-child(6),#rows td:nth-child(7){width:48%;height:45px;padding:4px 7px}#rows td:nth-child(3){top:66px;left:2%;border-radius:6px 0 0 0}#rows td:nth-child(4){top:66px;left:50%;border-radius:0 6px 0 0}#rows td:nth-child(7){top:111px;left:2%;border-radius:0 0 0 6px}#rows td:nth-child(6){top:111px;left:50%;border-radius:0 0 6px 0}#rows td.week-chart-cell{padding:109px 8px 19px}#rows td.week-chart-cell::before{top:94px;left:10px;font-size:10px}#rows td.week-chart-cell .weekly-mini,#rows td.week-chart-cell .weekly-mini-missing{height:270px}#rows td.week-chart-cell .scan-chart-legend{bottom:5px;right:8px;font-size:9px}}
+@media(max-width:620px){body{padding:10px}.scanner-sortbar{padding:9px;gap:8px}.scanner-sortbar label{flex:1 1 auto}.scanner-sortbar select{min-width:0;width:min(100%,210px)}.scan-sort-help{flex:1 1 100%;margin-left:0}#rows tr{grid-template-rows:55px 423px;padding:0 8px 8px}#rows td:nth-child(1) a{font-size:18px}#rows td:nth-child(2){font-size:16px;gap:5px}#rows td:nth-child(3),#rows td:nth-child(4),#rows td:nth-child(6),#rows td:nth-child(7){width:48%;height:27px;padding:2px 4px}#rows td:nth-child(3){top:66px;left:2%;border-radius:5px 0 0 0}#rows td:nth-child(4){top:66px;left:50%;border-radius:0 5px 0 0}#rows td:nth-child(7){top:94px;left:2%;border-radius:0 0 0 5px}#rows td:nth-child(6){top:94px;left:50%;border-radius:0 0 5px 0}#rows td:nth-child(3)::before,#rows td:nth-child(4)::before,#rows td:nth-child(6)::before,#rows td:nth-child(7)::before{font-size:10px}#rows .ma3-cell .ma3-tile{width:76px;height:21px}#rows td.week-chart-cell .scan-chart-legend{bottom:4px;right:6px;font-size:9px}#rows td.week-chart-cell::before{bottom:20px;left:7px;font-size:9px}}
 
 </style>
 <script src="./config.js?v=1.0.0-rc.24"></script><script src="./monitor-engine.js?v=0.3.22"></script>
@@ -159,7 +164,7 @@ td.week-chart-cell{padding:6px 8px}
 <script src="./weekly-mini-chart.js?v=1.0.0-rc.34"></script>
 </head>
 <body><main class="shell">
-<div class="scanner-topline"><header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 × 週 MA3 掃描器 <small class="sm">v1.0.0-rc.48</small></h1></header>
+<div class="scanner-topline"><header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 × 週 MA3 掃描器 <small class="sm">v1.0.0-rc.49</small></h1></header>
 <div class="controls"><button id="run" class="primary">立即掃描全部</button><button id="stop" disabled>停止</button><button id="csv" disabled>匯出 MA3 CSV</button><div class="midstate-filter" role="group" aria-label="日中軌斜率篩選"><span class="midstate-title">日中軌：</span><label class="sm flat"><input type="checkbox" name="midState" value="flat" checked> 平緩</label><label class="sm up"><input type="checkbox" name="midState" value="rising"> 上斜</label><label class="sm turn"><input type="checkbox" name="midState" value="flattening"> 下降走平</label><label class="sm down"><input type="checkbox" name="midState" value="falling"> 下斜</label></div></div></div>
 <div class="scanner-subline"><p class="subtitle">Axis Flow 共用日 MA3／週 MA3 引擎｜沿用 Pionex 日 K、TradingView PIONEX 盤中行情，固定追蹤最近 8 週突破記憶</p><span id="stamp" class="sm"></span></div>
 <div class="scanner-sortbar" role="group" aria-label="掃描結果排序"><label for="scannerSort">排列方式 <select id="scannerSort" aria-label="掃描器排序"><optgroup label="主要排序"><option value="priceGap">日 MA3 排序</option><option value="weekGapPct">週 MA3 排序</option><option value="weeklyRank" selected>週線續勢排序</option></optgroup><optgroup label="原版欄位排序"><option value="symbol">幣種排序</option><option value="price">現價排序</option><option value="midSlope">日中軌斜率排序</option></optgroup></select></label><button type="button" id="sortReverse" title="沿用原版升冪／降冪與黃紫圓點排序規則">升／降切換</button><span class="scan-sort-help">雙欄大圖 · 按原版規則排序 · 滑入圖表顯示虛線</span></div>
