@@ -1347,9 +1347,14 @@ body.radar-workspace{font-size:12px;background:#061523}
 #liq-alert-source,#liq-alert-note{width:100%;margin-bottom:12px;padding:9px 10px;border:1px solid #3a647b;background:#061726;color:#eefcff;border-radius:8px;font:12px Arial,sans-serif}
 #liq-alert-source:focus-visible,#liq-alert-note:focus-visible{outline:2px solid #55caea;outline-offset:1px}
 #liq-alert-note{resize:vertical;line-height:1.45;min-height:52px}
+/* rc.46: all six values share the Chinese-label 16px OHLC rhythm.
+   Plain ASCII "MA3" otherwise creates a 12px flex item and sits 2px lower. */
+.tck-ohlc-field{min-height:16px;align-items:center}
+.tck-ohlc-field .tck-ohlc-value{line-height:16px}
+/* rc.46: render BB midline and MA3 with the exact same OHLC field/value layout. */
 .tck-ohlc-indicator{color:#aabfcd;white-space:nowrap}
-.tck-ohlc-indicator b{font-weight:400;color:#d5e4ef}
-.tck-ohlc-indicator.ma3 b{color:#ff8ac9}
+.tck-ohlc-indicator.mid .tck-ohlc-value{color:#d5e4ef}
+.tck-ohlc-indicator.ma3 .tck-ohlc-value{color:#ff8ac9}
 
 /* Keep the two extra reminder fields and save action visible within the original modal. */
 @media (min-height:700px){.liq-alert-modal{padding-top:7vh}.liq-alert-card{max-height:88vh}}
