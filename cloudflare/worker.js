@@ -921,9 +921,16 @@ async function upsertMonitorPriceAlert(env,body){
   if(explicit&&!['ABOVE','BELOW'].includes(explicit))throw httpError(400,"direction must be ABOVE or BELOW");
   let checkedPrice=null,lastCandle=null;
   if(source==='MA3_4H'){
-    const series=await loadClosed4HMa3(env,symbol);
-    checkedPrice=series.at(-1).value;
-    lastCandle=series.at(-1).t;
+    // Do not lose the user's alert when Pionex 4H/1D history is throttled.
+    // The R2 record is durable; Cron backfills the verified starting candle.
+    try{
+      const series=await loadClosed4HMa3(env,symbol);
+      checkedPrice=series.at(-1).value;
+      lastCandle=series.at(-1).t;
+    }catch(err){
+      if(Number(err?.status)>=400&&Number(err.status)<429)throw err;
+      console.warn('MA3 alert saved pending Pionex candle baseline:',err?.message||String(err));
+    }
   }else{
     // Preserve the original real-time price-alert provider and arm semantics.
     try{
@@ -935,7 +942,7 @@ async function upsertMonitorPriceAlert(env,body){
   }
   const direction=explicit|| (target> (checkedPrice??clientPrice)?"ABOVE":"BELOW");
   const alert={id:crypto.randomUUID(),symbol,type,target_price:target,direction,source,note,
-    created_price:checkedPrice??clientPrice,created_at:new Date().toISOString(),
+    created_price:checkedPrice??clientPrice,created_at:new Date(Date.now()).toISOString(),
     last_price:checkedPrice,last_candle_open:lastCandle,triggered_candle_open:null,
     armed:checkedPrice!==null&&monitorAlertStartSide({target_price:target,direction},checkedPrice),pending_delivery:false};
   const existing=await readMonitorPriceAlerts(env);
@@ -1095,6 +1102,19 @@ async function checkMonitorPriceAlerts(env,source="manual"){
       }
       const series=ma3BySymbol.get(alert.symbol);
       if(!series?.length){remaining.push(alert);continue;}
+      if(alert.last_candle_open===null||alert.last_price===null){
+        // Registration happened during an upstream outage. Seed only from
+        // the 4H candle already confirmed AT registration, never a later
+        // close: otherwise we would miss a valid post-registration crossing.
+        const registered=Date.parse(alert.created_at);
+        const start=latestConfirmed4HStart(Number.isFinite(registered)?registered:now);
+        const baseline=series.find(row=>row.t===start)||series.find(row=>row.t>start);
+        if(!baseline){errors.push(alert.symbol+': 尚無註冊後可驗證的 4H MA3 基準');remaining.push(alert);continue;}
+        alert.last_candle_open=baseline.t;
+        alert.last_price=baseline.value;
+        alert.armed=monitorAlertStartSide(alert,baseline.value);
+        changed=true;
+      }
       const unseen=series.filter(row=>row.t>alert.last_candle_open);
       if(!unseen.length){remaining.push(alert);continue;}
       // Do not claim a reliable crossover across a gap in available OHLC.

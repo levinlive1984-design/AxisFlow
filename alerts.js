@@ -34,7 +34,7 @@
  function normalizeAlert(row){
    const symbol=String(row?.symbol||'').trim().toUpperCase(),price=Number(row?.target_price);
    if(!symbol||!Number.isFinite(price)||price<=0)return null;
-   return {id:String(row.id||''),symbol,type:row.type==='SPOT'?'SPOT':'PERP',target_price:price,direction:String(row.direction||'').toUpperCase()==='BELOW'?'BELOW':'ABOVE',source:row.source==='MA3_4H'?'MA3_4H':'PRICE',note:String(row.note||''),armed:row.armed===true,last_price:Number(row.last_price)||null};
+   return {id:String(row.id||''),symbol,type:row.type==='SPOT'?'SPOT':'PERP',target_price:price,direction:String(row.direction||'').toUpperCase()==='BELOW'?'BELOW':'ABOVE',source:row.source==='MA3_4H'?'MA3_4H':'PRICE',note:String(row.note||''),armed:row.armed===true,last_price:Number(row.last_price)||null,pending_baseline:row.source==='MA3_4H'&&!(Number(row.last_candle_open)>0)};
  }
  function setAlerts(rows){state.alerts=new Map((Array.isArray(rows)?rows:[]).map(normalizeAlert).filter(Boolean).map(x=>[x.symbol,x]));refreshBells();}
  function refreshBells(){
@@ -42,7 +42,7 @@
      const bell=r.dom?.tr?.querySelector('.liq-alert-bell');if(!bell)continue;
      const symbol=String(r.s.pionex||'').toUpperCase(),alert=state.alerts.get(symbol);
      bell.classList.toggle('active',Boolean(alert));
-     const label=alert?`${window.AxisFlowSymbol.fromContract(r.s.pionex)} 已設定 ${alert.source==='MA3_4H'?'日 MA3(4H收盤)':'價格'} ${alert.direction==='BELOW'?'≤':'≥'} ${formatPrice(alert.target_price)}，點擊修改或取消`:`設定 ${window.AxisFlowSymbol.fromContract(r.s.pionex)} Telegram 提醒`;
+     const label=alert?`${window.AxisFlowSymbol.fromContract(r.s.pionex)} 已設定 ${alert.source==='MA3_4H'?'日 MA3(4H收盤)':'價格'} ${alert.direction==='BELOW'?'≤':'≥'} ${formatPrice(alert.target_price)}${alert.pending_baseline?'（等待已收盤 MA3 基準同步）':''}，點擊修改或取消`:`設定 ${window.AxisFlowSymbol.fromContract(r.s.pionex)} Telegram 提醒`;
      bell.title=label;bell.setAttribute('aria-label',label);
    }
  }
@@ -101,6 +101,7 @@
      state.alerts.set(symbol,alert);state.telegramConfigured=out.telegram_configured!==false;
      refreshBells();closeModal();
      if(!state.telegramConfigured)toast(`${window.AxisFlowSymbol.fromContract(r.s.pionex)} 提醒已儲存，但 Cloudflare 尚未有 Telegram 設定`,true);
+     else if(source==='MA3_4H'&&out.price_verified===false)toast(window.AxisFlowSymbol.fromContract(r.s.pionex)+' MA3 提醒已儲存；等待 Pionex 恢復後由雲端確認起始 K 線');
      else toast(`${window.AxisFlowSymbol.fromContract(r.s.pionex)} ${source==='MA3_4H'?'日 MA3(4H收盤)':'價格'}${alert.direction==='BELOW'?'下破':'上破'} ${formatPrice(target)} · ${alert.armed?'等待穿越':'等待回到起始側'} · 關閉網頁仍會監控`);
    }catch(e){toast('提醒儲存失敗：'+e.message,true);}
    finally{state.busy=false;$('liq-alert-save').disabled=false;$('liq-alert-delete').disabled=false;}
