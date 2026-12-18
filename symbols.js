@@ -1,6 +1,6 @@
 /* Multi-Asset Liquidity Radar v1.0.0 — watchlist from user's chosen symbols. */
 (function(g){ 'use strict';
-const crypto=["AAVE","ADA","AIXBT","ALGO","APT","ARB","ASTER","ATOM","AVAX","BCH","BNB","BONK","BTC","CRV","DOGE","ENA","ETC","ETH","ETHFI","FARTCOIN","FIL","FLOKI","GRASS","HBAR","HYPE","ICP","INJ","JTO","JUP","KAITO","LDO","LIGHTER","LINK","LTC","MON","MOODENG","NEAR","ONDO","OP","PENDLE","PENGU","PEPE","PNUT","POL","POPCAT","PUMP","RENDER","S","SOL","STX","SUI","TAO","TIA","TRUMP","UNI","VIRTUAL","WIF","WLD","XLM","XPL","XRP","ZEC","ZRO"];
+const crypto=["AAVE","ARB","AVAX","BTC","ENA","ETH","FIL","HBAR","HYPE","INJ","NEAR","ONDO","OP","PENDLE","PEPE","SOL","SUI","TIA","UNI","WLD","ZEC"];
 // CRMX deliberately excluded. SOXLX explicitly called out in user's CoinGlass example.
 const tokenized=[];
 const cgOverrides={CL:['CL'],MUX:['MU'],XAU:['XAU'],PEPE:['1000PEPE']};
