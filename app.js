@@ -453,7 +453,7 @@
        m.append(r.dom.midLabel);h.append(r.dom.ha);metrics.append(m,ma,h);
        const bell=el('button','liq-alert-bell','♧');bell.type='button';bell.dataset.alertSymbol=String(r.s.pionex||'').toUpperCase();bell.dataset.radarId=r.id;bell.textContent='🔔';bell.setAttribute('aria-label',`設定 ${displayRecord(r)} Telegram 價格提醒`);bell.title=`設定 ${displayRecord(r)} Telegram 價格提醒`;
        wrapper.append(markBtn,bell,btn);
-       const mouse=window.LiqMouseSignal?.create(r.id);if(mouse)wrapper.append(mouse);
+       // No MouseTrader prediction column in either market or custom list.
        wrapper.append(metrics);
        // Custom member deletion belongs to the explicit Manage dialog, not the CCI capsule.
        // This avoids an invisible hover × intercepting the indicator cell.
@@ -638,12 +638,15 @@
    head.addEventListener('pointermove',ev=>{if(grab?.id!==ev.pointerId)return;pos.x=grab.px+ev.clientX-grab.x;pos.y=grab.py+ev.clientY-grab.y;fit();});
    const end=ev=>{if(grab?.id!==ev.pointerId)return;grab=null;persist();};head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
    $('customHide').addEventListener('click',()=>{closed=true;visibility();});recall.addEventListener('click',()=>{closed=false;visibility();});
-   // Standalone Z toggles the panel; leave Ctrl+Z chart undo and text entry untouched.
+   // Z toggles the list; 1/2 select pages only while visible. Preserve chart
+   // shortcuts, text entry, and modal dialogs without intercepting their keys.
    document.addEventListener('keydown',ev=>{
-     if(ev.repeat||ev.isComposing||ev.ctrlKey||ev.altKey||ev.metaKey||ev.key.toLowerCase()!=='z')return;
+     if(ev.repeat||ev.isComposing||ev.ctrlKey||ev.altKey||ev.metaKey)return;
      if(ev.target?.closest?.('input,textarea,select,[contenteditable]')||ev.target?.isContentEditable)return;
      if(!$('customSymbolModal').hidden||!$('customManageModal').hidden)return;
-     ev.preventDefault();closed=!closed;visibility();
+     const key=ev.key.toLowerCase();
+     if(key==='z'){ev.preventDefault();closed=!closed;visibility();return;}
+     if(!closed&&(key==='1'||key==='2')){ev.preventDefault();setCustomPage(key);}
    });
    $('customPages').addEventListener('click',ev=>{const button=ev.target.closest('[data-custom-page]');if(button)setCustomPage(button.dataset.customPage);});
    window.addEventListener('resize',fit,{passive:true});if('ResizeObserver' in window){const observer=new ResizeObserver(fit);observer.observe(panel);if(footer)observer.observe(footer);}

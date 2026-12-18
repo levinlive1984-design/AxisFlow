@@ -1242,12 +1242,12 @@ body.radar-workspace{font-size:12px;background:#061523}
 /* Keep the notification panel within the narrow viewport. */
 
 
-/* AxisFlow: retired S/CCI cells stay removed; reserve only the new mouse column. */
-:root{--mouse-column-width:16px;--mouse-column-space:18px;--liq-panel-width:calc(clamp(305px,18.5vw,365px) - 76px + var(--mouse-column-space))}
+/* rc.55: MouseTrader prediction column removed; reclaim its rail width. */
+:root{--liq-panel-width:calc(clamp(305px,18.5vw,365px) - 76px)}
 .radar-workspace #liq-custom-nav{width:min(calc(var(--liq-panel-width) + 2px),calc(100vw - 14px))}
 .radar-workspace .radar-brand-block .brand img{display:block;width:112px;height:auto;max-height:36px;object-fit:contain}
-@media(max-width:800px){:root{--mouse-column-width:12px;--mouse-column-space:13px;--liq-panel-width:calc(min(300px,45vw) - 39px + var(--mouse-column-space))}.radar-workspace #liq-custom-nav{width:calc(min(305px,55vw - 18px) - 39px + var(--mouse-column-space))}}
-/* At phone widths, keep long quotes inside their original cell, not over the mouse. */
+@media(max-width:800px){:root{--liq-panel-width:calc(min(300px,45vw) - 39px)}.radar-workspace #liq-custom-nav{width:calc(min(305px,55vw - 18px) - 39px)}}
+/* At phone widths, keep long quotes inside their original cell. */
 @media(max-width:800px){
  .radar-workspace #liq-crypto-nav .liq-nav-values,.radar-workspace #liq-custom-nav .liq-nav-values{max-width:100%;min-width:0}
  .radar-workspace #liq-crypto-nav .liq-nav-quote,.radar-workspace #liq-custom-nav .liq-nav-quote,.radar-workspace #liq-crypto-nav .liq-nav-change,.radar-workspace #liq-custom-nav .liq-nav-change{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -1258,7 +1258,7 @@ body.radar-workspace{font-size:12px;background:#061523}
 }
 
 /* rc.27: MA3 percentages match the quote font and up/down color, with size and layout intact. */
-:root{--ma3-column-width:56px;--liq-panel-width:calc(clamp(305px,18.5vw,365px) - 76px + var(--mouse-column-space) + var(--ma3-column-width) + 2px)}
+:root{--ma3-column-width:56px;--liq-panel-width:calc(clamp(305px,18.5vw,365px) - 76px + var(--ma3-column-width) + 2px)}
 .radar-workspace .liq-nav-indicators .metric-ma3{width:var(--ma3-column-width);flex:none;padding:0;border:0;background:transparent;overflow:visible}
 .ma3-tile{position:relative;display:flex;align-items:center;justify-content:flex-end;width:100%;height:100%;padding:0 0 0 10px;margin:0;border:1px solid #527088;background:#203547;border-radius:2px;min-width:0;min-height:0;cursor:default;box-sizing:border-box;color:#e1eaf2;--ma3-value-color:#dce7ef;font-family:inherit}
 .ma3-text{font-family:inherit;font-size:10px;font-weight:750;line-height:1.1;white-space:nowrap;color:var(--ma3-value-color);text-align:right;font-variant-numeric:tabular-nums;letter-spacing:-.4px;opacity:1;text-shadow:none}
@@ -1269,7 +1269,7 @@ body.radar-workspace{font-size:12px;background:#061523}
 .ma3-tile[data-kind="missing"] .ma3-dot{display:none}.ma3-tile[data-kind="missing"] .ma3-text{color:#8295a3}
 .ma3-tile:focus-visible{outline:1px solid #bde7f4;outline-offset:1px}
 .radar-workspace .ma3-settings input[type=range]{width:100%;max-width:100%;padding:0;accent-color:#92d050;cursor:pointer}.ma3-settings output{color:#f2cc70;font-size:18px;font-weight:700}.ma3-range-labels{display:flex;justify-content:space-between;color:#9ac6d4;font-size:10px}.dw-drawings-heading{color:#d9edf5;padding-top:3px}
-@media(max-width:800px){:root{--ma3-column-width:54px;--liq-panel-width:calc(min(300px,45vw) - 39px + var(--mouse-column-space) + var(--ma3-column-width) + 1px)}.radar-workspace #liq-custom-nav{width:calc(min(305px,55vw - 18px) - 39px + var(--mouse-column-space) + var(--ma3-column-width) + 1px)}}
+@media(max-width:800px){:root{--ma3-column-width:54px;--liq-panel-width:calc(min(300px,45vw) - 39px + var(--ma3-column-width) + 1px)}.radar-workspace #liq-custom-nav{width:calc(min(305px,55vw - 18px) - 39px + var(--ma3-column-width) + 1px)}}
 
 /* Anchored text: an independent chart-pane overlay; only the note captures input. */
 .tck-anchored-layer{position:absolute;left:0;top:0;z-index:4;overflow:hidden;pointer-events:none}
@@ -1289,8 +1289,6 @@ body.radar-workspace{font-size:12px;background:#061523}
    semantic inner backgrounds of the midline and Heikin-Ashi indicator tiles. */
 .radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row:not([data-mark-color]) .liq-nav-mark-trigger,
 .radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .liq-alert-bell:not(.active),
-.radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .mouse-signal-icon,
-.radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .mouse-signal-icon[hidden]::before,
 .radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .liq-nav-indicators .metric,
 .radar-workspace :is(#liq-crypto-nav,#liq-custom-nav) .liq-nav-row .liq-nav-indicators .ma3-tile{
   background:#0b2538;
