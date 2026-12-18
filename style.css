@@ -1359,3 +1359,11 @@ body.radar-workspace{font-size:12px;background:#061523}
 /* Keep the two extra reminder fields and save action visible within the original modal. */
 @media (min-height:700px){.liq-alert-modal{padding-top:7vh}.liq-alert-card{max-height:88vh}}
 .liq-alert-actions{position:sticky;bottom:-19px;padding:9px 0 2px;background:#0b2135;z-index:1}
+
+/* rc.51: custom list pagination only; market rail has no page controls. */
+#customPages{display:inline-flex;align-items:center;gap:2px;flex:none}
+#customPages button{width:18px;height:21px;padding:0;border:1px solid #3c6880;border-radius:4px;background:#12364f;color:#d7eafa;font:700 10px system-ui,sans-serif;cursor:pointer}
+#customPages button[aria-pressed="true"]{background:#11616a;border-color:#2acdd2;color:#fff}
+.radar-workspace #customDragHead #liq-custom-side-count{flex:none;font-size:10px;letter-spacing:0}
+.radar-workspace #customDragHead{gap:3px}
+@media(max-width:800px){#customPages{gap:1px}#customPages button{width:17px;height:20px}}

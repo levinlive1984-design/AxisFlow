@@ -619,7 +619,7 @@ async function writeRadarWorkspace(env,body){
   const revision=Number(body?.expected_revision);
   if(!Number.isSafeInteger(revision)||revision!==current.revision)throw httpError(409,"workspace revision conflict; reload first");
   const custom=Array.isArray(body?.custom)?body.custom:[];
-  if(custom.length>15||custom.some(x=>typeof x!=="string"||!/^[A-Z0-9]{1,22}$/.test(x)))throw httpError(400,"invalid custom PERP list");
+  if(custom.length>30||custom.some(x=>typeof x!=="string"||!/^[A-Z0-9]{1,22}$/.test(x)))throw httpError(400,"invalid custom PERP list");
   const raw=body?.workspace;
   if(raw!==null&&(!raw||typeof raw!=="object"||Array.isArray(raw)))throw httpError(400,"invalid workspace");
   const windows=raw?.windows||[];
@@ -651,6 +651,7 @@ async function writeRadarWorkspace(env,body){
   const layout={};
   if(l.version===2)layout.version=2;
   if([1,2,3].includes(l.page))layout.page=l.page;
+  if([1,2].includes(l.customPage))layout.customPage=l.customPage;
   if(typeof l.closed==='boolean')layout.closed=l.closed;
   for(const k of ['x','y'])if(Number.isFinite(l[k])&&l[k]>=0&&l[k]<=10000)layout[k]=l[k];
   const payload={schema_version:"1.0",revision:current.revision+1,updated_at:new Date().toISOString(),

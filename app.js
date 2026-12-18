@@ -402,7 +402,6 @@
  const navButtons=new Map();
  const MARK_GROUP_ORDER=Object.freeze({yellow:0,purple:1,green:2,blue:3,red:4,orange:5});
  const MID_GROUP_ORDER=Object.freeze({flat:0,flattening:1,rising:2,falling:3});
- let marketPage=1;
  let navActive='',navScrollQueued=false,navJumpUntil=0,navPulseTimer=0;
  function compareMarket(a,b){
    const rank=r=>MARK_GROUP_ORDER[navButtons.get(r.id)?.wrapper?.dataset.markColor]??999;
@@ -412,16 +411,12 @@
    const list=$('liq-crypto-list');if(!list)return;
    const items=records.filter(r=>r.s.group==='crypto').sort(compareMarket);
    const rows=items.map(r=>navButtons.get(r.id)?.wrapper).filter(Boolean);
-   // Keep all 63 nodes attached so existing mark/alert updates reach hidden pages.
-   rows.forEach((row,i)=>{row.hidden=i<(marketPage-1)*21||i>=marketPage*21;});
+   // All 21 market symbols remain visible; no market pagination.
+   rows.forEach(row=>{row.hidden=false;});
    if(rows.some((row,i)=>list.children[i]!==row)||list.children.length!==rows.length)list.replaceChildren(...rows);
    syncCustomMirrors();
  }
- function setMarketPage(page,persist=true){
-   marketPage=[1,2,3].includes(Number(page))?Number(page):1;
-   $('radarPages').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.page)===marketPage)));
-   reorderSideNavByMarks();if(persist)window.LIQ_SHARED_STATE?.setLayout?.({page:marketPage});
- }
+ function setMarketPage(){reorderSideNavByMarks();} // Legacy public API; market is now a single page.
  function setNavActive(id){
    navActive=id;
    for(const [key,element] of navButtons){
@@ -474,9 +469,9 @@
  }
  // User-owned watchlist: same records / analysis pipeline, but NEVER mutates symbols.js.
  const CUSTOM_KEY='SStateLiquidityRadar.customPERP.v1';
- const CUSTOM_MAX=15;
+ const CUSTOM_PAGE_SIZE=15,CUSTOM_MAX=30;
  const CUSTOM_DEFAULTS=['CL','XAU','QQQX','SOXLX','SOXSX'];
- let customMembers=[];
+ let customMembers=[],customPage=1;
  const mirrors=new Map();
  let customUniverse=[],customLoaded=false,customPartial=false;
  const customIds=()=>customMembers.slice();
@@ -493,8 +488,14 @@
      if(a.length===b.length)for(let i=0;i<a.length;i++){for(const attr of [...b[i].attributes])if(attr.name!=='hidden'&&!a[i].hasAttribute(attr.name))b[i].removeAttribute(attr.name);for(const attr of [...a[i].attributes])if(attr.name!=='hidden'&&b[i].getAttribute(attr.name)!==attr.value)b[i].setAttribute(attr.name,attr.value);if(!a[i].children.length&&b[i].textContent!==a[i].textContent)b[i].textContent=a[i].textContent;if(i>0)b[i].hidden=a[i].hidden;}
      mirror.hidden=false;rows.push(mirror);
    }
+   rows.forEach((row,i)=>{row.hidden=i<(customPage-1)*CUSTOM_PAGE_SIZE||i>=customPage*CUSTOM_PAGE_SIZE;});
    if(rebuild||rows.some((row,i)=>list.children[i]!==row)||rows.length!==list.children.length)list.replaceChildren(...rows);
    window.LiqMouseSignal?.requestFit();
+ }
+ function setCustomPage(page,persist=true){
+   customPage=Number(page)===2?2:1;
+   syncCustomMirrors();updateCustomPanel();
+   if(persist)window.LIQ_SHARED_STATE?.setLayout?.({customPage});
  }
  const customSave=()=>{try{localStorage.setItem(CUSTOM_KEY,JSON.stringify(customIds()));window.LIQ_SHARED_STATE?.changed?.();}catch(_){/* storage disabled */}};
  // Custom symbols are not restricted to the 21 crypto + 12 stock tickers.
@@ -516,8 +517,11 @@
  }
  function updateCustomPanel(){
    $('liq-custom-side-count').textContent=customIds().length+'/'+CUSTOM_MAX;
-   $('customEmpty').hidden=customIds().length>0;
+   const pageStart=(customPage-1)*CUSTOM_PAGE_SIZE;
+   $('customEmpty').hidden=customMembers.slice(pageStart,pageStart+CUSTOM_PAGE_SIZE).length>0;
+   $('customEmpty').textContent=customMembers.length?'第 '+customPage+' 頁尚無標的，可按「＋新增」加入':'只加入想研究的派網永續合約';
    $('customAddSymbol').disabled=customIds().length>=CUSTOM_MAX;
+   $('customPages').querySelectorAll('[data-custom-page]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.customPage)===customPage)));
    if(!$('customManageModal')?.hidden)renderCustomManage();
  }
  function renderCustomManage(){
@@ -540,13 +544,14 @@
  function addCustomSymbol(raw){
    const rawSymbol=String(raw||'').toUpperCase();
    const base=SymbolIdentity.fromContract(rawSymbol);
-   if(customIds().length>=CUSTOM_MAX){$('customSymbolHint').textContent='最多 15 檔，請至「管理」移除其他標的';return false;}
+   if(customIds().length>=CUSTOM_MAX){$('customSymbolHint').textContent='最多 30 檔（每頁15檔），請至「管理」移除其他標的';return false;}
    const official=customUniverse.find(x=>x.symbol===rawSymbol||x.base===base)?.symbol || (rawSymbol.endsWith('_USDT_PERP')?rawSymbol:null);
    const existing=records.find(x=>x.id===base||(official&&x.s.pionex===official));
    const rec=existing||makeCustomRecord(base);if(!rec)return false;
    if(official&&!existing){rec.s.pionex=official;SymbolIdentity.register(rec.id,official);}
    if(customMembers.includes(rec.id)){$('customSymbolHint').textContent=displayRecord(rec)+' 已在自由清單內';return false;}
    customMembers.push(rec.id);
+   if(customMembers.length>CUSTOM_PAGE_SIZE){customPage=2;window.LIQ_SHARED_STATE?.setLayout?.({customPage});}
    setupSideNav(['custom']);
    // First show a matching 7D level immediately from the already decoded market snapshot.
    // A newly created record must NOT wait for the next 60-second global polling tick
@@ -566,6 +571,7 @@
  }
  function removeCustomSymbol(id){
    if(!customMembers.includes(id))return;customMembers=customMembers.filter(x=>x!==id);mirrors.delete(id);
+   if(customPage===2&&customMembers.length<=CUSTOM_PAGE_SIZE){customPage=1;window.LIQ_SHARED_STATE?.setLayout?.({customPage});}
    const i=records.findIndex(r=>r.id===id&&r.s.group==='custom');
    if(i<0){syncCustomMirrors(true);updateCustomPanel();customSave();document.dispatchEvent(new CustomEvent('liq-radar-custom-updated'));return;}
    // Closing chart windows bound to a removed custom record prevents dangling chart tabs.
@@ -588,7 +594,7 @@
        .map(x=>({symbol:String(x.symbol).toUpperCase(),base:SymbolIdentity.fromContract(x.symbol),aliases:[x.base,x.source_base,x.baseCurrency].filter(Boolean).map(s=>String(s).toUpperCase())}))
        .filter(x=>/^[A-Z0-9]{1,22}$/.test(x.base));
      customLoaded=true;customPartial=Boolean(response.partial);
-     $('customSymbolHint').textContent='派網 PERP 清單 '+customUniverse.length+' 檔'+(customPartial?'（部分清單）':'')+'；最多新增 15 檔';
+     $('customSymbolHint').textContent='派網 PERP 清單 '+customUniverse.length+' 檔'+(customPartial?'（部分清單）':'')+'；最多新增 30 檔（每頁15檔）';
    }catch(err){customLoaded=true;customUniverse=[];customPartial=true;
      $('customSymbolHint').textContent='派網清單連線失敗，可輸入合約代碼嘗試新增；未驗證前不可視為已上市';
      log('自由清單 PERP universe：'+err.message);
@@ -611,6 +617,8 @@
  }
  function setupCustomSymbols(){
    let saved=null;try{const raw=JSON.parse(localStorage.getItem(CUSTOM_KEY)||'null');if(Array.isArray(raw))saved=raw;}catch(_){}
+   const prefs=window.LIQ_SHARED_STATE?.getLayout?.()||{};
+   customPage=Number(prefs.customPage)===2?2:1;
    customMembers=[...new Set((saved??CUSTOM_DEFAULTS).map(x=>String(x).toUpperCase()).map(x=>x==='QQQ'?'QQQX':x).filter(x=>/^[A-Z0-9]{1,22}$/.test(x)))].slice(0,CUSTOM_MAX);
    // Existing non-main open chart symbols retain access via available free slots.
    const oldWorkspace=(()=>{try{return JSON.parse(localStorage.getItem('SStateLiquidityRadar.workspace.v1.5')||'null');}catch(_){return null;}})();
@@ -619,7 +627,6 @@
    setupSideNav(['custom']);updateCustomPanel();
    if(JSON.stringify(saved)!==JSON.stringify(customMembers))customSave();
    const panel=$('liq-custom-nav'),head=$('customDragHead'),recall=$('customRecall');
-   const prefs=window.LIQ_SHARED_STATE?.getLayout?.()||{};
    let pos={x:Number.isFinite(prefs.x)?prefs.x:7,y:Number.isFinite(prefs.y)?prefs.y:86};
    let closed=prefs.closed===true,grab=null;
    // Free horizontal movement; the bottom workspace footer is the only reserved area.
@@ -631,11 +638,19 @@
    head.addEventListener('pointermove',ev=>{if(grab?.id!==ev.pointerId)return;pos.x=grab.px+ev.clientX-grab.x;pos.y=grab.py+ev.clientY-grab.y;fit();});
    const end=ev=>{if(grab?.id!==ev.pointerId)return;grab=null;persist();};head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
    $('customHide').addEventListener('click',()=>{closed=true;visibility();});recall.addEventListener('click',()=>{closed=false;visibility();});
+   // Standalone Z toggles the panel; leave Ctrl+Z chart undo and text entry untouched.
+   document.addEventListener('keydown',ev=>{
+     if(ev.repeat||ev.isComposing||ev.ctrlKey||ev.altKey||ev.metaKey||ev.key.toLowerCase()!=='z')return;
+     if(ev.target?.closest?.('input,textarea,select,[contenteditable]')||ev.target?.isContentEditable)return;
+     if(!$('customSymbolModal').hidden||!$('customManageModal').hidden)return;
+     ev.preventDefault();closed=!closed;visibility();
+   });
+   $('customPages').addEventListener('click',ev=>{const button=ev.target.closest('[data-custom-page]');if(button)setCustomPage(button.dataset.customPage);});
    window.addEventListener('resize',fit,{passive:true});if('ResizeObserver' in window){const observer=new ResizeObserver(fit);observer.observe(panel);if(footer)observer.observe(footer);}
    visibility(false);
    $('customAddSymbol').addEventListener('click',()=>{if(customIds().length>=CUSTOM_MAX)return;
      $('customSymbolModal').hidden=false;$('customSymbolQuery').value='';renderCustomResults();
-     if(!customLoaded)loadCustomUniverse();else $('customSymbolHint').textContent='派網 PERP 清單 '+customUniverse.length+' 檔'+(customPartial?'（部分清單）':'')+'；最多新增 15 檔';
+     if(!customLoaded)loadCustomUniverse();else $('customSymbolHint').textContent='派網 PERP 清單 '+customUniverse.length+' 檔'+(customPartial?'（部分清單）':'')+'；最多新增 30 檔（每頁15檔）';
      $('customSymbolQuery').focus();});
    $('customManageSymbol').addEventListener('click',()=>{$('customManageModal').hidden=false;renderCustomManage();});
    $('customManageClose').addEventListener('click',closeCustomManage);
@@ -1344,8 +1359,7 @@
    const counts={crypto:records.filter(r=>r.s.group==='crypto').length,stock:records.filter(r=>r.s.group==='stock').length};
    $('cryptoCount').textContent=counts.crypto;$('stockCount').textContent=counts.stock;$('allCount').textContent=records.length;
    records.forEach(makeRow);
-   $('radarPages').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)setMarketPage(b.dataset.page);});
-   setMarketPage(window.LIQ_SHARED_STATE?.getLayout?.()?.page||1,false);
+   setMarketPage();
    const saved=(()=>{try{return localStorage.getItem('liq-v140-active-symbol');}catch(_){return null;}})();
    state.selected=records.some(r=>r.id===saved)?saved:'BTC';
    setupSideNav();setupCustomSymbols();setNavActive(state.selected);
@@ -1372,7 +1386,7 @@
    // Signal readiness after publishing the complete live records context.
    window.dispatchEvent(new Event('liq-radar-alert-context-ready'));
    window.LIQ_CHART_API={getData:chartPayload,getPrice:chartPricePayload,hasSymbol:id=>records.some(r=>r.id===id),getIdForContract:symbol=>records.find(r=>r.s.pionex===String(symbol||'').toUpperCase())?.id||null,getWeeklySpec:id=>{const r=records.find(x=>x.id===id);return r?{tv:r.s.tv,pionex:r.s.pionex}:null;},updateActiveSelection,loadExtra4H,loadExtraHistory,primeVisibleHistory,getHistoryState:historyState};
-   window.LIQ_TEST={version:'1.0.0-rc.34',setMarketPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
+   window.LIQ_TEST={version:'1.0.0-rc.51',setMarketPage,setCustomPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
  }
  (window.LIQ_SHARED_STATE?.ready||Promise.resolve()).then(setup).catch(e=>console.error('[Radar setup]',e));
 })();
