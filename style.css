@@ -1365,3 +1365,86 @@ body.radar-workspace{font-size:12px;background:#061523}
 .radar-workspace #customDragHead #liq-custom-side-count{flex:none;font-size:10px;letter-spacing:0}
 .radar-workspace #customDragHead{gap:3px}
 @media(max-width:800px){#customPages{gap:1px}#customPages button{width:17px;height:20px}}
+
+
+/* rc.56: original drawing buttons moved into the existing bottom window titlebar.
+   Button sizing/colors remain the same; no independent toolbar, no drag handle. */
+.radar-workspace .floating-chart>.chart-titlebar{
+  order:3;flex:0 0 36px;height:36px;min-height:36px;
+  background:#0c2c43;border-top:1px solid #325b73;border-bottom:0;
+  padding:0 6px;gap:5px;min-width:0;
+}
+.radar-workspace .floating-chart>.tck-inspection{
+  position:absolute;z-index:6;top:0;left:0;right:102px;
+  width:auto;height:21px;min-height:21px;padding:1px 8px;
+  border:0;background:linear-gradient(90deg,#101116e8,#10111600);
+  pointer-events:none;overflow:hidden;
+}
+.radar-workspace .floating-chart>.radar-area-4h{order:1;min-height:0;}
+.radar-workspace .floating-chart>.chart-titlebar .chart-head-label{
+  flex:0 1 auto;min-width:0;gap:5px;white-space:nowrap;overflow:hidden;
+}
+.radar-workspace .floating-chart>.chart-titlebar .chart-indicator-group{
+  flex:0 1 auto;min-width:0;max-width:140px;overflow:hidden;gap:4px;
+}
+.radar-workspace .floating-chart>.chart-titlebar>.dw-toolbar{
+  position:relative;z-index:1;flex:1 1 0;min-width:0;max-width:none;
+  left:auto;top:auto;right:auto;bottom:auto;
+  display:flex;align-items:center;gap:5px;height:30px;
+  border:0;border-radius:0;background:transparent;box-shadow:none;padding:0;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap;
+}
+.radar-workspace .floating-chart>.chart-titlebar>.dw-toolbar::-webkit-scrollbar{display:none}
+.radar-workspace .floating-chart .dw-toolbar .dw-tool-group,
+.radar-workspace .floating-chart .dw-toolbar .dw-period-group{
+  display:flex;align-items:center;gap:3px;flex:0 0 auto;height:29px;
+}
+.radar-workspace .floating-chart .dw-toolbar .dw-tool-group{
+  padding:2px 7px 2px 3px;border:1px solid #254e64;border-right:2px solid #4aa6b6;
+  background:#092636;border-radius:4px;
+}
+.radar-workspace .floating-chart .dw-toolbar .dw-period-group{
+  padding:2px 4px;border:1px solid #2b6b7a;
+  background:#0b3040;border-radius:4px;
+}
+.radar-workspace .floating-chart .dw-toolbar :is(button,select){
+  height:24px;min-height:24px;margin:0;
+}
+.radar-workspace .floating-chart>.chart-titlebar>.chart-head-buttons{
+  flex:none;margin:0;padding-left:6px;border-left:2px solid #3b8299;
+}
+.radar-workspace .floating-chart .chart-head-buttons button{
+  height:25px;
+}
+@container (max-width:750px){
+ .radar-workspace .floating-chart>.chart-titlebar{gap:3px;padding:0 4px}
+ .radar-workspace .floating-chart>.chart-titlebar .chart-indicator-group{max-width:48px}
+ .radar-workspace .floating-chart>.chart-titlebar .chart-head-label{flex:0 0 auto}
+ .radar-workspace .floating-chart>.chart-titlebar>.chart-head-buttons{padding-left:3px;gap:2px}
+}
+/* Keep all original controls reachable in split/tiled and narrow chart windows:
+   two compact rows only when there is physically no space for a single row. */
+@container (max-width:470px){
+ .radar-workspace .floating-chart>.chart-titlebar{
+   flex:0 0 65px;height:65px;min-height:65px;
+   display:grid;grid-template-columns:minmax(0,1fr) auto;
+   grid-template-rows:26px 30px;gap:2px 3px;
+   padding:2px 4px;align-content:center;
+ }
+ .radar-workspace .floating-chart>.chart-titlebar .chart-head-label{
+   grid-column:1;grid-row:1;min-width:0;overflow:hidden;
+ }
+ .radar-workspace .floating-chart>.chart-titlebar .chart-indicator-group{
+   display:none;
+ }
+ .radar-workspace .floating-chart>.chart-titlebar>.chart-head-buttons{
+   grid-column:2;grid-row:1;border-left:1px solid #3b8299;padding-left:3px;
+ }
+ .radar-workspace .floating-chart>.chart-titlebar>.dw-toolbar{
+   grid-column:1/-1;grid-row:2;width:100%;max-width:100%;min-width:0;
+ }
+}
+/* Narrower desktop charts: retain all actual buttons before optional instruction text. */
+@container (min-width:471px) and (max-width:1120px){
+ .radar-workspace .floating-chart .dw-tools-hint{display:none}
+}

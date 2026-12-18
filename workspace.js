@@ -300,7 +300,8 @@
    const w={id:uid,symbol,timeframe:['4H','1D','1W'].includes(timeframe)?timeframe:'4H',displayMode:displayMode==='line'?'line':'candles',viewCount:clamp(Number(viewCount)||84,21,270),viewOffset:Number(viewOffset)||0,pricePan:Number(pricePan)||0,priceView:priceView&&Number.isFinite(priceView.hi)&&Number.isFinite(priceView.lo)&&priceView.hi>priceView.lo?{hi:priceView.hi,lo:priceView.lo}:null,isPanning:false,panRaf:0,maximized:!!maximized,timeframeLabel:timeframe,locked:!!locked,minimized:!!minimized,priceScale:clamp(Number(priceScale)||1,.25,16),haSelected:Number.isFinite(Number(haSelected))&&haSelected!==null?Number(haSelected):null,toolbarPos:toolbarPos&&Number.isFinite(toolbarPos.x)&&Number.isFinite(toolbarPos.y)?{x:toolbarPos.x,y:toolbarPos.y}:{x:9,y:68},geom:constrain(geom||defaults(windows.length)),el,head,title,price,tab:null,lockButton:null,plot:null,indicator:null,source:null,dirty:true,timer:0,renderCount:0};
    w.timeframeLabel=timeframeSpan;
    w.showMA3=showMA3===true;
-   w.toolbarDocked=!toolbarPos;
+   // Toolbar is permanently integrated into the window footer; ignore legacy floating positions.
+   w.toolbarDocked=true;w.toolbarPos=null;
    w.lockButton=makeButton('chart-lock',w.locked?'🔒':'🔓','鎖定／解除鎖定圖表',()=>{w.locked=!w.locked;updateTabs();save();});
    w.maximizeButton=makeButton('chart-maximize','⛶','最大化圖表',()=>{
      w.maximized=!w.maximized;
@@ -322,9 +323,9 @@
      w.showMA3=!w.showMA3;syncMA3(w);saveMA3();w.dirty=true;schedule(w,0);
    });
    syncMA3(w);indicators.append(w.indicator,w.ma3Button);
-   head.append(label,indicators,buttons);
+   head.append(label,indicators);
    w.plot=document.createElement('div');w.plot.className='radar-area radar-area-4h';w.plot.dataset.chartPlot=uid;
-   el.append(head,w.plot);
+   el.append(w.plot,head);
    // One persistent table per floating window. It is a VIEW of the selected
    // position only; the drawings/R2 document schema is unchanged. Keep it
    // outside the plot so 10-second SVG redraws do not destroy or flash it.
@@ -345,27 +346,13 @@
    nominalBox.append(nominalGrid);el.append(nominalBox);
    w.nominalBox=nominalBox;
 
+   // Reuse the original buttons at their original pixel sizes. Only their host changes:
+   // one bottom window-control row, no independent draggable drawing toolbar.
    const toolbar=document.createElement('div');toolbar.className='dw-toolbar';
-   // Independent grab bar: dragging this control never pans the chart or moves its window.
-   const grip=document.createElement('span');grip.className='dw-toolbar-grip';grip.textContent='⠿';grip.title='按住拖曳整排繪圖工具';grip.setAttribute('role','img');grip.setAttribute('aria-label','拖曳工具列');
-   toolbar.append(grip);
-   const setToolbarPos=()=>{
-     const width=el.clientWidth||w.geom.w,height=el.clientHeight||w.geom.h;
-     // Reserve the actual right price scale, even when selected drawings widen it.
-     // Before the chart mounts, use its existing 96px minimum scale width.
-     const axisWidth=Math.max(96,w.dwController?.chart?.priceScale('right').width()||0);
-     const plotRight=Math.max(0,width-axisWidth),right=Math.max(0,plotRight-8);
-     toolbar.style.maxWidth=Math.max(0,right-4)+'px';
-     const tw=toolbar.offsetWidth||Math.min(450,Math.max(0,right-4));
-     if(w.toolbarDocked){const x=Math.max(4,right-tw),rowTop=strip.offsetTop||32;w.toolbarPos={x,y:x>=ohlc.offsetWidth+24?rowTop:rowTop+(strip.offsetHeight||30)+3};}
-     w.toolbarPos.x=clamp(w.toolbarPos.x,0,Math.max(0,right-tw));
-     w.toolbarPos.y=clamp(w.toolbarPos.y,32,Math.max(32,height-(toolbar.offsetHeight||35)));
-     toolbar.style.left=w.toolbarPos.x+'px';toolbar.style.top=w.toolbarPos.y+'px';
-   };
-   let grab=null;grip.addEventListener('pointerdown',ev=>{if(ev.button!==0)return;ev.preventDefault();ev.stopPropagation();grab={id:ev.pointerId,x:ev.clientX,y:ev.clientY,px:w.toolbarPos.x,py:w.toolbarPos.y};grip.setPointerCapture(ev.pointerId);});
-   grip.addEventListener('pointermove',ev=>{if(!grab||grab.id!==ev.pointerId)return;w.toolbarDocked=false;w.toolbarPos.x=grab.px+ev.clientX-grab.x;w.toolbarPos.y=grab.py+ev.clientY-grab.y;setToolbarPos();});
-   const finishGrip=ev=>{if(!grab||grab.id!==ev.pointerId)return;grab=null;try{grip.releasePointerCapture(ev.pointerId);}catch(_){}if(!w.toolbarDocked){try{localStorage.setItem(TOOLBAR_KEY,JSON.stringify({...storageGet(TOOLBAR_KEY),[w.id]:w.toolbarPos}));}catch(_){}}save();};
-   grip.addEventListener('pointerup',finishGrip);grip.addEventListener('pointercancel',finishGrip);
+   toolbar.setAttribute('role','toolbar');toolbar.setAttribute('aria-label','繪圖工具與週期');
+   const drawGroup=document.createElement('div');drawGroup.className='dw-tool-group';
+   const periodGroup=document.createElement('div');periodGroup.className='dw-period-group';
+   const setToolbarPos=()=>{}; // Chart renderer still calls this legacy hook on price-axis resize.
    const period=document.createElement('select');period.title='圖表 K 線週期';period.setAttribute('aria-label','圖表週期');
    for(const [value,txt] of [['4H','4H'],['1D','1D'],['1W','1W']]){const opt=document.createElement('option');opt.value=value;opt.textContent=txt;period.append(opt);}period.value=w.timeframe;
    period.addEventListener('change',()=>{activate(w);w.stumpyAbort?.abort();w.stumpyAbort=null;if(w.officialButton){w.officialButton.textContent='STUMPY';w.officialButton.disabled=false;}w.dwController?.clearAnalog(false);w.forecastButton?.classList.remove('active');w.timeframe=period.value;w.viewCount=w.timeframe==='1W'?48:w.timeframe==='1D'?45:84;w.viewOffset=0;w.priceView=null;w.pricePan=0;w.priceScale=1;w.dirty=true;schedule(w,0);updateTabs();
@@ -376,26 +363,26 @@
    const strip=document.createElement('div');strip.className='tck-inspection';const ohlc=document.createElement('div');ohlc.className='tck-ohlc';ohlc.textContent='開 — 高 — 低 — 收 —';const switches=document.createElement('div');switches.className='tck-periods';
    for(const [value,txt] of [['4H','4H'],['1D','1D'],['1W','1W']]){const b=makeButton('tck-period',txt,txt+' 週期',()=>{period.value=value;period.dispatchEvent(new Event('change'));});b.dataset.period=value;switches.append(b);}
    for(const [value,txt] of [['candles','K線'],['line','折線']]){const b=makeButton('tck-mode',txt,txt+' 圖表',()=>{mode.value=value;mode.dispatchEvent(new Event('change'));});b.dataset.mode=value;switches.append(b);}
-   strip.append(ohlc);toolbar.append(switches);el.insertBefore(strip,w.plot);w.tckOHLC=ohlc;w.tckSwitches=switches;const syncSwitches=()=>{switches.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.period===w.timeframe||b.dataset.mode===w.displayMode));};period.addEventListener('change',syncSwitches);mode.addEventListener('change',syncSwitches);syncSwitches();
+   strip.append(ohlc);periodGroup.append(switches);el.insertBefore(strip,w.plot);w.tckOHLC=ohlc;w.tckSwitches=switches;const syncSwitches=()=>{switches.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.period===w.timeframe||b.dataset.mode===w.displayMode));};period.addEventListener('change',syncSwitches);mode.addEventListener('change',syncSwitches);syncSwitches();
    let controller;
    const tools=[['horizontal','─','水平線'],['brush','✎','畫筆'],['rectangle','□','矩形'],['fib','Fib','對數斐波那契'],['position','RR','多空部位（先拉目標）'],['text','T','文字']];
    const toolButtons=new Map(),orderDefaults={long:true,short:true};
    const selectTool=key=>{controller?.setTool(key);for(const [name,btn] of toolButtons)btn.classList.toggle('active',key===name);};
    for(const [key,txt,titleTxt] of tools){const b=document.createElement('button');b.type='button';b.textContent=txt;b.title=titleTxt+'｜CTRL 吸附 OHLC';b.dataset.tool=key;b.className=key==='select'?'active':'';
-     b.addEventListener('click',ev=>{ev.stopPropagation();activate(w);selectTool(key);});toolbar.append(b);toolButtons.set(key,b);
+     b.addEventListener('click',ev=>{ev.stopPropagation();activate(w);selectTool(key);});drawGroup.append(b);toolButtons.set(key,b);
      if(key==='position'){
        const wrap=document.createElement('label');wrap.className='dw-order-default';wrap.title='新部位預設掛單';
        const cb=document.createElement('input');cb.type='checkbox';cb.dataset.orderDefault=key;cb.checked=true;cb.addEventListener('change',()=>{orderDefaults.long=orderDefaults.short=cb.checked;});
-       wrap.append(cb,document.createTextNode('掛'));toolbar.append(wrap);
+       wrap.append(cb,document.createTextNode('掛'));drawGroup.append(wrap);
      }
    }
-   const settings=document.createElement('button');settings.textContent='⚙ 部位';settings.title='編輯目前選取的多單／空單';settings.addEventListener('click',()=>{activate(w);editPosition(w);});toolbar.append(settings);
-   const textEdit=makeButton('tck-text-edit','文字設定','編輯選取文字',()=>controller?.editText());toolbar.append(textEdit);w.tckTextEdit=textEdit;textEdit.hidden=true;new MutationObserver(()=>setToolbarPos()).observe(textEdit,{attributes:true,attributeFilter:['hidden']});
-   const clear=makeButton('tck-clear','清除','清除本幣繪圖',()=>{if(confirm('清除本幣全部繪圖？'))controller?.clear();});toolbar.append(clear);
+   const settings=document.createElement('button');settings.textContent='⚙ 部位';settings.title='編輯目前選取的多單／空單';settings.addEventListener('click',()=>{activate(w);editPosition(w);});drawGroup.append(settings);
+   const textEdit=makeButton('tck-text-edit','文字設定','編輯選取文字',()=>controller?.editText());drawGroup.append(textEdit);w.tckTextEdit=textEdit;textEdit.hidden=true;
+   const clear=makeButton('tck-clear','清除','清除本幣繪圖',()=>{if(confirm('清除本幣全部繪圖？'))controller?.clear();});drawGroup.append(clear);
    for(const [key,type] of [['horizontal','HorizontalLine'],['rectangle','Rectangle']]){const b=makeButton('tck-color','■',key==='horizontal'?'水平線顏色':'矩形顏色',()=>controller?.palette(b,type));b.dataset.colorFor=type;toolButtons.get(key).after(b);}
-   const magnet=document.createElement('span');magnet.className='dw-magnet-indicator';magnet.textContent='🧲';magnet.title='按住 CTRL 磁鐵吸附 OHLC';toolbar.insertBefore(magnet,toolButtons.get('fib'));
-   const note=document.createElement('span');note.className='dw-tools-hint';note.textContent='CTRL 吸附 · 右鍵取消';toolbar.append(note);
-   el.append(toolbar);w.applyToolbarPos=setToolbarPos;setToolbarPos();
+   const magnet=document.createElement('span');magnet.className='dw-magnet-indicator';magnet.textContent='🧲';magnet.title='按住 CTRL 磁鐵吸附 OHLC';drawGroup.insertBefore(magnet,toolButtons.get('fib'));
+   const note=document.createElement('span');note.className='dw-tools-hint';note.textContent='CTRL 吸附 · 右鍵取消';drawGroup.append(note);
+   toolbar.append(drawGroup,periodGroup);head.append(toolbar,buttons);w.applyToolbarPos=setToolbarPos;
    // Selected position only: reusing the unchanged DrawingWorkspace formula.
    // This updater is used on selection, mouse drag, edited settings and live
    // price changes. It does not issue requests or mutate saved drawings.
@@ -503,7 +490,7 @@
    schedule(w,90);
  }}
  function start(e,w,kind,dir){
-   if(e.button!==0||w.maximized||e.target.closest('button,select,a,[data-dw-toggle]'))return;
+   if(e.button!==0||w.maximized||e.target.closest('button,select,a,input,label,.dw-toolbar,.chart-head-buttons,[data-dw-toggle]'))return;
    e.preventDefault();e.stopPropagation();activate(w);
    drag={pointer:e.pointerId,w,kind,dir,sx:e.clientX,sy:e.clientY,begin:{...w.geom}};
    e.currentTarget.setPointerCapture(e.pointerId);document.body.classList.add('radar-is-manipulating');
