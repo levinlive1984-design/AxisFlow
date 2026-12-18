@@ -1514,3 +1514,28 @@ body.radar-workspace{font-size:12px;background:#061523}
  .radar-workspace .floating-chart>.chart-titlebar .chart-head-label{flex:0 0 auto;width:auto;max-width:100%;gap:3px}
  .radar-workspace .floating-chart>.chart-titlebar>.dw-toolbar{width:100%;max-width:100%;margin:0}
 }
+
+/* rc.58: Restore readable bottom-left market info after rc.57 right anchoring.
+   Reserve enough fixed space for real symbols, 1000-bar labels and prices;
+   keep drawing buttons right-anchored and retain their original dimensions. */
+@container (min-width:471px){
+  .radar-workspace .floating-chart>.chart-titlebar .chart-head-label{
+    flex:0 0 284px;width:284px;max-width:284px;gap:6px;
+  }
+  .radar-workspace .floating-chart>.chart-titlebar .chart-head-label strong{
+    flex:0 0 66px;width:66px;
+  }
+  .radar-workspace .floating-chart>.chart-titlebar .chart-head-label .chart-timeframe{
+    flex:0 0 112px;width:112px;
+  }
+  .radar-workspace .floating-chart>.chart-titlebar .chart-head-label .chart-head-price{
+    flex:0 0 94px;width:94px;text-align:left;
+  }
+  .radar-workspace .floating-chart>.chart-titlebar .chart-indicator-group{
+    flex:0 0 148px;width:148px;max-width:148px;
+  }
+}
+/* Hide only optional instruction text when space is tight. Never squeeze buttons or labels. */
+@container (min-width:471px) and (max-width:1350px){
+  .radar-workspace .floating-chart .dw-tools-hint{display:none}
+}
