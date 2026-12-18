@@ -1539,3 +1539,38 @@ body.radar-workspace{font-size:12px;background:#061523}
 @container (min-width:471px) and (max-width:1350px){
   .radar-workspace .floating-chart .dw-tools-hint{display:none}
 }
+
+/* rc.59 — Segmented footer: three distinct native-control groups.
+   Purely visual: original buttons, handlers, sizes, order and right anchoring stay intact. */
+.radar-workspace .floating-chart>.chart-titlebar>.dw-toolbar{
+  gap:12px;
+}
+.radar-workspace .floating-chart .dw-toolbar .dw-tool-group,
+.radar-workspace .floating-chart .dw-toolbar .dw-period-group{
+  height:29px;
+  padding:2px 6px;
+  border:1px solid #43849b;
+  border-radius:7px;
+  background:linear-gradient(180deg,#13384b 0%,#092738 100%);
+  box-shadow:inset 0 1px 0 #a0ebf522,0 0 0 1px #051a26,0 2px 5px #0005;
+}
+.radar-workspace .floating-chart .dw-toolbar .dw-period-group{
+  border-color:#4c99a6;
+  background:linear-gradient(180deg,#16424d 0%,#0b303e 100%);
+}
+.radar-workspace .floating-chart>.chart-titlebar>.chart-head-buttons{
+  margin-left:5px;
+  height:31px;
+  padding:2px 5px;
+  border:1px solid #43849b;
+  border-radius:7px;
+  background:linear-gradient(180deg,#13384b 0%,#092738 100%);
+  box-shadow:inset 0 1px 0 #a0ebf522,0 0 0 1px #051a26,0 2px 5px #0005;
+}
+@container (max-width:1130px){
+  .radar-workspace .floating-chart>.chart-titlebar>.chart-head-buttons{
+    height:26px;
+    padding:0 3px;
+    margin-left:0;
+  }
+}
