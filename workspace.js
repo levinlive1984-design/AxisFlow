@@ -118,8 +118,9 @@
    for(const item of (d.capsules||[])){
      const cap=document.createElement('span');cap.className='chart-semantic '+item.kind+' '+item.tone;
      cap.textContent=item.text;cap.title=item.title||item.text;
-     if(item.kind==='s'||item.kind==='ha'){
-       const key=item.kind==='s'?'showBollinger':'showHaSteps';
+     if(item.kind==='mid'||item.kind==='s'||item.kind==='ha'){
+       // app.js now supplies the BB midline capsule as kind='mid' (legacy 's').
+       const key=(item.kind==='mid'||item.kind==='s')?'showBollinger':'showHaSteps';
        cap.setAttribute('role','button');cap.tabIndex=0;cap.dataset.dwToggle=key;
        if(prefs[key]===false)cap.classList.add('dw-indicator-hidden');
        cap.title+='｜點擊切換'+(key==='showBollinger'?'布林帶':'平均 K 階梯')+'顯示';

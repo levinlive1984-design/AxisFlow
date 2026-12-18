@@ -1448,3 +1448,69 @@ body.radar-workspace{font-size:12px;background:#061523}
 @container (min-width:471px) and (max-width:1120px){
  .radar-workspace .floating-chart .dw-tools-hint{display:none}
 }
+
+
+/* rc.57: Anchor the full drawing+timeframe toolbar against the original
+   window controls on the right. Reserve fixed slots for all live left-side
+   labels so price digit counts and 500/1000 bars cannot shift any buttons. */
+.radar-workspace .floating-chart>.chart-titlebar .chart-head-label{
+  flex:0 0 220px;width:220px;max-width:220px;gap:4px;
+  justify-content:flex-start;align-items:center;overflow:hidden;
+}
+.radar-workspace .floating-chart>.chart-titlebar .chart-head-label strong{
+  flex:0 0 45px;width:45px;white-space:nowrap;overflow:hidden;
+}
+.radar-workspace .floating-chart>.chart-titlebar .chart-head-label .chart-timeframe{
+  flex:0 0 93px;width:93px;white-space:nowrap;overflow:hidden;
+  font-variant-numeric:tabular-nums;
+}
+.radar-workspace .floating-chart>.chart-titlebar .chart-head-label .chart-head-price{
+  flex:0 0 74px;width:74px;text-align:right;overflow:hidden;
+  font-variant-numeric:tabular-nums;
+}
+.radar-workspace .floating-chart>.chart-titlebar .chart-indicator-group{
+  flex:0 0 122px;width:122px;max-width:122px;margin:0;gap:3px;overflow:hidden;
+}
+.radar-workspace .floating-chart>.chart-titlebar>.dw-toolbar{
+  flex:0 1 auto;width:max-content;margin-left:auto;max-width:none;
+}
+.radar-workspace .floating-chart>.chart-titlebar>.chart-head-buttons{
+  flex:0 0 auto;margin-left:0;
+}
+/* On split windows the whole footer remains navigable with horizontal
+   scrolling; the original native 24px tool buttons are unchanged. */
+@container (max-width:1120px){
+ .radar-workspace .floating-chart>.chart-titlebar .chart-head-label{flex-basis:205px;width:205px;max-width:205px}
+ .radar-workspace .floating-chart>.chart-titlebar .chart-head-label strong{flex-basis:40px;width:40px}
+ .radar-workspace .floating-chart>.chart-titlebar .chart-head-label .chart-timeframe{flex-basis:85px;width:85px}
+ .radar-workspace .floating-chart>.chart-titlebar .chart-head-label .chart-head-price{flex-basis:72px;width:72px}
+ .radar-workspace .floating-chart>.chart-titlebar .chart-indicator-group{flex-basis:105px;width:105px;max-width:105px}
+}
+@container (max-width:750px){
+ .radar-workspace .floating-chart>.chart-titlebar .chart-head-label{flex-basis:142px;width:142px;max-width:142px;gap:2px}
+ .radar-workspace .floating-chart>.chart-titlebar .chart-head-label strong{flex-basis:33px;width:33px}
+ .radar-workspace .floating-chart>.chart-titlebar .chart-head-label .chart-timeframe{flex-basis:61px;width:61px}
+ .radar-workspace .floating-chart>.chart-titlebar .chart-head-label .chart-head-price{flex-basis:44px;width:44px}
+ .radar-workspace .floating-chart>.chart-titlebar .chart-indicator-group{flex-basis:48px;width:48px;max-width:48px}
+}
+/* In a 2/3-width chart, preserve the original button sizes by giving
+   the native drawing/period strip its own right-aligned footer row. */
+@container (min-width:471px) and (max-width:1130px){
+ .radar-workspace .floating-chart>.chart-titlebar{
+   flex:0 0 65px;height:65px;min-height:65px;
+   display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+   grid-template-rows:26px 30px;gap:2px 4px;
+   align-content:center;padding:2px 4px;
+ }
+ .radar-workspace .floating-chart>.chart-titlebar .chart-head-label{grid-column:1;grid-row:1}
+ .radar-workspace .floating-chart>.chart-titlebar .chart-indicator-group{grid-column:2;grid-row:1;flex-basis:148px;width:148px;max-width:148px}
+ .radar-workspace .floating-chart>.chart-titlebar>.chart-head-buttons{grid-column:3;grid-row:1}
+ .radar-workspace .floating-chart>.chart-titlebar>.dw-toolbar{
+   grid-column:1/-1;grid-row:2;justify-self:end;align-self:center;
+   width:max-content;max-width:100%;min-width:0;margin:0;
+ }
+}
+@container (max-width:470px){
+ .radar-workspace .floating-chart>.chart-titlebar .chart-head-label{flex:0 0 auto;width:auto;max-width:100%;gap:3px}
+ .radar-workspace .floating-chart>.chart-titlebar>.dw-toolbar{width:100%;max-width:100%;margin:0}
+}
