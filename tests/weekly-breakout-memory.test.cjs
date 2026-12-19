@@ -16,7 +16,7 @@ function series({second=97, breakout=true, currentDays=3, opening=null, last=25}
 }
 {
  const s=series();const m=Memory.calculate(s.days,s.quote,s.stamp,Engine,WeekEngine);
- assert.equal(m.lookbackWeeks,8);assert.equal(m.breakoutCount,2);assert.equal(m.breakoutLabel,'2次 / 8週');
+ assert.equal(m.lookbackWeeks,13);assert.equal(m.breakoutCount,2);assert.equal(m.breakoutLabel,'2次 / 13週');
  assert.equal(m.stage,'second-down');assert.equal(m.maDirection,'down');
  assert(m.weekGapPct>0);assert.equal(m.provisional,true);
  assert.match(m.timeline,/首破\(3週前\).*回落.*二突\(本週·預\)/);
@@ -61,4 +61,4 @@ function series({second=97, breakout=true, currentDays=3, opening=null, last=25}
  s.quote={open:105,high:111,low:95,close:105};s.stamp=next+2*DAY+7*3600000;
  assert.equal(Memory.calculate(s.days,s.quote,s.stamp,Engine,WeekEngine).breakoutCount,2);
 }
-console.log('PASS: 8-week first/retrace/second down/up, no duplicate, empty, stale, provisional timelines');
+console.log('PASS: 13-week first/retrace/second down/up, no duplicate, empty, stale, provisional timelines');

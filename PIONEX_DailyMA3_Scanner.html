@@ -145,7 +145,7 @@ td.week-chart-cell{padding:6px 8px}
 #rows td:nth-child(3)::before{content:'日中軌'}
 #rows td:nth-child(4)::before{content:'日MA3'}
 #rows td:nth-child(7)::before{content:'週MA3'}
-#rows td:nth-child(6)::before{content:'週線續勢'}
+#rows td:nth-child(6)::before{content:attr(data-period-title)}
 #rows td:nth-child(3)::before,#rows td:nth-child(4)::before,#rows td:nth-child(6)::before,#rows td:nth-child(7)::before{flex:none;color:#9bbccd;font-size:10px;font-weight:600;line-height:14px;white-space:nowrap}
 #rows td.mid-slope-cell{font-weight:750;font-size:11px;white-space:nowrap;max-width:none}
 #rows .ma3-cell{display:flex;width:auto;min-width:0;justify-content:flex-start;align-items:center;flex:0 1 auto}
@@ -200,16 +200,16 @@ td.week-chart-cell{padding:6px 8px}
 <script src="./symbol-identity.js?v=1.0.0-rc.24"></script>
 <script src="./daily-ma3-engine.js?v=1.0.0-rc.24"></script>
 <script src="./weekly-ma3-engine.js?v=1.0.0-rc.31"></script>
-<script src="./weekly-breakout-memory.js?v=1.0.0-rc.63"></script>
+<script src="./weekly-breakout-memory.js?v=1.0.0-rc.64"></script>
 <script src="./weekly-mini-chart.js?v=1.0.0-rc.63"></script>
 </head>
 <body><main class="shell">
-<div class="scanner-topline"><header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 × 週 MA3 掃描器 <small class="sm">v1.0.0-rc.63</small></h1></header>
+<div class="scanner-topline"><header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 × 週 MA3 掃描器 <small class="sm">v1.0.0-rc.64</small></h1></header>
 <div class="controls"><button id="run" class="primary">立即掃描全部</button><button id="stop" disabled>停止</button><button id="csv" disabled>匯出 MA3 CSV</button><div class="midstate-filter" role="group" aria-label="日中軌斜率篩選"><span class="midstate-title">日中軌：</span><label class="sm flat"><input type="checkbox" name="midState" value="flat" checked> 平緩</label><label class="sm up"><input type="checkbox" name="midState" value="rising"> 上斜</label><label class="sm turn"><input type="checkbox" name="midState" value="flattening"> 下降走平</label><label class="sm down"><input type="checkbox" name="midState" value="falling"> 下斜</label></div></div></div>
-<div class="scanner-subline"><p class="subtitle">Axis Flow 共用日 MA3／週 MA3 引擎｜沿用 Pionex 日 K、TradingView PIONEX 盤中行情，固定追蹤最近 8 週突破記憶</p><span id="stamp" class="sm"></span></div>
+<div class="scanner-subline"><p class="subtitle">Axis Flow 共用日 MA3／週 MA3 引擎｜沿用 Pionex 日 K、TradingView PIONEX 盤中行情，依顯示週期追蹤近 13 根 K 線突破記憶</p><span id="stamp" class="sm"></span></div>
 <div class="scanner-sortbar" role="group" aria-label="掃描結果排序"><label for="scannerSort">排列方式 <select id="scannerSort" aria-label="掃描器排序"><optgroup label="主要排序"><option value="priceGap">日 MA3 排序</option><option value="weekGapPct">週 MA3 排序</option><option value="weeklyRank" selected>週線續勢排序</option></optgroup><optgroup label="原版欄位排序"><option value="symbol">幣種排序</option><option value="price">現價排序</option><option value="midSlope">日中軌斜率排序</option></optgroup></select></label><button type="button" id="sortReverse" title="沿用原版升冪／降冪與黃紫圓點排序規則">升／降切換</button><span class="scan-sort-help">雙欄大圖 · 按原版規則排序 · 滑入圖表顯示虛線</span><button type="button" id="chartPeriodToggle" class="chart-period-toggle" aria-label="切換為13根日線K" title="切換為13根日線K（不重新掃描）">↻ 週線 · 13 根</button></div>
-<details class="note"><summary>篩選條件與週線訊號說明</summary><div class="note-content"><b>日中軌篩選：</b><span class="yellow">預設僅平緩</span>；上斜／下降走平／下斜可自由複選。日與週 MA3 的數值皆為現價相對 MA3 的差%；<span class="yellow">左下黃點</span>上斜、左中白點持平、左上紫點下斜。<br>
-<b>週線優先排序：</b>預設二突·下斜在前，其次依續勢階段；相同階段以最近上穿優先，失守移到後段。<b>週線記憶：</b>固定近 <span class="yellow">8 週（56 天）</span>，記錄「綠週 K 從下方收回週 MA3」的事件次數；兩次事件間須出現收盤跌回週 MA3 下方。<b>圖表：</b>預設顯示13根週K，可一鍵切換13根日K；綠／紅為漲跌 K，桃紅線為對應週期 MA3，黃點標示上穿、空心紫點標示回落；最右側虛線區為本週／今日盤中。週突破記憶仍固定8週，不受切換影響。<b>週線續勢</b>滑鼠停留可查看「首破 → 回落 → 二突」時間軸。最新一週採盤中價估算、不是已收週 K；本頁是第一步篩選，請回主頁確認進場位置。<div class="ma3-legend" id="ma3Legend"></div><div class="sm">日 K 依台灣 08:00 換日、週 K 依 UTC 週一換週；摩擦區 <span id="ma3Width" class="ma3-width">5%</span> 沿用主頁設定，僅供舊 MA3 結構資訊匯出參考。</div></div></details>
+<details class="note"><summary>篩選條件與日／週線續勢說明</summary><div class="note-content"><b>日中軌篩選：</b><span class="yellow">預設僅平緩</span>；上斜／下降走平／下斜可自由複選。日與週 MA3 的數值皆為現價相對 MA3 的差%；<span class="yellow">左下黃點</span>上斜、左中白點持平、左上紫點下斜。<br>
+<b>續勢優先排序：</b>依目前顯示的日／週線續勢排序，二突·下斜在前，其次依續勢階段；相同階段以最近上穿優先，失守移到後段。<b>突破記憶：</b>週線及日線均觀察最近 <span class="yellow">13 根 K</span>（含目前盤中 K），獨立記錄「綠 K 從下方收回當期 MA3」的事件次數；兩次事件間須出現收盤跌回當期 MA3 下方。<b>圖表：</b>預設顯示13根週K，可一鍵切換13根日K；綠／紅為漲跌 K，桃紅線為對應週期 MA3，黃點標示上穿、空心紫點標示回落；最右側虛線區為本週／今日盤中。<b id="continuationHelpPeriod">週線續勢</b>滑鼠停留可查看「首破 → 回落 → 二突」時間軸。最新一根為盤中預估，非已收 K 線；本頁是第一步篩選，請回主頁確認進場位置。<div class="ma3-legend" id="ma3Legend"></div><div class="sm">日 K 依台灣 08:00 換日、週 K 依 UTC 週一換週；摩擦區 <span id="ma3Width" class="ma3-width">5%</span> 沿用主頁設定，僅供舊 MA3 結構資訊匯出參考。</div></div></details>
 <div class="stats">
 <div class="stat"><small>TradingView PIONEX 清單</small><b id="total">—</b></div>
 <div class="stat"><small>已分析</small><b id="done">0</b></div>
@@ -218,9 +218,9 @@ td.week-chart-cell{padding:6px 8px}
 <div class="stat"><small>資料不足／失敗</small><b id="failed">0</b></div>
 </div>
 <progress id="bar" max="100" value="0"></progress><div class="progress" id="status">尚未開始掃描</div>
-<div class="gridbox"><table><thead><tr><th data-sort="symbol" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：幣種">幣種 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="price" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：現價">現價 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="midSlope" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：日中軌斜率">日中軌斜率 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="priceGap" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：黃點先、紫點後，同組百分比由高到低">日 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th class="week-chart-head" scope="col" id="chartHeading">13根週K·MA3</th><th data-sort="weeklyRank" aria-sort="none"><button type="button" class="th-sort" title="預設依週線續勢：二突下斜優先，已失守靠後，同類依最近突破時間排序">週線續勢 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="weekGapPct" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：黃點先、紫點後，同組百分比由高到低">週 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th></tr></thead><tbody id="rows"><tr><td colspan="7">點擊「立即掃描全部」</td></tr></tbody></table></div>
+<div class="gridbox"><table><thead><tr><th data-sort="symbol" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：幣種">幣種 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="price" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：現價">現價 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="midSlope" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：日中軌斜率">日中軌斜率 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="priceGap" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：黃點先、紫點後，同組百分比由高到低">日 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th class="week-chart-head" scope="col" id="chartHeading">13根週K·MA3</th><th data-sort="weeklyRank" aria-sort="none"><button type="button" class="th-sort" title="預設依當前日／週續勢：二突下斜優先，已失守靠後，同類依最近突破時間排序">週線續勢 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="weekGapPct" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：黃點先、紫點後，同組百分比由高到低">週 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th></tr></thead><tbody id="rows"><tr><td colspan="7">點擊「立即掃描全部」</td></tr></tbody></table></div>
 <details><summary>連線紀錄／未取得資料</summary><pre id="diag">尚無紀錄</pre></details>
-<footer>沿用 TradingView PIONEX USDT PERP 清單、原 Worker／R2／Pionex 日 K 批次資料。日線中軌仍沿用原版 5 根日 K 斜率判定；週 MA3 為 3 根週 K 收盤均線。週上穿事件只計一次穿越，週線續勢 tooltip 顯示歷史順序，含本週盤中預估。日 K 資料缺失可能影響週 K，請回主頁再核對。</footer>
+<footer>沿用 TradingView PIONEX USDT PERP 清單、原 Worker／R2／Pionex 日 K 批次資料。日線中軌仍沿用原版 5 根日 K 斜率判定；日／週 MA3 均為各自週期 3 根 K 收盤均線。日／週線各自觀察 13 根 K、每次上穿僅計一次；續勢 tooltip 顯示當期歷史順序，含盤中預估。日 K 資料缺失可能影響判讀，請回主頁再核對。</footer>
 </main>
 <div id="weeklyTooltip" class="weekly-tooltip" role="tooltip" hidden></div>
 <script src="./ma3-matrix-ui.js?v=1.0.0-rc.27"></script>
@@ -344,11 +344,13 @@ function calc(item,payload){state.done++;
  if(!payload){state.failed++;progress();return;}
  try{const result=window.PionexDailyMA3.calculate(payload.bars,item.quote,state.scanTime,Engine,Matrix);state.live++;
  if(result.gap)log(`${item.base} 日 K 非每日齊全（可能休市），請核對`);
- let weekly=null,weeklyError='';
+ let weekly=null,weeklyError='',daily=null,dailyError='';
  try{weekly=WeekMemory.calculate(payload.bars,item.quote,state.scanTime,Engine,WeekEngine);}
  catch(e){weeklyError=e.message;log(`${item.base} 週線資料不足：${weeklyError}`);}
- let chartDays=null;try{chartDays=Mini.daily13(payload.bars,item.quote,state.scanTime,Engine);}catch(e){log(`${item.base} 日線圖表：${e.message}`);}
- state.matched.push({...item,...result,weekly,weeklyError,chartDays,weeklyCount:weekly?.breakoutCount??null,weekGapPct:weekly?.weekGapPct??null,weeklyRank:weekly?weekPriority(weekly.stage):null,ma3State:Matrix.classify(result.ma3Points),ma3PriceState:Matrix.classifyPrice(result.ma3PriceBasis,result.price),source:payload.source});previewRows();
+ try{daily=WeekMemory.calculateDaily(payload.bars,item.quote,state.scanTime,Engine);}
+ catch(e){dailyError=e.message;log(`${item.base} 日線續勢資料不足：${dailyError}`);}
+ const chartDays=daily?.chartDays??null;
+ state.matched.push({...item,...result,weekly,weeklyError,daily,dailyError,chartDays,weeklyCount:weekly?.breakoutCount??null,weekGapPct:weekly?.weekGapPct??null,weeklyRank:weekly?weekPriority(weekly.stage):null,ma3State:Matrix.classify(result.ma3Points),ma3PriceState:Matrix.classifyPrice(result.ma3PriceBasis,result.price),source:payload.source});previewRows();
  }catch(e){state.failed++;log(`${item.base} 日線計算：${e.message}`);}progress();}
 function fmtPrice(x){const n=Number(x);if(!Number.isFinite(n))return '—';if(n>=100)return n.toLocaleString('en-US',{maximumFractionDigits:2});if(n>=1)return n.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');if(n>=.01)return n.toFixed(5).replace(/0+$/,'').replace(/\.$/,'');return n.toFixed(10).replace(/0+$/,'').replace(/\.$/,'');}
 function fmtPct(x){return Number.isFinite(x)?(x>0?'+':'')+x.toFixed(2)+'%':'—';}
@@ -377,13 +379,14 @@ function sortedMatches(){
    return a.base.localeCompare(b.base,'zh-Hant',{numeric:true});
   });
  }
- return rows.sort((a,b)=>{const av=a[key],bv=b[key];const am=av===null||av===undefined||!Number.isFinite(Number(av)),bm=bv===null||bv===undefined||!Number.isFinite(Number(bv));
+ return rows.sort((a,b)=>{const metric=x=>key==='weeklyRank'&&state.chartPeriod==='daily'?(x.daily?weekPriority(x.daily.stage):null):x[key];
+  const av=metric(a),bv=metric(b);const am=av===null||av===undefined||!Number.isFinite(Number(av)),bm=bv===null||bv===undefined||!Number.isFinite(Number(bv));
   if(key!=='symbol'&&am!==bm)return am?1:-1;
   const cmp=key==='symbol'?a.base.localeCompare(b.base,'zh-Hant',{numeric:true}):av-bv;
   if(cmp)return cmp*sign;
   if(key==='weeklyRank'){
    // For the same weekly phase, surface the most recent second-breakout first.
-   const age=x=>x.weekly?.breakouts?.at(-1)?.ageWeeks??99;
+   const age=x=>(state.chartPeriod==='weekly'?x.weekly?.breakouts?.at(-1)?.ageWeeks:x.daily?.breakouts?.at(-1)?.ageBars)??99;
    const recency=age(a)-age(b);
    if(recency)return recency*sign;
   }
@@ -407,6 +410,10 @@ function updateChartPeriodUI(){
  button.textContent=`↻ ${weekly?'週線':'日線'} · 13 根`;button.title=`切換為13根${weekly?'日':'週'}線K（不重新掃描）`;
  button.setAttribute('aria-label',`切換為13根${weekly?'日':'週'}線K`);button.setAttribute('aria-pressed',weekly?'false':'true');
  $('chartHeading').textContent=`13根${period}K·MA3`;
+ const stageName=`${period}線續勢`;
+ const rankOption=$('scannerSort')?.querySelector('option[value="weeklyRank"]');if(rankOption)rankOption.textContent=stageName+'排序';
+ const th=document.querySelector('th[data-sort="weeklyRank"]');if(th){const btn=th.querySelector('button');btn.childNodes[0].textContent=stageName+' ';btn.title=`點擊排序：依${stageName}階段，二突下斜優先，最近突破優先`;} 
+ $('continuationHelpPeriod').textContent=stageName;
 }
 function render(){const arr=sortedMatches();weeklyPaintQueue=[];
  hideWeeklyTip();UI.close();const root=$('rows');root.replaceChildren();if(!arr.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent=document.querySelector('input[name="midState"]:checked')?'目前沒有符合所選日中軌斜率的標的（資料不足不計入）':'目前未勾選任何日中軌斜率，請至少選擇一項';tr.append(td);root.append(tr);$('csv').disabled=true;return;}
@@ -426,8 +433,13 @@ function render(){const arr=sortedMatches();weeklyPaintQueue=[];
    catch(e){const missing=document.createElement('span');missing.className='weekly-mini-missing';missing.textContent='—';missing.setAttribute('aria-label',`13根${period}K資料不足：`+e.message);chartTd.append(missing);}
   }else{const missing=document.createElement('span');missing.className='weekly-mini-missing';missing.textContent='—';missing.setAttribute('aria-label',`13根${period}K資料不足：`+(weeklyView?a.weeklyError||'週 K 歷史不足':'日 K 歷史不足'));chartTd.append(missing);}
   tr.append(chartTd);
-  const w=a.weekly;
-  const stageCell=node('');const badge=document.createElement('span');badge.tabIndex=0;badge.className='week-stage';badge.dataset.stage=w?.stage??'unavailable';badge.textContent=w?.label??'週資料不足';badge.dataset.tip=w?.tooltip??`週線判定資料不足：${a.weeklyError||'未知錯誤'}`;badge.setAttribute('aria-label',badge.textContent+'。'+badge.dataset.tip);stageCell.append(badge);
+  const w=a.weekly,active=weeklyView?w:a.daily;
+  const stageCell=node('');stageCell.dataset.periodTitle=`${period}線續勢`;
+  const badge=document.createElement('span');badge.tabIndex=0;badge.className='week-stage';
+  badge.dataset.stage=active?.stage??'unavailable';badge.textContent=active?.label??`${period}資料不足`;
+  badge.dataset.tip=active?.tooltip??`${period}線續勢判定資料不足：${(weeklyView?a.weeklyError:a.dailyError)||'未知錯誤'}`;
+  badge.dataset.heading=`${period}線續勢 · ${badge.textContent}`;
+  badge.setAttribute('aria-label',badge.dataset.heading+'。'+badge.dataset.tip);stageCell.append(badge);
   const weekMa=node('');const weekCell=document.createElement('div');weekCell.className='ma3-cell';const weekTile=UI.create();
   UI.paint(weekTile,w?{mode:'week-price',kind:'week',direction:w.maDirection,side:w.weekGapPct>0?1:w.weekGapPct<0?-1:0,gapPct:w.weekGapPct,price:w.weekClose,ma:w.weekMA3,interpretation:w.label}:{mode:'week-price',kind:'missing',direction:'none'});
   weekTile.title=w?`週MA3 ${fmtPrice(w.weekMA3)}｜${w.tooltip}`:`週MA3資料不足：${a.weeklyError||'未知錯誤'}`;weekCell.append(weekTile);weekMa.append(weekCell);
@@ -481,8 +493,8 @@ document.querySelectorAll('input[name="midState"]').forEach(input=>input.addEven
 $('run').addEventListener('click',run);$('stop').addEventListener('click',()=>{state.cancel=true;status('正在停止…');});
 $('csv').addEventListener('click',()=>{
  if(!visibleRows().length)return;
- const fields=[['幣種','現價','日中軌斜率狀態','日中軌斜率%','現價與日MA3差%','日MA3方向','週上穿紀錄','近8週突破次數','現價與週MA3差%','週MA3方向','週線續勢','週突破時間軸','首次突破週','第二次突破週','本週K狀態','日MA3','週MA3','日K來源','日K非每日齊全','週K資料狀態'],
- ...sortedMatches().map(x=>{const w=x.weekly,events=w?.breakouts||[];return [x.base,x.price,midText[x.midState],x.midSlope,x.priceGap,x.ma3PriceState.direction,w?.breakoutLabel??'—',w?.breakoutCount??'',w?.weekGapPct??'',w?.maDirection??'',w?.label??'週資料不足',w?.timeline??'',events.length?events[0].ageWeeks+'週前':'',events.length>1?events.at(-1).ageWeeks+'週前':'',w?'本週盤中·預':'資料不足',x.ma3,w?.weekMA3??'',x.source,x.gap?'是':'否',w?(w.missingDays?'日資料缺口提醒':'可分析'):(x.weeklyError||'不足')];})];
+ const fields=[['幣種','現價','日中軌斜率狀態','日中軌斜率%','現價與日MA3差%','日MA3方向','週上穿紀錄','近13週突破次數','現價與週MA3差%','週MA3方向','週線續勢','週突破時間軸','首次突破週','第二次突破週','本週K狀態','日MA3','週MA3','日K來源','日K非每日齊全','週K資料狀態','日上穿紀錄','近13根日K突破次數','日線續勢','日突破時間軸'],
+ ...sortedMatches().map(x=>{const w=x.weekly,events=w?.breakouts||[];return [x.base,x.price,midText[x.midState],x.midSlope,x.priceGap,x.ma3PriceState.direction,w?.breakoutLabel??'—',w?.breakoutCount??'',w?.weekGapPct??'',w?.maDirection??'',w?.label??'週資料不足',w?.timeline??'',events.length?events[0].ageWeeks+'週前':'',events.length>1?events.at(-1).ageWeeks+'週前':'',w?'本週盤中·預':'資料不足',x.ma3,w?.weekMA3??'',x.source,x.gap?'是':'否',w?(w.missingDays?'日資料缺口提醒':'可分析'):(x.weeklyError||'不足'),x.daily?.breakoutLabel??'',x.daily?.breakoutCount??'',x.daily?.label??'日資料不足',x.daily?.timeline??''];})];
  const csv='\ufeff'+fields.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
  const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='PIONEX_DailyWeeklyMA3_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
 });
