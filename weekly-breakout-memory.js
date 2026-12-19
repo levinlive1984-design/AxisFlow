@@ -75,6 +75,13 @@
    breakout:breakoutTimes.has(w.time),pullback:!!notablePullback&&w.time===notablePullback.time,
    provisional:i===LOOKBACK-1
   }));
+  // 13 bars for the card only: the original 8-week signals and ranking are untouched.
+  const displayedWeeks=weeks.slice(-13);
+  const chartWeeks=displayedWeeks.map((w,i)=>({
+   time:w.time,open:w.open,high:w.high,low:w.low,close:w.close,ma3:w.ma3,
+   breakout:breakoutTimes.has(w.time),pullback:!!notablePullback&&w.time===notablePullback.time,
+   provisional:i===displayedWeeks.length-1
+  }));
   const weekGapPct=(last.close/last.ma3-1)*100,maDirection=last.direction;
   const missingDays=weeks.slice(-LOOKBACK).some(w=>w.days<(w.time===week?Math.floor((day-week)/DAY)+1:7));
   const currentWeekTag='本週週K盤中，結果未確認；已收週K沿用歷史收盤。';
@@ -84,7 +91,7 @@
    missingDays?'注意：部分週K缺少日資料（可能休市），請到主頁核對。':''].filter(Boolean).join('\n');
   return {lookbackWeeks:LOOKBACK,breakoutCount:crossCount,breakoutLabel:`${crossCount}次 / 8週`,stage,label,timeline,tooltip,
    weekMA3:last.ma3,weekPrevMA3:last.prevMa3,weekGapPct,maDirection,weekTime:week,weekOpen:last.open,weekClose:last.close,
-   provisional:true,missingDays,miniWeeks,breakouts:breakouts.map(b=>({...b,ageWeeks:Math.round((week-b.time)/WEEK)}))};
+   provisional:true,missingDays,miniWeeks,chartWeeks,breakouts:breakouts.map(b=>({...b,ageWeeks:Math.round((week-b.time)/WEEK)}))};
  }
  return {calculate,LOOKBACK};
 });

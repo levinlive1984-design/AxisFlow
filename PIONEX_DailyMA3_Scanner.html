@@ -110,6 +110,8 @@ td.week-chart-cell{padding:6px 8px}
 .scanner-sortbar select:focus-visible{outline:2px solid #6feadc;outline-offset:2px}
 .scanner-sortbar button{padding:8px 12px;color:#d4edf8;font-size:12px}
 .scan-sort-help{margin-left:auto;color:#8db6c9;font-size:12px}
+.chart-period-toggle{flex:0 0 auto;border:1px solid #36a9b8!important;border-radius:7px!important;background:#12455a!important;color:#b5ffec!important;font-weight:800;white-space:nowrap;min-width:127px}
+.chart-period-toggle:hover{background:#176078!important}.chart-period-toggle:focus-visible{outline:2px solid #77f4e8;outline-offset:2px}
 .gridbox{overflow:visible;max-height:none;border:0;background:transparent;border-radius:0}
 .gridbox table{display:block;width:100%;min-width:0;border-collapse:separate}
 .gridbox thead{position:absolute;clip:rect(0 0 0 0);clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
@@ -131,7 +133,7 @@ td.week-chart-cell{padding:6px 8px}
 #rows td.week-chart-cell .weekly-mini:hover::after{opacity:.78}
 #rows td.week-chart-cell .weekly-mini-missing{display:flex;position:absolute;inset:0;width:100%;height:100%;align-items:center;justify-content:center}
 /* Decorative chart subtitle and original legend remain overlays, not layout rows. */
-#rows td.week-chart-cell::before{content:'近8週 週K + MA3';position:absolute;top:auto;bottom:20px;left:10px;z-index:1;color:#9ac5d7;font-size:10px;line-height:13px;font-weight:600;pointer-events:none}
+#rows td.week-chart-cell::before{content:attr(data-chart-label);position:absolute;top:auto;bottom:20px;left:10px;z-index:1;color:#9ac5d7;font-size:10px;line-height:13px;font-weight:600;pointer-events:none}
 #rows td.week-chart-cell .scan-chart-legend{position:absolute;bottom:4px;right:10px;z-index:1;font-size:10px;color:#8eafc5;white-space:nowrap;pointer-events:none}
 /* The original four data cells keep their original labels, values, stage
    tooltip and UI.create/UI.paint slope dots. Only their positions change. */
@@ -152,7 +154,7 @@ td.week-chart-cell{padding:6px 8px}
 #rows tr:has(>td[colspan]){grid-column:1/-1;grid-template-rows:100px;min-height:100px;display:flex;align-items:center;justify-content:center}
 #rows tr:has(>td[colspan]) td{color:#a5bdcd}
 @media(max-width:960px){#rows{grid-template-columns:minmax(0,1fr)}#rows tr{grid-template-rows:62px 357px}}
-@media(max-width:620px){body{padding:10px}.scanner-sortbar{padding:9px;gap:8px}.scanner-sortbar label{flex:1 1 auto}.scanner-sortbar select{min-width:0;width:min(100%,210px)}.scan-sort-help{flex:1 1 100%;margin-left:0}#rows tr{grid-template-rows:55px 423px;padding:0 8px 8px}#rows td:nth-child(1) a{font-size:18px}#rows td:nth-child(2){font-size:16px;gap:5px}#rows td:nth-child(3),#rows td:nth-child(4),#rows td:nth-child(6),#rows td:nth-child(7){width:48%;height:27px;padding:2px 4px}#rows td:nth-child(3){top:66px;left:2%;border-radius:5px 0 0 0}#rows td:nth-child(4){top:66px;left:50%;border-radius:0 5px 0 0}#rows td:nth-child(7){top:94px;left:2%;border-radius:0 0 0 5px}#rows td:nth-child(6){top:94px;left:50%;border-radius:0 0 5px 0}#rows td:nth-child(3)::before,#rows td:nth-child(4)::before,#rows td:nth-child(6)::before,#rows td:nth-child(7)::before{font-size:10px}#rows .ma3-cell .ma3-tile{width:76px;height:21px}#rows td.week-chart-cell .scan-chart-legend{bottom:4px;right:6px;font-size:9px}#rows td.week-chart-cell::before{bottom:20px;left:7px;font-size:9px}}
+@media(max-width:620px){body{padding:10px}.scanner-sortbar{padding:9px;gap:8px}.scanner-sortbar label{flex:1 1 auto}.scanner-sortbar select{min-width:0;width:min(100%,210px)}.scan-sort-help{flex:1 1 100%;margin-left:0}.chart-period-toggle{margin-left:auto}#rows tr{grid-template-rows:55px 423px;padding:0 8px 8px}#rows td:nth-child(1) a{font-size:18px}#rows td:nth-child(2){font-size:16px;gap:5px}#rows td:nth-child(3),#rows td:nth-child(4),#rows td:nth-child(6),#rows td:nth-child(7){width:48%;height:27px;padding:2px 4px}#rows td:nth-child(3){top:66px;left:2%;border-radius:5px 0 0 0}#rows td:nth-child(4){top:66px;left:50%;border-radius:0 5px 0 0}#rows td:nth-child(7){top:94px;left:2%;border-radius:0 0 0 5px}#rows td:nth-child(6){top:94px;left:50%;border-radius:0 0 5px 0}#rows td:nth-child(3)::before,#rows td:nth-child(4)::before,#rows td:nth-child(6)::before,#rows td:nth-child(7)::before{font-size:10px}#rows .ma3-cell .ma3-tile{width:76px;height:21px}#rows td.week-chart-cell .scan-chart-legend{bottom:4px;right:6px;font-size:9px}#rows td.week-chart-cell::before{bottom:20px;left:7px;font-size:9px}}
 
 /* rc.50: exact user-exported HYPE layout JSON values. Layout ONLY; source data,
    MA3 classification, weekly stages and scanner/sort/CSV are unchanged. */
@@ -198,16 +200,16 @@ td.week-chart-cell{padding:6px 8px}
 <script src="./symbol-identity.js?v=1.0.0-rc.24"></script>
 <script src="./daily-ma3-engine.js?v=1.0.0-rc.24"></script>
 <script src="./weekly-ma3-engine.js?v=1.0.0-rc.31"></script>
-<script src="./weekly-breakout-memory.js?v=1.0.0-rc.32"></script>
-<script src="./weekly-mini-chart.js?v=1.0.0-rc.34"></script>
+<script src="./weekly-breakout-memory.js?v=1.0.0-rc.63"></script>
+<script src="./weekly-mini-chart.js?v=1.0.0-rc.63"></script>
 </head>
 <body><main class="shell">
-<div class="scanner-topline"><header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 × 週 MA3 掃描器 <small class="sm">v1.0.0-rc.50</small></h1></header>
+<div class="scanner-topline"><header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 × 週 MA3 掃描器 <small class="sm">v1.0.0-rc.63</small></h1></header>
 <div class="controls"><button id="run" class="primary">立即掃描全部</button><button id="stop" disabled>停止</button><button id="csv" disabled>匯出 MA3 CSV</button><div class="midstate-filter" role="group" aria-label="日中軌斜率篩選"><span class="midstate-title">日中軌：</span><label class="sm flat"><input type="checkbox" name="midState" value="flat" checked> 平緩</label><label class="sm up"><input type="checkbox" name="midState" value="rising"> 上斜</label><label class="sm turn"><input type="checkbox" name="midState" value="flattening"> 下降走平</label><label class="sm down"><input type="checkbox" name="midState" value="falling"> 下斜</label></div></div></div>
 <div class="scanner-subline"><p class="subtitle">Axis Flow 共用日 MA3／週 MA3 引擎｜沿用 Pionex 日 K、TradingView PIONEX 盤中行情，固定追蹤最近 8 週突破記憶</p><span id="stamp" class="sm"></span></div>
-<div class="scanner-sortbar" role="group" aria-label="掃描結果排序"><label for="scannerSort">排列方式 <select id="scannerSort" aria-label="掃描器排序"><optgroup label="主要排序"><option value="priceGap">日 MA3 排序</option><option value="weekGapPct">週 MA3 排序</option><option value="weeklyRank" selected>週線續勢排序</option></optgroup><optgroup label="原版欄位排序"><option value="symbol">幣種排序</option><option value="price">現價排序</option><option value="midSlope">日中軌斜率排序</option></optgroup></select></label><button type="button" id="sortReverse" title="沿用原版升冪／降冪與黃紫圓點排序規則">升／降切換</button><span class="scan-sort-help">雙欄大圖 · 按原版規則排序 · 滑入圖表顯示虛線</span></div>
+<div class="scanner-sortbar" role="group" aria-label="掃描結果排序"><label for="scannerSort">排列方式 <select id="scannerSort" aria-label="掃描器排序"><optgroup label="主要排序"><option value="priceGap">日 MA3 排序</option><option value="weekGapPct">週 MA3 排序</option><option value="weeklyRank" selected>週線續勢排序</option></optgroup><optgroup label="原版欄位排序"><option value="symbol">幣種排序</option><option value="price">現價排序</option><option value="midSlope">日中軌斜率排序</option></optgroup></select></label><button type="button" id="sortReverse" title="沿用原版升冪／降冪與黃紫圓點排序規則">升／降切換</button><span class="scan-sort-help">雙欄大圖 · 按原版規則排序 · 滑入圖表顯示虛線</span><button type="button" id="chartPeriodToggle" class="chart-period-toggle" aria-label="切換為13根日線K" title="切換為13根日線K（不重新掃描）">↻ 週線 · 13 根</button></div>
 <details class="note"><summary>篩選條件與週線訊號說明</summary><div class="note-content"><b>日中軌篩選：</b><span class="yellow">預設僅平緩</span>；上斜／下降走平／下斜可自由複選。日與週 MA3 的數值皆為現價相對 MA3 的差%；<span class="yellow">左下黃點</span>上斜、左中白點持平、左上紫點下斜。<br>
-<b>週線優先排序：</b>預設二突·下斜在前，其次依續勢階段；相同階段以最近上穿優先，失守移到後段。<b>週線記憶：</b>固定近 <span class="yellow">8 週（56 天）</span>，記錄「綠週 K 從下方收回週 MA3」的事件次數；兩次事件間須出現收盤跌回週 MA3 下方。<b>近8週週K：</b>綠／紅為週漲跌 K，桃紅線為週 MA3，黃點標示上穿、空心紫點標示回落；最右側虛線區為本週盤中。<b>週線續勢</b>滑鼠停留可查看「首破 → 回落 → 二突」時間軸。最新一週採盤中價估算、不是已收週 K；本頁是第一步篩選，請回主頁確認進場位置。<div class="ma3-legend" id="ma3Legend"></div><div class="sm">日 K 依台灣 08:00 換日、週 K 依 UTC 週一換週；摩擦區 <span id="ma3Width" class="ma3-width">5%</span> 沿用主頁設定，僅供舊 MA3 結構資訊匯出參考。</div></div></details>
+<b>週線優先排序：</b>預設二突·下斜在前，其次依續勢階段；相同階段以最近上穿優先，失守移到後段。<b>週線記憶：</b>固定近 <span class="yellow">8 週（56 天）</span>，記錄「綠週 K 從下方收回週 MA3」的事件次數；兩次事件間須出現收盤跌回週 MA3 下方。<b>圖表：</b>預設顯示13根週K，可一鍵切換13根日K；綠／紅為漲跌 K，桃紅線為對應週期 MA3，黃點標示上穿、空心紫點標示回落；最右側虛線區為本週／今日盤中。週突破記憶仍固定8週，不受切換影響。<b>週線續勢</b>滑鼠停留可查看「首破 → 回落 → 二突」時間軸。最新一週採盤中價估算、不是已收週 K；本頁是第一步篩選，請回主頁確認進場位置。<div class="ma3-legend" id="ma3Legend"></div><div class="sm">日 K 依台灣 08:00 換日、週 K 依 UTC 週一換週；摩擦區 <span id="ma3Width" class="ma3-width">5%</span> 沿用主頁設定，僅供舊 MA3 結構資訊匯出參考。</div></div></details>
 <div class="stats">
 <div class="stat"><small>TradingView PIONEX 清單</small><b id="total">—</b></div>
 <div class="stat"><small>已分析</small><b id="done">0</b></div>
@@ -216,7 +218,7 @@ td.week-chart-cell{padding:6px 8px}
 <div class="stat"><small>資料不足／失敗</small><b id="failed">0</b></div>
 </div>
 <progress id="bar" max="100" value="0"></progress><div class="progress" id="status">尚未開始掃描</div>
-<div class="gridbox"><table><thead><tr><th data-sort="symbol" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：幣種">幣種 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="price" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：現價">現價 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="midSlope" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：日中軌斜率">日中軌斜率 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="priceGap" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：黃點先、紫點後，同組百分比由高到低">日 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th class="week-chart-head" scope="col">近8週週K·MA3</th><th data-sort="weeklyRank" aria-sort="none"><button type="button" class="th-sort" title="預設依週線續勢：二突下斜優先，已失守靠後，同類依最近突破時間排序">週線續勢 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="weekGapPct" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：黃點先、紫點後，同組百分比由高到低">週 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th></tr></thead><tbody id="rows"><tr><td colspan="7">點擊「立即掃描全部」</td></tr></tbody></table></div>
+<div class="gridbox"><table><thead><tr><th data-sort="symbol" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：幣種">幣種 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="price" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：現價">現價 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="midSlope" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：日中軌斜率">日中軌斜率 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="priceGap" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：黃點先、紫點後，同組百分比由高到低">日 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th class="week-chart-head" scope="col" id="chartHeading">13根週K·MA3</th><th data-sort="weeklyRank" aria-sort="none"><button type="button" class="th-sort" title="預設依週線續勢：二突下斜優先，已失守靠後，同類依最近突破時間排序">週線續勢 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="weekGapPct" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：黃點先、紫點後，同組百分比由高到低">週 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th></tr></thead><tbody id="rows"><tr><td colspan="7">點擊「立即掃描全部」</td></tr></tbody></table></div>
 <details><summary>連線紀錄／未取得資料</summary><pre id="diag">尚無紀錄</pre></details>
 <footer>沿用 TradingView PIONEX USDT PERP 清單、原 Worker／R2／Pionex 日 K 批次資料。日線中軌仍沿用原版 5 根日 K 斜率判定；週 MA3 為 3 根週 K 收盤均線。週上穿事件只計一次穿越，週線續勢 tooltip 顯示歷史順序，含本週盤中預估。日 K 資料缺失可能影響週 K，請回主頁再核對。</footer>
 </main>
@@ -229,10 +231,10 @@ const WORKER=window.SSTATE_CONFIG.workerUrl;
 const PUBLIC_R2=String(window.SSTATE_CONFIG.publicR2Url||'').replace(/\/$/,'');
 const DAY=86400000, Engine=window.SStateMonitorEngine, Matrix=window.AxisFlowMA3, UI=window.AxisFlowMA3UI, WeekEngine=window.PionexWeeklyMA3, WeekMemory=window.AxisFlowWeeklyBreakout, Mini=window.AxisFlowWeeklyMiniChart, $=id=>document.getElementById(id);
 const Identity=window.AxisFlowSymbol;
-const state={cancel:false,running:false,universe:[],done:0,failed:0,live:0,matched:[],messages:[],scanTime:0,found:new Set(),sort:{key:'weeklyRank',dir:'asc'}};
+const state={cancel:false,running:false,universe:[],done:0,failed:0,live:0,matched:[],messages:[],scanTime:0,found:new Set(),sort:{key:'weeklyRank',dir:'asc'},chartPeriod:'weekly'};
 const tpe=ms=>new Date(ms).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
 // rc.50: Apply the approved HYPE JSON in exact CSS pixel units to each weekly
-// chart, without non-uniform SVG stretching. Eight candles, MA3 values and
+// chart, without non-uniform SVG stretching. Thirteen candles, MA3 values and
 // original breakout/pullback flags still come exclusively from Mini.buildGeometry.
 const CHART_LAYOUT=Object.freeze({"overlay":{"height":21,"opacity":0.3,"top":0,"side":0,"radius":0,"blur":0,"fontSize":14,"tileWidth":75},"ma3Line":{"width":2,"opacity":1,"color":"#f43eaa","verticalShift":0},"signals":{"yellowSize":10,"purpleSize":10,"ringStroke":2,"yOffset":-15,"bottom":25,"xOffset":0,"yellowColor":"#ffe04b","purpleColor":"#c2a0ea"},"chart":{"height":355,"candleWidth":30,"candleStroke":2,"wickWidth":2,"candleScale":1,"plotTop":0,"focusWidth":85,"focusOpacity":0.53,"focusDash":9,"hoverOpacity":0.75},"card":{"radius":13,"padding":14,"headerHeight":62,"nameSize":22,"priceSize":20,"chartRadius":9,"legendBottom":0,"legendSize":12}});
 let weeklyPaintQueue=[];
@@ -246,7 +248,7 @@ function paintActualWeeklyChart(box,weeks,commonSize){
  const w=Math.max(100,commonSize?.width||box.clientWidth),h=CHART_LAYOUT.chart.height;
  const g=Mini.buildGeometry(weeks),settings=CHART_LAYOUT;
  const margin=Math.max(20,Math.min(50,w*.06));
- const x=i=>margin+(w-margin*2)*i/7;
+ const space=(w-margin*2)/(weeks.length-1),x=i=>margin+space*i;
  const yTop=34+settings.chart.plotTop;
  const yEnd=h-Math.max(62,settings.signals.bottom-settings.signals.yOffset+30)+settings.chart.plotTop;
  const y=yValue=>yTop+(yValue-5)/53*(yEnd-yTop);
@@ -255,15 +257,16 @@ function paintActualWeeklyChart(box,weeks,commonSize){
  svg.setAttribute('preserveAspectRatio','none');
  svg.replaceChildren();
  if(g.candles.at(-1)?.provisional){
-  const fw=settings.chart.focusWidth;
-  svg.append(tunedEl('rect',{x:w-fw-7,y:9,width:fw,height:h-24,rx:8,fill:'none',stroke:'#82aec1','stroke-width':2.3,'stroke-dasharray':`${settings.chart.focusDash} ${settings.chart.focusDash*.72}`,opacity:settings.chart.focusOpacity}));
+  const fw=Math.min(settings.chart.focusWidth,space*.86);
+  svg.append(tunedEl('rect',{x:x(weeks.length-1)-fw/2,y:9,width:fw,height:h-24,rx:8,fill:'none',stroke:'#82aec1','stroke-width':2.3,'stroke-dasharray':`${settings.chart.focusDash} ${settings.chart.focusDash*.72}`,opacity:settings.chart.focusOpacity}));
  }
  g.candles.forEach((b,i)=>{
   const tone=b.rising?'#4be0b5':b.falling?'#f07890':'#bbc8d5';
   const mid=b.bodyY+b.bodyHeight/2;
   const top=yc(b.bodyY,mid),end=yc(b.bodyY+b.bodyHeight,mid);
   svg.append(tunedEl('line',{x1:x(i),y1:yc(b.wickTop,mid),x2:x(i),y2:yc(b.wickBottom,mid),stroke:tone,'stroke-width':settings.chart.wickWidth,'stroke-opacity':b.provisional?.78:1}));
-  svg.append(tunedEl('rect',{x:x(i)-settings.chart.candleWidth/2,y:top,width:settings.chart.candleWidth,height:Math.max(2,end-top),rx:1,fill:b.rising?'#126c59':b.falling?'#823149':'#66788b',stroke:tone,'stroke-width':settings.chart.candleStroke,'stroke-opacity':b.provisional?.8:1}));
+  const candleWidth=Math.min(settings.chart.candleWidth,space*.72);
+  svg.append(tunedEl('rect',{x:x(i)-candleWidth/2,y:top,width:candleWidth,height:Math.max(2,end-top),rx:1,fill:b.rising?'#126c59':b.falling?'#823149':'#66788b',stroke:tone,'stroke-width':settings.chart.candleStroke,'stroke-opacity':b.provisional?.8:1}));
  });
  // Preserve the original MA3 prices and chronological order: only render style changes.
  svg.append(tunedEl('polyline',{points:g.maPoints.map((p,i)=>`${x(i).toFixed(2)},${(y(p.y)+settings.ma3Line.verticalShift).toFixed(2)}`).join(' '),fill:'none',stroke:settings.ma3Line.color,'stroke-width':settings.ma3Line.width,'stroke-linecap':'round','stroke-linejoin':'round',opacity:settings.ma3Line.opacity}));
@@ -332,7 +335,7 @@ async function warm(item){const path=`/api/monitor/klines?symbol=${encodeURIComp
 const kindOrder=['above-up','above-flat','above-down','below-up','below-flat','below-down','contact','missing'];
 const ma3Compare=(a,b)=>kindOrder.indexOf(a.ma3PriceState.kind)-kindOrder.indexOf(b.ma3PriceState.kind);
 function setLegend(){const items=[['綠字正%：現價高於 MA3','#58e6c5'],['紅字負%：現價低於 MA3','#f3839b'],['灰字：接觸／缺資料','#a0adb9']];$('ma3Legend').replaceChildren(...items.map(([label,color])=>{const s=document.createElement('span'),i=document.createElement('i');i.style.backgroundColor=color;s.append(i,label);return s;}));$('ma3Width').textContent=Matrix.getWidth()+'%';}
-// Rendering 8 SVG weekly candles per row makes a full rebuild after every
+// Rendering 13 SVG daily/weekly candles per row makes a full rebuild after every
 // contract quadratic. Keep the existing batch requests; refresh the UI at most
 // every 250ms while scanning and always render the final result.
 let lastPreview=0;
@@ -344,7 +347,8 @@ function calc(item,payload){state.done++;
  let weekly=null,weeklyError='';
  try{weekly=WeekMemory.calculate(payload.bars,item.quote,state.scanTime,Engine,WeekEngine);}
  catch(e){weeklyError=e.message;log(`${item.base} 週線資料不足：${weeklyError}`);}
- state.matched.push({...item,...result,weekly,weeklyError,weeklyCount:weekly?.breakoutCount??null,weekGapPct:weekly?.weekGapPct??null,weeklyRank:weekly?weekPriority(weekly.stage):null,ma3State:Matrix.classify(result.ma3Points),ma3PriceState:Matrix.classifyPrice(result.ma3PriceBasis,result.price),source:payload.source});previewRows();
+ let chartDays=null;try{chartDays=Mini.daily13(payload.bars,item.quote,state.scanTime,Engine);}catch(e){log(`${item.base} 日線圖表：${e.message}`);}
+ state.matched.push({...item,...result,weekly,weeklyError,chartDays,weeklyCount:weekly?.breakoutCount??null,weekGapPct:weekly?.weekGapPct??null,weeklyRank:weekly?weekPriority(weekly.stage):null,ma3State:Matrix.classify(result.ma3Points),ma3PriceState:Matrix.classifyPrice(result.ma3PriceBasis,result.price),source:payload.source});previewRows();
  }catch(e){state.failed++;log(`${item.base} 日線計算：${e.message}`);}progress();}
 function fmtPrice(x){const n=Number(x);if(!Number.isFinite(n))return '—';if(n>=100)return n.toLocaleString('en-US',{maximumFractionDigits:2});if(n>=1)return n.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');if(n>=.01)return n.toFixed(5).replace(/0+$/,'').replace(/\.$/,'');return n.toFixed(10).replace(/0+$/,'').replace(/\.$/,'');}
 function fmtPct(x){return Number.isFinite(x)?(x>0?'+':'')+x.toFixed(2)+'%':'—';}
@@ -398,6 +402,12 @@ function setSort(key){
  const dir=state.sort.key===key?(state.sort.dir==='asc'?'desc':'asc'):(key==='weeklyRank'?'asc':numericKeys.has(key)?'desc':'asc');
  state.sort={key,dir};updateSortHeaders();render();
 }
+function updateChartPeriodUI(){
+ const weekly=state.chartPeriod==='weekly',period=weekly?'週':'日',button=$('chartPeriodToggle');
+ button.textContent=`↻ ${weekly?'週線':'日線'} · 13 根`;button.title=`切換為13根${weekly?'日':'週'}線K（不重新掃描）`;
+ button.setAttribute('aria-label',`切換為13根${weekly?'日':'週'}線K`);button.setAttribute('aria-pressed',weekly?'false':'true');
+ $('chartHeading').textContent=`13根${period}K·MA3`;
+}
 function render(){const arr=sortedMatches();weeklyPaintQueue=[];
  hideWeeklyTip();UI.close();const root=$('rows');root.replaceChildren();if(!arr.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent=document.querySelector('input[name="midState"]:checked')?'目前沒有符合所選日中軌斜率的標的（資料不足不計入）':'目前未勾選任何日中軌斜率，請至少選擇一項';tr.append(td);root.append(tr);$('csv').disabled=true;return;}
  for(const a of arr){const tr=document.createElement('tr');
@@ -407,18 +417,21 @@ function render(){const arr=sortedMatches();weeklyPaintQueue=[];
   const m=node(midText[a.midState],`mid-slope-cell ${midClass[a.midState]}`);m.title=`${midText[a.midState]} ${fmtPct(a.midSlope)}｜日 BB20 中軌：${fmtPrice(a.mid)}；原版5根日K回歸斜率 %/日`;
   const mg=node('');const cell=document.createElement('div');cell.className='ma3-cell';const tile=UI.create();UI.paint(tile,a.ma3PriceState);tile.title=`現價 ${fmtPrice(a.price)} / 日MA3 ${fmtPrice(a.ma3)}｜${a.ma3PriceState.direction==='up'?'上斜':a.ma3PriceState.direction==='down'?'下斜':'平緩'}｜${a.ma3PriceState.name}`;cell.append(tile);mg.append(cell);
   const chartTd=document.createElement('td');chartTd.className='week-chart-cell';
-  const miniLabel=a.weekly?`${a.base} 最近8週週K與週MA3：${a.weekly.breakoutLabel}；${a.weekly.label}；最右為本週盤中`:`${a.base}：週 K 資料不足`;
-  if(a.weekly?.miniWeeks?.length===8){
-   try{const wide=Mini.render(a.weekly.miniWeeks,{label:miniLabel});chartTd.append(wide);weeklyPaintQueue.push([wide,a.weekly.miniWeeks]);}
-   catch(e){const missing=document.createElement('span');missing.className='weekly-mini-missing';missing.textContent='—';missing.setAttribute('aria-label','近8週週K資料不足：'+e.message);chartTd.append(missing);}
-  }else{const missing=document.createElement('span');missing.className='weekly-mini-missing';missing.textContent='—';missing.setAttribute('aria-label','近8週週K資料不足：'+(a.weeklyError||'週 K 歷史不足'));chartTd.append(missing);}
+  const weeklyView=state.chartPeriod==='weekly',period=weeklyView?'週':'日';
+  chartTd.dataset.chartLabel=`13 根${period} K + MA3`;
+  const bars=weeklyView?a.weekly?.chartWeeks:a.chartDays;
+  const miniLabel=bars?.length===13?`${a.base} 最近13根${period}K與${period}MA3；最右為${weeklyView?'本週':'今日'}盤中`:`${a.base}：${period} K 資料不足`;
+  if(bars?.length===13){
+   try{const wide=Mini.render(bars,{label:miniLabel});chartTd.append(wide);weeklyPaintQueue.push([wide,bars]);}
+   catch(e){const missing=document.createElement('span');missing.className='weekly-mini-missing';missing.textContent='—';missing.setAttribute('aria-label',`13根${period}K資料不足：`+e.message);chartTd.append(missing);}
+  }else{const missing=document.createElement('span');missing.className='weekly-mini-missing';missing.textContent='—';missing.setAttribute('aria-label',`13根${period}K資料不足：`+(weeklyView?a.weeklyError||'週 K 歷史不足':'日 K 歷史不足'));chartTd.append(missing);}
   tr.append(chartTd);
   const w=a.weekly;
   const stageCell=node('');const badge=document.createElement('span');badge.tabIndex=0;badge.className='week-stage';badge.dataset.stage=w?.stage??'unavailable';badge.textContent=w?.label??'週資料不足';badge.dataset.tip=w?.tooltip??`週線判定資料不足：${a.weeklyError||'未知錯誤'}`;badge.setAttribute('aria-label',badge.textContent+'。'+badge.dataset.tip);stageCell.append(badge);
   const weekMa=node('');const weekCell=document.createElement('div');weekCell.className='ma3-cell';const weekTile=UI.create();
   UI.paint(weekTile,w?{mode:'week-price',kind:'week',direction:w.maDirection,side:w.weekGapPct>0?1:w.weekGapPct<0?-1:0,gapPct:w.weekGapPct,price:w.weekClose,ma:w.weekMA3,interpretation:w.label}:{mode:'week-price',kind:'missing',direction:'none'});
   weekTile.title=w?`週MA3 ${fmtPrice(w.weekMA3)}｜${w.tooltip}`:`週MA3資料不足：${a.weeklyError||'未知錯誤'}`;weekCell.append(weekTile);weekMa.append(weekCell);
-  const legend=document.createElement('span');legend.className='scan-chart-legend';legend.textContent='━ 週 MA3  ·  ● 上穿  ·  ○ 回落  ·  右側虛框為本週盤中';chartTd.append(legend);
+  const legend=document.createElement('span');legend.className='scan-chart-legend';legend.textContent=`━ ${period} MA3  ·  ● 上穿  ·  ○ 回落  ·  右側虛框為${weeklyView?'本週':'今日'}盤中`;chartTd.append(legend);
   root.append(tr);
  }
  $('csv').disabled=false;
@@ -461,7 +474,8 @@ window.addEventListener('scroll',()=>{const active=document.querySelector('.week
 document.querySelectorAll('th[data-sort]').forEach(th=>th.querySelector('button').addEventListener('click',()=>setSort(th.dataset.sort)));
 $('scannerSort').addEventListener('change',e=>{if(e.target.value!==state.sort.key)setSort(e.target.value);});
 $('sortReverse').addEventListener('click',()=>setSort(state.sort.key));
-updateSortHeaders();setLegend();
+$('chartPeriodToggle').addEventListener('click',()=>{state.chartPeriod=state.chartPeriod==='weekly'?'daily':'weekly';updateChartPeriodUI();if(state.done)render();});
+updateSortHeaders();updateChartPeriodUI();setLegend();
 window.addEventListener('storage',e=>{if(e.key===Matrix.KEY||e.key===null){Matrix.setWidth(e.newValue);setLegend();for(const a of state.matched)a.ma3State=Matrix.classify(a.ma3Points);if(state.done)render();}});
 document.querySelectorAll('input[name="midState"]').forEach(input=>input.addEventListener('change',()=>{if(state.done)render();progress();if(!state.running&&$('status').textContent.includes('符合篩選 '))status($('status').textContent.replace(/符合篩選 \d+/,'符合篩選 '+visibleRows().length));}));
 $('run').addEventListener('click',run);$('stop').addEventListener('click',()=>{state.cancel=true;status('正在停止…');});
