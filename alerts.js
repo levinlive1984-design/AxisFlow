@@ -38,11 +38,13 @@
  }
  function setAlerts(rows){state.alerts=new Map((Array.isArray(rows)?rows:[]).map(normalizeAlert).filter(Boolean).map(x=>[x.symbol,x]));refreshBells();}
  function refreshBells(){
-   for(const r of records){
-     const bell=r.dom?.tr?.querySelector('.liq-alert-bell');if(!bell)continue;
-     const symbol=String(r.s.pionex||'').toUpperCase(),alert=state.alerts.get(symbol);
+   // The same contract may appear in both the market and custom lists. Their
+   // buttons share one Worker record; mirrored DOM rows are read-only views.
+   for(const bell of document.querySelectorAll('.liq-alert-bell')){
+     const symbol=String(bell.dataset.alertSymbol||'').toUpperCase();if(!symbol)continue;
+     const alert=state.alerts.get(symbol),name=window.AxisFlowSymbol.fromContract(symbol);
      bell.classList.toggle('active',Boolean(alert));
-     const label=alert?`${window.AxisFlowSymbol.fromContract(r.s.pionex)} 已設定 ${alert.source==='MA3_LIVE'?'日 MA3(即時)':'價格'} ${alert.direction==='BELOW'?'≤':'≥'} ${formatPrice(alert.target_price)}${alert.pending_baseline?'（等待即時 MA3 基準）':''}，點擊修改或取消`:`設定 ${window.AxisFlowSymbol.fromContract(r.s.pionex)} Telegram 提醒`;
+     const label=alert?`${name} · 提醒啟用中\n${alert.source==='MA3_LIVE'?'日 MA3(即時)':'現價'} ${alert.direction==='BELOW'?'下穿':'上穿'} ${formatPrice(alert.target_price)}${alert.note?'\n備註：'+alert.note:''}${alert.pending_baseline?'\n等待即時 MA3 基準':''}\n如需修改，請在圖表價格軸按 +`:`${name} · 尚無提醒\n請在圖表價格軸按 + 新增`;
      bell.title=label;bell.setAttribute('aria-label',label);
    }
  }
@@ -74,21 +76,30 @@
    const ready=isAbove?price<target:price>target;
    hint.textContent=base+(ready?' 畫面現價位於起始側；以 Worker 最新報價確認是否啟動。':' 畫面現價已在觸發側，將等待返回起始側後再次穿越，不會立刻誤報。');
  }
- function openModal(symbol){
+ function openModal(symbol,options={}){
    const r=bySymbol.get(symbol);if(!r)return;
    state.activeSymbol=symbol;
    const alert=state.alerts.get(symbol),price=currentPrice(symbol);
    $('liq-alert-symbol').textContent=window.AxisFlowSymbol.fromContract(r.s.pionex);
    $('liq-alert-current').textContent=price?'現價 '+formatPrice(price):'現價尚未就緒';
-   $('liq-alert-target').value=alert?String(alert.target_price):'';
+   const chartPrice=Number(options.price);
+   $('liq-alert-target').value=Number.isFinite(chartPrice)&&chartPrice>0?String(Number(chartPrice.toPrecision(12))):alert?String(alert.target_price):'';
    $('liq-alert-direction').value=alert?alert.direction:'';
    $('liq-alert-source').value=alert?.source||'PRICE';
    $('liq-alert-note').value=alert?.note||'';
    $('liq-alert-delete').hidden=!alert;
    $('liq-alert-modal').hidden=false;$('liq-alert-modal').setAttribute('aria-hidden','false');
-   updateHint();setTimeout(()=>$('liq-alert-target').focus(),20);
+   positionAlertCard();updateHint();setTimeout(()=>$('liq-alert-target').focus(),20);
  }
  function closeModal(){state.activeSymbol='';$('liq-alert-modal').hidden=true;$('liq-alert-modal').setAttribute('aria-hidden','true');}
+ function positionAlertCard(){const card=$('liq-alert-modal').querySelector('.liq-alert-card');if(!card)return;card.style.left=Math.max(8,Math.round((innerWidth-card.offsetWidth)/2))+'px';card.style.top=Math.max(8,Math.round((innerHeight-card.offsetHeight)/2))+'px';}
+ function installAlertDrag(){const card=$('liq-alert-modal').querySelector('.liq-alert-card'),header=card?.querySelector('header');if(!header)return;let drag=null;
+   header.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,a,input,select'))return;const r=card.getBoundingClientRect();drag={pointer:e.pointerId,startX:e.clientX,startY:e.clientY,x:r.left,y:r.top};header.setPointerCapture(e.pointerId);e.preventDefault();});
+   header.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pointer)return;const maxX=Math.max(8,innerWidth-card.offsetWidth-8),maxY=Math.max(8,innerHeight-card.offsetHeight-8);card.style.left=Math.max(8,Math.min(maxX,drag.x+e.clientX-drag.startX))+'px';card.style.top=Math.max(8,Math.min(maxY,drag.y+e.clientY-drag.startY))+'px';});
+   const finish=e=>{if(drag&&e.pointerId===drag.pointer){drag=null;try{if(header.hasPointerCapture(e.pointerId))header.releasePointerCapture(e.pointerId);}catch(_){}}};header.addEventListener('pointerup',finish);header.addEventListener('pointercancel',finish);
+   window.addEventListener('resize',()=>{if($('liq-alert-modal').hidden)return;const r=card.getBoundingClientRect();card.style.left=Math.max(8,Math.min(innerWidth-card.offsetWidth-8,r.left))+'px';card.style.top=Math.max(8,Math.min(innerHeight-card.offsetHeight-8,r.top))+'px';});
+ }
+ function chartSymbolToContract(symbol){const raw=String(symbol||'').trim().toUpperCase();const row=records.find(r=>[r.id,r.s?.id,r.s?.pionex,window.AxisFlowSymbol?.fromContract?.(r.s?.pionex)].some(s=>String(s||'').toUpperCase()===raw));return row?String(row.s.pionex).toUpperCase():null;}
  async function saveAlert(){
    if(state.busy)return;
    const symbol=state.activeSymbol,r=bySymbol.get(symbol);if(!r)return;
@@ -143,8 +154,12 @@
    initialized=true;
    document.addEventListener('click',e=>{
      const btn=e.target.closest('.liq-alert-bell');if(!btn)return;
-     e.preventDefault();e.stopPropagation();openModal(String(btn.dataset.alertSymbol||'').toUpperCase());
+     // Read-only status bell. Keep hover / focus tooltip; configure on chart.
+     e.preventDefault();e.stopPropagation();btn.focus();
    });
+   document.addEventListener('liq-radar-chart-alert-request',e=>{const symbol=chartSymbolToContract(e.detail?.symbol);if(symbol)openModal(symbol,{price:e.detail?.price});});
+   installAlertDrag();
+   for(const id of ['liq-crypto-list','liq-custom-list']){const list=$(id);if(list)new MutationObserver(()=>refreshBells()).observe(list,{childList:true,subtree:true});}
    $('liq-alert-close').addEventListener('click',closeModal);
    $('liq-alert-cancel').addEventListener('click',closeModal);
    $('liq-alert-modal').addEventListener('click',e=>{if(e.target.dataset.closeLiqAlert)closeModal();});

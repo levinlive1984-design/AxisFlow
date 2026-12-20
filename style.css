@@ -1574,3 +1574,15 @@ body.radar-workspace{font-size:12px;background:#061523}
     margin-left:0;
   }
 }
+
+/* rc.65: chart-native one-click price alerts; reuse the original alert form. */
+.radar-workspace .floating-chart .tck-price-alert-plus{position:absolute;z-index:9;display:flex;align-items:center;justify-content:center;width:21px;height:21px;min-width:21px;padding:0;border:1px solid #91b6c9;border-radius:5px;background:#263d50;color:#ecf9ff;box-shadow:0 1px 5px #000b;font:700 17px/1 Arial,sans-serif;cursor:pointer;touch-action:manipulation;transition:background .12s,border-color .12s,box-shadow .12s}
+.radar-workspace .floating-chart .tck-price-alert-plus:hover,.radar-workspace .floating-chart .tck-price-alert-plus:focus-visible{background:#175973;border-color:#6ee9fb;box-shadow:0 0 9px #46dafa77;outline:none}
+.radar-workspace .floating-chart .tck-price-alert-plus[hidden]{display:none!important}
+.radar-workspace #liq-alert-modal{pointer-events:none!important;display:block!important;padding:0!important;isolation:isolate}
+.radar-workspace #liq-alert-modal[hidden]{display:none!important}
+.radar-workspace #liq-alert-modal .liq-alert-backdrop{display:none!important;backdrop-filter:none!important;background:none!important;pointer-events:none!important}
+.radar-workspace #liq-alert-modal .liq-alert-card{position:fixed!important;z-index:1;pointer-events:auto;left:12px;top:12px;max-height:min(88dvh,calc(100dvh - 16px));width:min(430px,calc(100vw - 16px));overflow:auto;box-shadow:0 12px 36px #000b}
+.radar-workspace #liq-alert-modal .liq-alert-card header{cursor:move;touch-action:none;user-select:none;background:#0b283b;border-radius:12px 12px 0 0}
+.radar-workspace #liq-alert-modal .liq-alert-card header button{cursor:pointer}
+.radar-workspace .liq-alert-bell{cursor:help!important}
