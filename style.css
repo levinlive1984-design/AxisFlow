@@ -1602,3 +1602,23 @@ body.radar-workspace{font-size:12px;background:#061523}
  border-color:#5dc7e3;
  box-shadow:0 17px 46px #000e,0 0 0 1px #3989a0;
 }
+
+/* v1.0.0-rc.73 — native AxisFlow hotkey editor, same system-settings palette. */
+.dw-hotkeys{display:grid;gap:9px;padding:12px;margin-top:8px;background:#102e40;border:1px solid #3d667e;border-radius:8px}
+.dw-hotkeys h3{font-size:13px;letter-spacing:.2px;margin:0;color:#e3f6ff}
+.dw-hotkey-help{font-size:11px;color:#9ec1d1;line-height:1.6;margin:0}
+.dw-hotkey-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 12px}
+.dw-hotkey-group{grid-column:1/-1;color:#79c9df;font-size:11px;font-weight:750;letter-spacing:.5px;border-bottom:1px solid #2d5970;padding:7px 0 3px;margin:0}
+.dw-hotkey-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:11px;color:#d4e8f3}
+.dw-hotkey-row span{min-width:0;flex:1 1 auto;line-height:1.35}
+.dw-hotkey-row input{flex:0 0 92px;width:92px;min-width:0;box-sizing:border-box;border:1px solid #47768d;background:#081c2d;color:#dff8ff;border-radius:5px;min-height:30px;padding:4px 6px;text-align:center;font:750 12px ui-monospace,Consolas,monospace;cursor:pointer;user-select:none}
+.dw-hotkey-row input:focus{outline:2px solid #63d2e5;outline-offset:0;background:#12394e;box-shadow:0 0 9px #2aaacb44}
+.dw-hotkey-row input.is-pending{border-color:#efce72}
+.dw-hotkey-status{margin:2px 0 0;color:#93decb;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.dw-hotkey-status.is-error{color:#ffc0a8}
+.dw-hotkey-actions{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}
+.dw-hotkey-actions button{padding:7px 11px;border:1px solid #48788e;border-radius:5px;background:#143e55;color:#d5effb;font-weight:700;font-size:11px;cursor:pointer}
+.dw-hotkey-actions button:hover{border-color:#64c6df;background:#1b4f6a}
+.dw-hotkey-actions button:disabled{opacity:.48;cursor:wait}
+#dwHotkeySave{background:#176075;border-color:#3db3ce;color:#f2ffff}
+@media(max-width:640px){.dw-hotkey-list{grid-template-columns:1fr}}

@@ -41,7 +41,7 @@ export default {
 
     try {
       if (request.method === "GET" && url.pathname === "/api/health") {
-        return json({ ok: true, service: "AxisFlow", version:"1.0.0-rc.54", r2: true}, 200, origin);
+        return json({ ok: true, service: "AxisFlow", version:"1.0.0-rc.73", r2: true}, 200, origin);
       }
       // Radar CMC Fear & Greed: official keyless API, direct server-side request.
       // The independent legacy CMC Worker can be stale even after frontend refresh.
@@ -563,16 +563,28 @@ function normalizeMarket(v){ const x=String(v||"crypto"); if(!["crypto","us-stoc
 const RADAR_SETTINGS_KEY = "terminal/radar_settings_v1.json";
 const RADAR_SETTINGS_RISK_DEFAULTS = Object.freeze({riskAmount1:1000,riskAmount2:100});
 const RADAR_SETTINGS_RR_DEFAULTS = Object.freeze({continuation:1.5,reversal:1.7});
+const RADAR_HOTKEY_DEFAULTS = Object.freeze({customToggle:'KeyZ',customPage1:'Digit1',customPage2:'Digit2',drawHorizontal:'KeyH',periodPrevious:'BracketLeft',periodNext:'BracketRight',priceAlert:'KeyP',navUp:'ArrowUp',navDown:'ArrowDown',navLeft:'ArrowLeft',navRight:'ArrowRight'});
+function validRadarHotkeys(values){
+ if(!values||typeof values!=='object'||Array.isArray(values))return false;
+ const keys=Object.keys(RADAR_HOTKEY_DEFAULTS),input=Object.keys(values);
+ if(input.length!==keys.length||input.some(k=>!Object.hasOwn(RADAR_HOTKEY_DEFAULTS,k)))return false;
+ const seen=new Set();
+ for(const key of keys){const v=values[key];
+  if(typeof v!=='string'||v.length>32||!(/^(?:Shift\+)?(?:Key[A-Z]|Digit[0-9]|Arrow(?:Up|Down|Left|Right)|Bracket(?:Left|Right)|Minus|Equal|Backquote|Backslash|Semicolon|Quote|Comma|Period|Slash|Space|F(?:2|3|4|6|7|8|9|10|12))$/.test(v))||seen.has(v))return false;
+  seen.add(v);
+ }
+ return true;
+}
 async function readRadarSettings(env){
   const obj=await env.JSON_BUCKET.get(RADAR_SETTINGS_KEY);
   if(!obj)return {schema_version:1,configured:false,revision:0,updated_at:null,
-    riskDefaults:{...RADAR_SETTINGS_RISK_DEFAULTS},rrThresholds:{...RADAR_SETTINGS_RR_DEFAULTS}};
+    riskDefaults:{...RADAR_SETTINGS_RISK_DEFAULTS},rrThresholds:{...RADAR_SETTINGS_RR_DEFAULTS},hotkeys:{...RADAR_HOTKEY_DEFAULTS},hotkeys_configured:false};
   try {
     const raw=JSON.parse(await obj.text());
     return {schema_version:1,configured:true,revision:Number(raw.revision)||0,
       updated_at:raw.updated_at||null,
       riskDefaults:raw.riskDefaults||{...RADAR_SETTINGS_RISK_DEFAULTS},
-      rrThresholds:raw.rrThresholds||{...RADAR_SETTINGS_RR_DEFAULTS}};
+      rrThresholds:raw.rrThresholds||{...RADAR_SETTINGS_RR_DEFAULTS},hotkeys:validRadarHotkeys(raw.hotkeys)?raw.hotkeys:{...RADAR_HOTKEY_DEFAULTS},hotkeys_configured:validRadarHotkeys(raw.hotkeys)};
   }catch(_){throw httpError(500,"invalid radar settings in R2");}
 }
 async function writeRadarSettings(env,body){
@@ -583,7 +595,7 @@ async function writeRadarSettings(env,body){
   const section=body?.section;
   const values=body?.values;
   if(!values||typeof values!=="object"||Array.isArray(values))throw httpError(400,"invalid settings values");
-  let riskDefaults={...current.riskDefaults},rrThresholds={...current.rrThresholds};
+  let riskDefaults={...current.riskDefaults},rrThresholds={...current.rrThresholds},hotkeys={...current.hotkeys};
   if(section==="risk"){
     const a=values.riskAmount1,b=values.riskAmount2;
     if(typeof a!=="number"||!Number.isFinite(a)||a<=0||a>1e12||
@@ -596,11 +608,14 @@ async function writeRadarSettings(env,body){
        typeof b!=="number"||!Number.isFinite(b)||b<1||b>100)
       throw httpError(400,"RR thresholds must be between 1 and 100");
     rrThresholds={continuation:a,reversal:b};
+  }else if(section==="hotkeys") {
+    if(!validRadarHotkeys(values))throw httpError(400,"invalid hotkeys: use unique supported keys or Shift+keys");
+    hotkeys={...values};
   }else throw httpError(400,"unknown settings section");
-  const payload={schema_version:1,revision:current.revision+1,updated_at:new Date().toISOString(),riskDefaults,rrThresholds};
+  const payload={schema_version:1,revision:current.revision+1,updated_at:new Date().toISOString(),riskDefaults,rrThresholds,hotkeys};
   await env.JSON_BUCKET.put(RADAR_SETTINGS_KEY,JSON.stringify(payload),
     {httpMetadata:{contentType:"application/json; charset=utf-8"}});
-  return payload;
+  return {...payload,hotkeys_configured:true};
 }
 // Shared installation-level chart workspace. R2 is the source of truth across devices.
 // This is NOT per-user authentication: deploy behind an access policy for private layouts.

@@ -58,7 +58,60 @@
      list.append(row);
    }updateSelection();
  }
- $('drawingManageButton')?.addEventListener('click',()=>{modal.hidden=false;fillRisk();void render();});
+ // Shared keyboard shortcuts, displayed below the drawing-memory management section.
+ const hotkeys=window.AxisFlowHotkeys,hotkeySync=window.AxisFlowHotkeySync;
+ const hotkeyList=$('dwHotkeyList'),hotkeyStatus=$('dwHotkeyStatus'),hotkeySave=$('dwHotkeySave');
+ let hotkeyDraft=hotkeys?.bindings?.()||{},hotkeyChanged=false,hotkeyBusy=false;
+ const hotkeyMessage=(message,error=false)=>{if(hotkeyStatus){hotkeyStatus.textContent=message;hotkeyStatus.classList.toggle('is-error',error);}};
+ function updateHotkeyMessage(){
+   if(hotkeyChanged){hotkeyMessage('有尚未儲存的鍵位；按「儲存快捷鍵」後才會同步所有設備。');return;}
+   const info=hotkeySync?.state?.();
+   hotkeyMessage(info?.dirty?'鍵位已套用本機，但尚未寫入 R2；請重試儲存。':info?.online?'快捷鍵已與 R2 同步，可以跨設備使用。':'無法連接 R2'+(info?.error?'：'+info.error:'；目前使用本機設定。'),!info?.online||!!info?.dirty);
+ }
+ function renderHotkeys(){
+   if(!hotkeys||!hotkeyList)return;
+   hotkeyList.replaceChildren();let lastGroup='';
+   for(const item of hotkeys.items){
+     if(item.group!==lastGroup){lastGroup=item.group;const h=document.createElement('h4');h.className='dw-hotkey-group';h.textContent=item.group;hotkeyList.append(h);}
+     const row=document.createElement('label');row.className='dw-hotkey-row';
+     const title=document.createElement('span');title.textContent=item.name;
+     const key=document.createElement('input');key.type='text';key.readOnly=true;key.spellcheck=false;key.value=hotkeys.display(hotkeyDraft[item.id]);key.title='點一下後，直接按下要使用的快捷鍵';key.setAttribute('aria-label',item.name+' 快捷鍵');key.dataset.hotkeyAction=item.id;
+     key.addEventListener('keydown',ev=>{
+       ev.preventDefault();ev.stopPropagation();
+       if(ev.key==='Escape'){key.blur();return;}
+       if(ev.repeat||ev.isComposing||['Shift','Control','Alt','Meta'].includes(ev.key))return;
+       const next=hotkeys.fromEvent(ev);
+       if(!next){hotkeyMessage('這個按鍵不支援。請按單鍵或 Shift＋單鍵；Ctrl 保留吸附功能。',true);return;}
+       const candidate={...hotkeyDraft,[item.id]:next},valid=hotkeys.validate(candidate);
+       if(!valid.ok){hotkeyMessage(valid.error,true);return;}
+       hotkeyDraft=candidate;hotkeyChanged=true;key.value=hotkeys.display(next);key.classList.add('is-pending');updateHotkeyMessage();
+     });
+     row.append(title,key);hotkeyList.append(row);
+   }
+   updateHotkeyMessage();
+ }
+ hotkeySync?.subscribe?.(()=>{if(!hotkeyChanged){hotkeyDraft=hotkeys.bindings();renderHotkeys();}else updateHotkeyMessage();});
+ hotkeys?.subscribe?.(()=>{if(!hotkeyChanged){hotkeyDraft=hotkeys.bindings();renderHotkeys();}});
+ $('dwHotkeyDefault')?.addEventListener('click',()=>{hotkeyDraft={...hotkeys.defaults};hotkeyChanged=true;renderHotkeys();});
+ $('dwHotkeyReload')?.addEventListener('click',async()=>{
+   if(hotkeyBusy)return;
+   if(hotkeyChanged&&!confirm('放棄目前尚未儲存的快捷鍵變更，重新讀取 R2 嗎？'))return;
+   hotkeyBusy=true;const ok=await hotkeySync.pull();hotkeyBusy=false;
+   if(ok){hotkeyDraft=hotkeys.bindings();hotkeyChanged=false;renderHotkeys();}
+   else updateHotkeyMessage();
+ });
+ hotkeySave?.addEventListener('click',async()=>{
+   if(hotkeyBusy)return;
+   const valid=hotkeys.validate(hotkeyDraft);if(!valid.ok){hotkeyMessage(valid.error,true);return;}
+   hotkeyBusy=true;hotkeySave.disabled=true;
+   const result=await hotkeySync.save(hotkeyDraft);
+   hotkeyBusy=false;hotkeySave.disabled=false;
+   if(result.ok){hotkeyChanged=false;hotkeyDraft=hotkeys.bindings();renderHotkeys();
+    hotkeyMessage(result.synced?'快捷鍵已成功寫入 R2；其他設備重新開啟網頁即可使用。':'鍵位已套用並保存在本機，R2 尚未同步；請檢查 Worker 部署與網路後重試。',!result.synced);
+   }else hotkeyMessage(result.error||'無效的快捷鍵',true);
+ });
+ renderHotkeys();
+ $('drawingManageButton')?.addEventListener('click',()=>{modal.hidden=false;fillRisk();void render();if(!hotkeyChanged){hotkeyDraft=hotkeys?.bindings?.()||{};renderHotkeys();}});
  $('dwManageClose')?.addEventListener('click',clear);
  $('dwManagerRefresh')?.addEventListener('click',()=>void render());
  modal.addEventListener('click',e=>{if(e.target===modal)clear();});
