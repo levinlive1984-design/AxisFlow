@@ -451,7 +451,7 @@
        const m=el('span','metric metric-mid'),h=el('span','metric metric-ha');
        const ma=el('span','metric metric-ma3');r.dom.ma3=window.AxisFlowMA3UI.create();ma.append(r.dom.ma3);
        m.append(r.dom.midLabel);h.append(r.dom.ha);metrics.append(m,ma,h);
-       const bell=el('button','liq-alert-bell','♧');bell.type='button';bell.dataset.alertSymbol=String(r.s.pionex||'').toUpperCase();bell.dataset.radarId=r.id;bell.textContent='🔔';bell.setAttribute('aria-label',`${displayRecord(r)} 提醒狀態（在圖表按 + 設定）`);bell.title=`${displayRecord(r)} 提醒狀態（在圖表按 + 設定）`;
+       const bell=el('button','liq-alert-bell','♧');bell.type='button';bell.dataset.alertSymbol=String(r.s.pionex||'').toUpperCase();bell.dataset.radarId=r.id;bell.textContent='🔔';bell.setAttribute('aria-label',`${displayRecord(r)} 提醒狀態（在圖表選價後按 P 設定）`);bell.title=`${displayRecord(r)} 提醒狀態（在圖表選價後按 P 設定）`;
        wrapper.append(markBtn,bell,btn);
        // No MouseTrader prediction column in either market or custom list.
        wrapper.append(metrics);

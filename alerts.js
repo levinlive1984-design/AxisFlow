@@ -44,7 +44,7 @@
      const symbol=String(bell.dataset.alertSymbol||'').toUpperCase();if(!symbol)continue;
      const alert=state.alerts.get(symbol),name=window.AxisFlowSymbol.fromContract(symbol);
      bell.classList.toggle('active',Boolean(alert));
-     const label=alert?`${name} · 提醒啟用中\n${alert.source==='MA3_LIVE'?'日 MA3(即時)':'現價'} ${alert.direction==='BELOW'?'下穿':'上穿'} ${formatPrice(alert.target_price)}${alert.note?'\n備註：'+alert.note:''}${alert.pending_baseline?'\n等待即時 MA3 基準':''}\n如需修改，請在圖表價格軸按 +`:`${name} · 尚無提醒\n請在圖表價格軸按 + 新增`;
+     const label=alert?`${name} · 提醒啟用中\n${alert.source==='MA3_LIVE'?'日 MA3(即時)':'現價'} ${alert.direction==='BELOW'?'下穿':'上穿'} ${formatPrice(alert.target_price)}${alert.note?'\n備註：'+alert.note:''}${alert.pending_baseline?'\n等待即時 MA3 基準':''}\n如需修改，請在圖表選定價位後按 P`:`${name} · 尚無提醒\n請在圖表選定價位後按 P 新增`;
      bell.title=label;bell.setAttribute('aria-label',label);
    }
  }
