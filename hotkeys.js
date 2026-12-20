@@ -8,8 +8,8 @@
   {id:'focusMarket',name:'直接切到右側主清單焦點',group:'三區導航',key:'KeyE'},
   {id:'navUp',name:'清單上一檔',group:'三區導航',key:'ArrowUp'},
   {id:'navDown',name:'清單下一檔',group:'三區導航',key:'ArrowDown'},
-  {id:'navLeft',name:'往左切換焦點',group:'三區導航',key:'ArrowLeft'},
-  {id:'navRight',name:'往右切換焦點',group:'三區導航',key:'ArrowRight'},
+  {id:'navLeft',name:'圖表上一週期（←；清單時按住 W＋←）',group:'圖表',key:'ArrowLeft'},
+  {id:'navRight',name:'圖表下一週期（→；清單時按住 W＋→）',group:'圖表',key:'ArrowRight'},
   {id:'cycleHold',name:'按住切換圖表週期（搭配 ←／→，循環）',group:'圖表',key:'KeyW'},
   {id:'drawHorizontal',name:'開始繪製水平線',group:'圖表',key:'KeyH'},
   {id:'priceAlert',name:'以水平線／游標價位設定提醒',group:'圖表',key:'KeyP'}

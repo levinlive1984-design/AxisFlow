@@ -449,6 +449,22 @@
    return !!(w?.isPanning||c?.active||c?.pointerHeld||c?.rrDrag||c?.anchorDrag||c?.panStart
      ||im?._draggedTool||im?._isCreationGesture||im?._isDrag);
  }
+ // The chart owns left/right timeframe cycling, either permanently or while
+ // W temporarily borrows chart controls from a list. Never change list focus.
+ function cycleKeyboardTimeframe(step,temporary){
+   const w=window.LIQ_WORKSPACE?.getActiveWindow?.();
+   if(!w||w.minimized||w.el.hidden||!w.el.isConnected)return false;
+   const periods=['4H','1D','1W'];
+   const index=periods.indexOf(w.timeframe);
+   const next=periods[((index<0?0:index)+step+periods.length)%periods.length];
+   const button=w.tckSwitches?.querySelector('[data-period="'+next+'"]');
+   if(!button)return false;
+   button.click(); // Reuse original timeframe selection and persistence.
+   if(temporary&&keyboardRegion!=='chart'){
+     temporaryChartFocus=true;paintKeyboardFocus();
+   }
+   return true;
+ }
  function moveKeyboardSymbol(step){
    const rows=visibleNavRows(keyboardRegion);
    if(!rows.length)return false;
@@ -505,21 +521,18 @@
        return;
      }
      if(cycleHoldPressed){
-       if(ev.code==='ArrowLeft'||ev.code==='ArrowRight'){
-         const w=window.LIQ_WORKSPACE?.getActiveWindow?.();
-         if(!w||w.minimized||w.el.hidden||!w.el.isConnected)return;
-         const periods=['4H','1D','1W'];
-         const index=periods.indexOf(w.timeframe);
-         const step=ev.code==='ArrowRight'?1:-1;
-         const next=periods[((index<0?0:index)+step+periods.length)%periods.length];
-         const button=w.tckSwitches?.querySelector('[data-period="'+next+'"]');
-         if(!button)return;
-         button.click(); // Reuse original chart control and redraw/persistence path.
-         temporaryChartFocus=true;paintKeyboardFocus();
+       // Shift+W is a valid user-configurable hold chord. The held Shift
+       // modifier must not invalidate an otherwise unmodified arrow mapping.
+       const heldShift=hotkeys.bindings().cycleHold.startsWith('Shift+');
+       const heldMatch=id=>hotkeys.matches(ev,id)||(heldShift&&ev.shiftKey&&hotkeys.bindings()[id]===ev.code);
+       const left=heldMatch('navLeft');
+       const right=heldMatch('navRight');
+       if(left||right){
+         if(!cycleKeyboardTimeframe(right?1:-1,true))return;
          ev.preventDefault();ev.stopImmediatePropagation();return;
        }
-       if(ev.code==='ArrowUp'||ev.code==='ArrowDown'){
-         // W + up/down is deliberately inert: no scanning while holding W.
+       if(hotkeys.matches(ev,'navUp')||hotkeys.matches(ev,'navDown')){
+         // Holding W must never move the highlighted list selection.
          ev.preventDefault();ev.stopImmediatePropagation();return;
        }
        return;
@@ -548,18 +561,16 @@
      const key=hotkeys?.matches(ev,'navLeft')?'ArrowLeft':hotkeys?.matches(ev,'navRight')?'ArrowRight':hotkeys?.matches(ev,'navUp')?'ArrowUp':hotkeys?.matches(ev,'navDown')?'ArrowDown':null;
      if(!key||keyboardNavBlocked(ev)||cycleHoldPressed)return;
      if(keyboardRegion==='chart'){
-       if(key==='ArrowRight')setKeyboardRegion('market');
-       else if(key==='ArrowLeft'&&!setKeyboardRegion('custom'))return;
-       else if(key!=='ArrowLeft')return;
-     }else if(keyboardRegion==='market'){
-       if(key==='ArrowLeft')setKeyboardRegion('chart');
-       else if(key==='ArrowUp'||key==='ArrowDown'){if(!moveKeyboardSymbol(key==='ArrowDown'?1:-1))return;}
-       else return;
-     }else if(keyboardRegion==='custom'){
-       if(key==='ArrowRight')setKeyboardRegion('chart');
-       else if(key==='ArrowUp'||key==='ArrowDown'){if(!moveKeyboardSymbol(key==='ArrowDown'?1:-1))return;}
-       else return;
-     }
+       // Q/E own navigation; bare left/right now cycle timeframe only in chart.
+       if(key==='ArrowLeft'||key==='ArrowRight'){
+         if(!cycleKeyboardTimeframe(key==='ArrowRight'?1:-1,false))return;
+       }else return;
+     }else if(keyboardRegion==='market'||keyboardRegion==='custom'){
+       // List left/right are inert without the W hold modifier.
+       if(key==='ArrowUp'||key==='ArrowDown'){
+         if(!moveKeyboardSymbol(key==='ArrowDown'?1:-1))return;
+       }else return;
+     }else return;
      ev.preventDefault();ev.stopImmediatePropagation();
    },true);
    window.LIQ_KEYBOARD_NAV=Object.freeze({getRegion:()=>keyboardRegion,
