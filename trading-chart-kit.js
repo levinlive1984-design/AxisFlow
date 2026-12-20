@@ -200,22 +200,28 @@ class Controller{
   const keepCrosshair=()=>{if(!b.matches(':hover')||b.dataset.mode!=='cursor'||!this.chart||!this.series)return;const price=this.priceAlertPrice,time=this.cursorAlertTime??this.rows.at(-1)?.time;if(good(price)&&time!=null)this.chart.setCrosshairPosition(price,time,this.series);};
   b.addEventListener('pointerenter',()=>requestAnimationFrame(keepCrosshair));
   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const price=this.priceAlertPrice;if(!Number.isFinite(price)||price<=0)return;document.dispatchEvent(new CustomEvent('liq-radar-chart-alert-request',{detail:{symbol:this.w.symbol,price,origin:b.dataset.mode,windowId:this.w.id}}));});this.priceAlertPlus=b;return b;}
- showPriceAlertPlus(price,y,mode){if(!this.chart||!this.series||this.active||!Number.isFinite(price)||price<=0||!Number.isFinite(y)){this.hidePriceAlertPlus();return;}const height=this.chart.panes()[0].getHeight();if(y<10||y>height-10){this.hidePriceAlertPlus();return;}const b=this.ensurePriceAlertPlus(),paneWidth=this.chart.timeScale().width(),digits=Number.isInteger(this.dp)?Math.min(15,Math.max(0,this.dp)):2;this.priceAlertPrice=mode==='cursor'?Number(price.toFixed(digits)):price;b.dataset.mode=mode;b.dataset.price=String(Number(this.priceAlertPrice.toPrecision(12)));/* Place INSIDE the candle plot, not in the price-axis hover-loss zone. */place(b,Math.max(3,Math.min(this.el.clientWidth-25,paneWidth-24)),y,undefined,'translateY(-50%)');b.hidden=false;}
+ showPriceAlertPlus(price,y,mode){if(!this.chart||!this.series||this.active||!Number.isFinite(price)||price<=0||!Number.isFinite(y)){this.hidePriceAlertPlus();return;}const height=this.chart.panes()[0].getHeight();if(y<10||y>height-10){this.hidePriceAlertPlus();return;}const b=this.ensurePriceAlertPlus(),paneWidth=this.chart.timeScale().width(),digits=Number.isInteger(this.dp)?Math.min(15,Math.max(0,this.dp)):2;this.priceAlertPrice=mode==='cursor'?Number(price.toFixed(digits)):price;b.dataset.mode=mode;b.dataset.price=String(Number(this.priceAlertPrice.toPrecision(12)));/* Place INSIDE the candle plot, not in the price-axis hover-loss zone. */place(b,Math.max(0,paneWidth-16),y,undefined,'translateY(-50%)');b.hidden=false;}
  hidePriceAlertPlus(){if(this.priceAlertPlus)this.priceAlertPlus.hidden=true;}
  updateSelectedPriceAlert(){const level=this.alertSelectedLevel();if(level!==null&&this.series){const y=this.series.priceToCoordinate(level);this.showPriceAlertPlus(level,y,'line');return true;}if(this.cursorAlertPoint){const {price,y}=this.cursorAlertPoint;this.showPriceAlertPlus(price,y,'cursor');}else this.hidePriceAlertPlus();return false;}
  // Native chart crosshair events can be delayed/empty near the price axis or overlays.
  // Track the mouse in plot CSS pixels directly so the + always shares its Y.
  updatePriceAlertPointer(e){
   if(!this.chart||!this.series||e.pointerType&&e.pointerType!=='mouse'&&e.pointerType!=='pen')return;
-  if(e.target.closest?.('.tck-price-alert-plus'))return; // Keep the target stable for an actual click.
+  const onPlus=!!e.target.closest?.('.tck-price-alert-plus');
+  // Follow continuously even inside the invisible hit area. Only hold a button
+  // still during a physical press, rather than freezing as the mouse approaches.
+  if(onPlus&&(e.buttons&1))return;
   if(this.alertSelectedLevel()!==null){this.updateSelectedPriceAlert();return;}
   const r=this.host.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   const pane=this.chart.timeScale().width(),height=this.chart.panes()[0].getHeight();
-  if(this.active||x<0||x>pane||y<10||y>height-10){this.cursorAlertPoint=null;this.hidePriceAlertPlus();return;}
+  if(this.active||x<0||(x>pane&&!onPlus)||y<10||y>height-10){this.cursorAlertPoint=null;this.hidePriceAlertPlus();return;}
   const price=this.series.coordinateToPrice(y);
   if(!Number.isFinite(price)||price<=0){this.cursorAlertPoint=null;this.hidePriceAlertPlus();return;}
   this.cursorAlertPoint={price,y};
   this.showPriceAlertPlus(price,y,'cursor');
+  // The native canvas stops receiving hover events under the action button.
+  // Keep the native guide in sync with the same pointer-driven price.
+  if(onPlus){const time=this.cursorAlertTime??this.rows.at(-1)?.time;if(time!=null)this.chart.setCrosshairPosition(price,time,this.series);}
  }
 
  selectionChanged(){this.w.tckTextEdit.hidden=this.getSelectedNative()?.toolType!=='Text';this.cb.refreshHeader();this.paintAnchoredText();this.updateSelectedPriceAlert();}
