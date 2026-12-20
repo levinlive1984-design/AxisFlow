@@ -404,6 +404,8 @@
  // symbol (aria-current) must not be mistaken for the region that owns arrows.
  let keyboardRegion='chart';
  const keyboardCursor={market:null,custom:null};
+ // Hold-to-peek chart timeframe controls: logical list focus never changes.
+ let cycleHoldPressed=false,temporaryChartFocus=false,cycleHoldCode=null;
  const heldPointerIds=new Set();
  const visibleNavRows=region=>{
    const list=$(region==='market'?'liq-crypto-list':'liq-custom-list');
@@ -418,13 +420,21 @@
    keyboardCursor[region]=(rows.find(row=>row.dataset.symbol===shown)
      ||rows.find(row=>row.dataset.symbol===keyboardCursor[region])||rows[0]).dataset.symbol;
  }
+ function paintKeyboardFocus(){
+   const visual=temporaryChartFocus?'chart':keyboardRegion;
+   $('liq-custom-nav')?.classList.toggle('liq-keyboard-focus',visual==='custom');
+   $('liq-crypto-nav')?.classList.toggle('liq-keyboard-focus',visual==='market');
+   $('chartWindowLayer')?.classList.toggle('liq-keyboard-focus',visual==='chart');
+ }
+ function releaseCycleHold(){
+   cycleHoldPressed=false;cycleHoldCode=null;temporaryChartFocus=false;paintKeyboardFocus();
+ }
  function setKeyboardRegion(region){
    if(region==='custom'&&!visibleCustom())return false;
    if(region!==keyboardRegion&&region!=='chart')anchorKeyboardCursor(region);
+   if(temporaryChartFocus)releaseCycleHold();
    keyboardRegion=region;
-   $('liq-custom-nav')?.classList.toggle('liq-keyboard-focus',region==='custom');
-   $('liq-crypto-nav')?.classList.toggle('liq-keyboard-focus',region==='market');
-   $('chartWindowLayer')?.classList.toggle('liq-keyboard-focus',region==='chart');
+   paintKeyboardFocus();
    return true;
  }
  function keyboardNavBlocked(ev){
@@ -458,7 +468,7 @@
    return true;
  }
  function setupKeyboardNavigation(){
-   setKeyboardRegion('chart'); // Default keyboard owner is the chart, independent of active window.
+   setKeyboardRegion('chart'); // Permanent keyboard owner is independent of the symbol.
    document.addEventListener('pointerdown',ev=>{
      heldPointerIds.add(ev.pointerId);
      if(ev.button!==0)return;
@@ -476,22 +486,57 @@
    const release=ev=>heldPointerIds.delete(ev.pointerId);
    document.addEventListener('pointerup',release,true);
    document.addEventListener('pointercancel',release,true);
-   window.addEventListener('blur',()=>heldPointerIds.clear());
-   // Chart-only shortcuts reuse the existing timeframe and horizontal-line buttons.
-   // They never steal keys from a list, unfinished drawing, drag or settings card.
-   document.addEventListener('keydown',ev=>{
-     if(keyboardRegion!=='chart'||ev.repeat||keyboardNavBlocked(ev))return;
-     const w=window.LIQ_WORKSPACE?.getActiveWindow?.();
-     if(!w||w.minimized||w.el.hidden||!w.el.isConnected)return;
-     const periods=['4H','1D','1W'];
-     const hotkeys=window.AxisFlowHotkeys;
-     const step=hotkeys?.matches(ev,'periodPrevious')?-1:hotkeys?.matches(ev,'periodNext')?1:0;
-     if(step){
-       const current=periods.indexOf(w.timeframe),next=periods[current+step];
-       if(next){const button=w.tckSwitches?.querySelector('[data-period="'+next+'"]');if(button)button.click();}
-       ev.preventDefault();ev.stopImmediatePropagation();return;
+   window.addEventListener('blur',()=>{heldPointerIds.clear();releaseCycleHold();});
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseCycleHold();});
+   // Rebinding the hold key while it is pressed must not strand a temporary focus.
+   window.AxisFlowHotkeys?.subscribe?.(()=>releaseCycleHold());
+   document.addEventListener('keyup',ev=>{
+     if(cycleHoldPressed&&(ev.code===cycleHoldCode||
+       (window.AxisFlowHotkeys?.bindings?.().cycleHold?.startsWith('Shift+')&&ev.key==='Shift'))){
+       releaseCycleHold();
      }
-     if(hotkeys?.matches(ev,'drawHorizontal')){
+   },true);
+   document.addEventListener('keydown',ev=>{
+     const hotkeys=window.AxisFlowHotkeys;
+     if(!hotkeys||keyboardNavBlocked(ev))return;
+     // W alone does not move focus or change timeframe; it only arms arrow chords.
+     if(!cycleHoldPressed&&hotkeys.matches(ev,'cycleHold')&&!ev.repeat){
+       cycleHoldPressed=true;cycleHoldCode=ev.code;
+       return;
+     }
+     if(cycleHoldPressed){
+       if(ev.code==='ArrowLeft'||ev.code==='ArrowRight'){
+         const w=window.LIQ_WORKSPACE?.getActiveWindow?.();
+         if(!w||w.minimized||w.el.hidden||!w.el.isConnected)return;
+         const periods=['4H','1D','1W'];
+         const index=periods.indexOf(w.timeframe);
+         const step=ev.code==='ArrowRight'?1:-1;
+         const next=periods[((index<0?0:index)+step+periods.length)%periods.length];
+         const button=w.tckSwitches?.querySelector('[data-period="'+next+'"]');
+         if(!button)return;
+         button.click(); // Reuse original chart control and redraw/persistence path.
+         temporaryChartFocus=true;paintKeyboardFocus();
+         ev.preventDefault();ev.stopImmediatePropagation();return;
+       }
+       if(ev.code==='ArrowUp'||ev.code==='ArrowDown'){
+         // W + up/down is deliberately inert: no scanning while holding W.
+         ev.preventDefault();ev.stopImmediatePropagation();return;
+       }
+       return;
+     }
+     if(ev.repeat)return;
+     if(hotkeys.matches(ev,'focusCustom')){
+       if(setKeyboardRegion('custom')){ev.preventDefault();ev.stopImmediatePropagation();}
+       return;
+     }
+     if(hotkeys.matches(ev,'focusMarket')){
+       if(setKeyboardRegion('market')){ev.preventDefault();ev.stopImmediatePropagation();}
+       return;
+     }
+     if(keyboardRegion!=='chart')return;
+     if(hotkeys.matches(ev,'drawHorizontal')){
+       const w=window.LIQ_WORKSPACE?.getActiveWindow?.();
+       if(!w||w.minimized||w.el.hidden||!w.el.isConnected)return;
        const controller=w.dwController,button=w.dwToolButtons?.get('horizontal');
        if(!controller?.plugin||!button)return;
        button.click();
@@ -501,7 +546,7 @@
    document.addEventListener('keydown',ev=>{
      const hotkeys=window.AxisFlowHotkeys;
      const key=hotkeys?.matches(ev,'navLeft')?'ArrowLeft':hotkeys?.matches(ev,'navRight')?'ArrowRight':hotkeys?.matches(ev,'navUp')?'ArrowUp':hotkeys?.matches(ev,'navDown')?'ArrowDown':null;
-     if(!key||keyboardNavBlocked(ev))return;
+     if(!key||keyboardNavBlocked(ev)||cycleHoldPressed)return;
      if(keyboardRegion==='chart'){
        if(key==='ArrowRight')setKeyboardRegion('market');
        else if(key==='ArrowLeft'&&!setKeyboardRegion('custom'))return;
@@ -517,8 +562,10 @@
      }
      ev.preventDefault();ev.stopImmediatePropagation();
    },true);
-   // Expose only read-only diagnostics for automated verification.
-   window.LIQ_KEYBOARD_NAV=Object.freeze({getRegion:()=>keyboardRegion,getCursor:region=>keyboardCursor[region]||null});
+   window.LIQ_KEYBOARD_NAV=Object.freeze({getRegion:()=>keyboardRegion,
+     getVisualRegion:()=>temporaryChartFocus?'chart':keyboardRegion,
+     isTemporaryChartFocus:()=>temporaryChartFocus,
+     getCursor:region=>keyboardCursor[region]||null});
  }
  const MARK_GROUP_ORDER=Object.freeze({yellow:0,purple:1,green:2,blue:3,red:4,orange:5});
  const MID_GROUP_ORDER=Object.freeze({flat:0,flattening:1,rising:2,falling:3});

@@ -563,17 +563,31 @@ function normalizeMarket(v){ const x=String(v||"crypto"); if(!["crypto","us-stoc
 const RADAR_SETTINGS_KEY = "terminal/radar_settings_v1.json";
 const RADAR_SETTINGS_RISK_DEFAULTS = Object.freeze({riskAmount1:1000,riskAmount2:100});
 const RADAR_SETTINGS_RR_DEFAULTS = Object.freeze({continuation:1.5,reversal:1.7});
-const RADAR_HOTKEY_DEFAULTS = Object.freeze({customToggle:'KeyZ',customPage1:'Digit1',customPage2:'Digit2',drawHorizontal:'KeyH',periodPrevious:'BracketLeft',periodNext:'BracketRight',priceAlert:'KeyP',navUp:'ArrowUp',navDown:'ArrowDown',navLeft:'ArrowLeft',navRight:'ArrowRight'});
+const RADAR_HOTKEY_DEFAULTS = Object.freeze({customToggle:'KeyZ',customPage1:'Digit1',customPage2:'Digit2',focusCustom:'KeyQ',focusMarket:'KeyE',navUp:'ArrowUp',navDown:'ArrowDown',navLeft:'ArrowLeft',navRight:'ArrowRight',cycleHold:'KeyW',drawHorizontal:'KeyH',priceAlert:'KeyP'});
+const RADAR_LEGACY_HOTKEY_IDS=['customToggle','customPage1','customPage2','drawHorizontal','periodPrevious','periodNext','priceAlert','navUp','navDown','navLeft','navRight'];
+function radarHotkeyAllowed(v){return typeof v==='string'&&v.length<=32&&/^(?:Shift\+)?(?:Key[A-Z]|Digit[0-9]|Arrow(?:Up|Down|Left|Right)|Bracket(?:Left|Right)|Minus|Equal|Backquote|Backslash|Semicolon|Quote|Comma|Period|Slash|Space|F(?:2|3|4|6|7|8|9|10|12))$/.test(v);}
 function validRadarHotkeys(values){
  if(!values||typeof values!=='object'||Array.isArray(values))return false;
  const keys=Object.keys(RADAR_HOTKEY_DEFAULTS),input=Object.keys(values);
  if(input.length!==keys.length||input.some(k=>!Object.hasOwn(RADAR_HOTKEY_DEFAULTS,k)))return false;
  const seen=new Set();
- for(const key of keys){const v=values[key];
-  if(typeof v!=='string'||v.length>32||!(/^(?:Shift\+)?(?:Key[A-Z]|Digit[0-9]|Arrow(?:Up|Down|Left|Right)|Bracket(?:Left|Right)|Minus|Equal|Backquote|Backslash|Semicolon|Quote|Comma|Period|Slash|Space|F(?:2|3|4|6|7|8|9|10|12))$/.test(v))||seen.has(v))return false;
-  seen.add(v);
- }
+ for(const key of keys){const v=values[key];if(!radarHotkeyAllowed(v)||seen.has(v)||(key==='cycleHold'&&/^(?:Shift\+)?Arrow/.test(v)))return false;seen.add(v);}
  return true;
+}
+function normalizeRadarHotkeys(values){
+ if(validRadarHotkeys(values))return {...values};
+ if(!values||typeof values!=='object'||Array.isArray(values))return null;
+ const ids=Object.keys(values);
+ if(ids.length!==RADAR_LEGACY_HOTKEY_IDS.length||ids.some(k=>!RADAR_LEGACY_HOTKEY_IDS.includes(k)))return null;
+ if(RADAR_LEGACY_HOTKEY_IDS.some(id=>!radarHotkeyAllowed(values[id]))||new Set(Object.values(values)).size!==ids.length)return null;
+ const next={};for(const id of Object.keys(RADAR_HOTKEY_DEFAULTS))if(Object.hasOwn(values,id))next[id]=values[id];
+ const used=new Set(Object.values(next));
+ for(const id of ['focusCustom','focusMarket','cycleHold']){
+  const base=RADAR_HOTKEY_DEFAULTS[id];
+  const key=[base,'Shift+'+base,'F6','F7','F8','Shift+F6','Shift+F7','Shift+F8'].find(k=>!used.has(k));
+  if(!key)return null;next[id]=key;used.add(key);
+ }
+ return validRadarHotkeys(next)?next:null;
 }
 async function readRadarSettings(env){
   const obj=await env.JSON_BUCKET.get(RADAR_SETTINGS_KEY);
@@ -584,7 +598,7 @@ async function readRadarSettings(env){
     return {schema_version:1,configured:true,revision:Number(raw.revision)||0,
       updated_at:raw.updated_at||null,
       riskDefaults:raw.riskDefaults||{...RADAR_SETTINGS_RISK_DEFAULTS},
-      rrThresholds:raw.rrThresholds||{...RADAR_SETTINGS_RR_DEFAULTS},hotkeys:validRadarHotkeys(raw.hotkeys)?raw.hotkeys:{...RADAR_HOTKEY_DEFAULTS},hotkeys_configured:validRadarHotkeys(raw.hotkeys)};
+      rrThresholds:raw.rrThresholds||{...RADAR_SETTINGS_RR_DEFAULTS},hotkeys:normalizeRadarHotkeys(raw.hotkeys)||{...RADAR_HOTKEY_DEFAULTS},hotkeys_configured:!!normalizeRadarHotkeys(raw.hotkeys)};
   }catch(_){throw httpError(500,"invalid radar settings in R2");}
 }
 async function writeRadarSettings(env,body){

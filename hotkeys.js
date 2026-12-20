@@ -4,30 +4,21 @@
   {id:'customToggle',name:'自由清單顯示／隱藏',group:'自由清單',key:'KeyZ'},
   {id:'customPage1',name:'自由清單第 1 頁',group:'自由清單',key:'Digit1'},
   {id:'customPage2',name:'自由清單第 2 頁',group:'自由清單',key:'Digit2'},
-  {id:'drawHorizontal',name:'開始繪製水平線',group:'圖表',key:'KeyH'},
-  {id:'periodPrevious',name:'前一個週期（1W → 1D → 4H）',group:'圖表',key:'BracketLeft'},
-  {id:'periodNext',name:'後一個週期（4H → 1D → 1W）',group:'圖表',key:'BracketRight'},
-  {id:'priceAlert',name:'以水平線／游標價位設定提醒',group:'圖表',key:'KeyP'},
+  {id:'focusCustom',name:'直接切到左側自由清單焦點',group:'三區導航',key:'KeyQ'},
+  {id:'focusMarket',name:'直接切到右側主清單焦點',group:'三區導航',key:'KeyE'},
   {id:'navUp',name:'清單上一檔',group:'三區導航',key:'ArrowUp'},
   {id:'navDown',name:'清單下一檔',group:'三區導航',key:'ArrowDown'},
   {id:'navLeft',name:'往左切換焦點',group:'三區導航',key:'ArrowLeft'},
-  {id:'navRight',name:'往右切換焦點',group:'三區導航',key:'ArrowRight'}
+  {id:'navRight',name:'往右切換焦點',group:'三區導航',key:'ArrowRight'},
+  {id:'cycleHold',name:'按住切換圖表週期（搭配 ←／→，循環）',group:'圖表',key:'KeyW'},
+  {id:'drawHorizontal',name:'開始繪製水平線',group:'圖表',key:'KeyH'},
+  {id:'priceAlert',name:'以水平線／游標價位設定提醒',group:'圖表',key:'KeyP'}
  ]);
  const defaults=Object.freeze(Object.fromEntries(ITEMS.map(x=>[x.id,x.key])));
+ const legacyIds=['customToggle','customPage1','customPage2','drawHorizontal','periodPrevious','periodNext','priceAlert','navUp','navDown','navLeft','navRight'];
  const localKey='SStateLiquidityRadar.hotkeys.v1';
  const allowed=code=>/^(?:Key[A-Z]|Digit[0-9]|Arrow(?:Up|Down|Left|Right)|Bracket(?:Left|Right)|Minus|Equal|Backquote|Backslash|Semicolon|Quote|Comma|Period|Slash|Space|F(?:2|3|4|6|7|8|9|10|12))$/.test(code);
  const chordOk=v=>typeof v==='string'&&v.length<=32&&allowed(v.startsWith('Shift+')?v.slice(6):v);
- function validate(bindings){
-  if(!bindings||typeof bindings!=='object'||Array.isArray(bindings))return {ok:false,error:'熱鍵設定格式不正確'};
-  const keys=Object.keys(bindings);
-  if(keys.length!==ITEMS.length||keys.some(k=>!Object.hasOwn(defaults,k)))return {ok:false,error:'熱鍵設定項目不完整'};
-  const seen=new Map();
-  for(const item of ITEMS){const key=bindings[item.id];if(!chordOk(key))return {ok:false,error:item.name+'：只接受單鍵或 Shift＋按鍵（Ctrl 吸附保留原功能）'};
-   if(seen.has(key))return {ok:false,error:item.name+' 與 '+seen.get(key)+' 重複使用 '+display(key)};
-   seen.set(key,item.name);
-  }
-  return {ok:true};
- }
  const display=v=>{
   if(typeof v!=='string')return '';
   const part=v.startsWith('Shift+')?v.slice(6):v;
@@ -35,16 +26,46 @@
   const name=labels[part]||(/^Key[A-Z]$/.test(part)?part.slice(3):/^Digit\d$/.test(part)?part.slice(5):part);
   return (v.startsWith('Shift+')?'Shift + ':'')+name;
  };
+ function validate(bindings){
+  if(!bindings||typeof bindings!=='object'||Array.isArray(bindings))return {ok:false,error:'熱鍵設定格式不正確'};
+  const keys=Object.keys(bindings);
+  if(keys.length!==ITEMS.length||keys.some(k=>!Object.hasOwn(defaults,k)))return {ok:false,error:'熱鍵設定項目不完整'};
+  const seen=new Map();
+  for(const item of ITEMS){const key=bindings[item.id];if(!chordOk(key))return {ok:false,error:item.name+'：只接受單鍵或 Shift＋按鍵（Ctrl 吸附保留原功能）'};
+   if(item.id==='cycleHold'&&/^((Shift\+)?Arrow)/.test(key))return {ok:false,error:'暫時週期操作的按住鍵不能使用方向鍵'};
+   if(seen.has(key))return {ok:false,error:item.name+' 與 '+seen.get(key)+' 重複使用 '+display(key)};
+   seen.set(key,item.name);
+  }
+  return {ok:true};
+ }
+ // Migrate rc.73 configurations without losing user-defined keys or overwriting R2.
+ // The obsolete [ and ] actions are intentionally removed; Q/E/W are new defaults.
+ function normalize(input){
+  if(validate(input).ok)return {...input};
+  if(!input||typeof input!=='object'||Array.isArray(input))return null;
+  if(Object.keys(input).length!==legacyIds.length||Object.keys(input).some(k=>!legacyIds.includes(k)))return null;
+  if(legacyIds.some(k=>!chordOk(input[k]))||new Set(Object.values(input)).size!==legacyIds.length)return null;
+  const next={};
+  for(const id of Object.keys(defaults))if(Object.hasOwn(input,id))next[id]=input[id];
+  const used=new Set(Object.values(next));
+  for(const id of ['focusCustom','focusMarket','cycleHold']){
+   const base=defaults[id];
+   const fallback=[base,'Shift+'+base,'F6','F7','F8','Shift+F6','Shift+F7','Shift+F8'];
+   const key=fallback.find(v=>!used.has(v));if(!key)return null;
+   next[id]=key;used.add(key);
+  }
+  return validate(next).ok?next:null;
+ }
  function fromEvent(e){
   if(!e||e.ctrlKey||e.altKey||e.metaKey||!allowed(e.code))return null;
   return (e.shiftKey?'Shift+':'')+e.code;
  }
  let bindings={...defaults};
- try{const local=JSON.parse(localStorage.getItem(localKey)||'null');if(validate(local?.bindings).ok)bindings={...local.bindings};}catch(_){}
+ try{const local=JSON.parse(localStorage.getItem(localKey)||'null');const migrated=normalize(local?.bindings);if(migrated)bindings=migrated;}catch(_){}
  const observers=new Set();
- function setBindings(next){const result=validate(next);if(!result.ok)return result;bindings={...next};for(const fn of observers)try{fn(bindingsSnapshot());}catch(e){console.warn('[Hotkeys listener]',e);}return result;}
  const bindingsSnapshot=()=>({...bindings});
+ function setBindings(next){const result=validate(next);if(!result.ok)return result;bindings={...next};for(const fn of observers)try{fn(bindingsSnapshot());}catch(e){console.warn('[Hotkeys listener]',e);}return result;}
  const matches=(e,id)=>!!defaults[id]&&fromEvent(e)===bindings[id];
  const actionForEvent=e=>{const key=fromEvent(e);return ITEMS.find(item=>item.id&&bindings[item.id]===key)?.id||null;};
- window.AxisFlowHotkeys=Object.freeze({items:ITEMS,defaults,localKey,bindings:bindingsSnapshot,validate,display,fromEvent,matches,actionForEvent,setBindings,subscribe(fn){observers.add(fn);return ()=>observers.delete(fn);}});
+ window.AxisFlowHotkeys=Object.freeze({items:ITEMS,defaults,localKey,bindings:bindingsSnapshot,validate,normalize,display,fromEvent,matches,actionForEvent,setBindings,subscribe(fn){observers.add(fn);return ()=>observers.delete(fn);}});
 })();

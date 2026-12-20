@@ -6,7 +6,7 @@
  const API=root+'/api/monitor/radar/settings';
  const LOCAL=hotkeys.localKey;
  let revision=0,dirty=false,online=false,lastError='',saving=null;
- try{const l=JSON.parse(localStorage.getItem(LOCAL)||'null');dirty=!!l?.dirty&&hotkeys.validate(l.bindings).ok;}catch(_){}
+ try{const l=JSON.parse(localStorage.getItem(LOCAL)||'null');dirty=!!l?.dirty&&!!hotkeys.normalize(l.bindings);}catch(_){}
  const observers=new Set();
  const state=()=>({online,dirty,revision,error:lastError});
  function notify(){for(const cb of observers)try{cb(state());}catch(e){console.warn('[Hotkey sync]',e);}}
@@ -18,7 +18,7 @@
  }
  async function pull(){
   try{const r=await request();revision=Number(r.revision)||0;online=true;lastError='';
-   if(!dirty&&r.hotkeys_configured){const valid=hotkeys.validate(r.hotkeys);if(valid.ok)hotkeys.setBindings(r.hotkeys);}
+   if(!dirty&&r.hotkeys_configured){const migrated=hotkeys.normalize(r.hotkeys);if(migrated)hotkeys.setBindings(migrated);}
    else if(!dirty&&!r.hotkeys_configured&&JSON.stringify(hotkeys.bindings())!==JSON.stringify(hotkeys.defaults))dirty=true;
    persist();notify();if(dirty)void flush();return true;
   }catch(e){online=false;lastError=String(e.message||e);notify();return false;}
