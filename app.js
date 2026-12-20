@@ -400,6 +400,102 @@
  function reorder(){reorderSideNavByMarks();}
  // Floating rails bind directly to symbols.js records and stable symbol identities.
  const navButtons=new Map();
+ // Keyboard navigation is an independent logical focus: the chart's displayed
+ // symbol (aria-current) must not be mistaken for the region that owns arrows.
+ let keyboardRegion='chart';
+ const keyboardCursor={market:null,custom:null};
+ const heldPointerIds=new Set();
+ const visibleNavRows=region=>{
+   const list=$(region==='market'?'liq-crypto-list':'liq-custom-list');
+   return list?[...list.children].filter(row=>!row.hidden&&row.getClientRects().length&&row.dataset.symbol):[];
+ };
+ const visibleCustom=()=>!$('liq-custom-nav')?.hidden;
+ const shownSymbol=()=>window.LIQ_WORKSPACE?.getActiveWindow?.()?.symbol||state.selected;
+ function anchorKeyboardCursor(region){
+   const rows=visibleNavRows(region);
+   if(!rows.length){keyboardCursor[region]=null;return;}
+   const shown=shownSymbol();
+   keyboardCursor[region]=(rows.find(row=>row.dataset.symbol===shown)
+     ||rows.find(row=>row.dataset.symbol===keyboardCursor[region])||rows[0]).dataset.symbol;
+ }
+ function setKeyboardRegion(region){
+   if(region==='custom'&&!visibleCustom())return false;
+   if(region!==keyboardRegion&&region!=='chart')anchorKeyboardCursor(region);
+   keyboardRegion=region;
+   $('liq-custom-nav')?.classList.toggle('liq-keyboard-focus',region==='custom');
+   $('liq-crypto-nav')?.classList.toggle('liq-keyboard-focus',region==='market');
+   return true;
+ }
+ function keyboardNavBlocked(ev){
+   if(ev.isComposing||ev.ctrlKey||ev.metaKey||ev.altKey||ev.shiftKey)return true;
+   if(ev.target?.closest?.('input,textarea,select,[contenteditable],[role="textbox"]')||ev.target?.isContentEditable)return true;
+   if(heldPointerIds.size||document.body.classList.contains('radar-is-manipulating'))return true;
+   // Even a non-input control in an open settings card owns its arrow keys.
+   for(const modal of document.querySelectorAll('[role="dialog"],.tck-text-pop,.dw-modal')){
+     if(modal.getClientRects().length&&!modal.closest('[hidden],[inert],[aria-hidden="true"]')&&getComputedStyle(modal).visibility!=='hidden')return true;
+   }
+   const w=window.LIQ_WORKSPACE?.getActiveWindow?.(),c=w?.dwController,im=c?.plugin?._interactionManager;
+   return !!(w?.isPanning||c?.active||c?.pointerHeld||c?.rrDrag||c?.anchorDrag||c?.panStart
+     ||im?._draggedTool||im?._isCreationGesture||im?._isDrag);
+ }
+ function moveKeyboardSymbol(step){
+   const rows=visibleNavRows(keyboardRegion);
+   if(!rows.length)return false;
+   // A locked chart must never cause keyboard scanning to open a second window.
+   if(window.LIQ_WORKSPACE?.getActiveWindow?.()?.locked)return false;
+   const current=rows.findIndex(row=>row.dataset.symbol===keyboardCursor[keyboardRegion]);
+   const index=Math.max(0,Math.min(rows.length-1,(current<0?0:current)+step));
+   const id=rows[index].dataset.symbol;
+   const r=records.find(row=>row.id===id);
+   if(!r)return false;
+   if(id!==shownSymbol())jumpToSymbol(r);
+   if(shownSymbol()===id){
+     keyboardCursor[keyboardRegion]=id;
+     // Keep the keyboard focus on the same list after changing the chart.
+     rows[index].scrollIntoView?.({block:'nearest',inline:'nearest'});
+   }
+   return true;
+ }
+ function setupKeyboardNavigation(){
+   document.addEventListener('pointerdown',ev=>{
+     heldPointerIds.add(ev.pointerId);
+     if(ev.button!==0)return;
+     const target=ev.target;
+     if(target.closest?.('#liq-custom-nav')){
+       setKeyboardRegion('custom');
+       const id=target.closest('.liq-nav-row')?.dataset.symbol;
+       if(id)keyboardCursor.custom=id;
+     }else if(target.closest?.('#liq-crypto-nav')){
+       setKeyboardRegion('market');
+       const id=target.closest('.liq-nav-row')?.dataset.symbol;
+       if(id)keyboardCursor.market=id;
+     }else if(target.closest?.('.floating-chart'))setKeyboardRegion('chart');
+   },true);
+   const release=ev=>heldPointerIds.delete(ev.pointerId);
+   document.addEventListener('pointerup',release,true);
+   document.addEventListener('pointercancel',release,true);
+   window.addEventListener('blur',()=>heldPointerIds.clear());
+   document.addEventListener('keydown',ev=>{
+     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(ev.key)||keyboardNavBlocked(ev))return;
+     const key=ev.key;
+     if(keyboardRegion==='chart'){
+       if(key==='ArrowRight')setKeyboardRegion('market');
+       else if(key==='ArrowLeft'&&!setKeyboardRegion('custom'))return;
+       else if(key!=='ArrowLeft')return;
+     }else if(keyboardRegion==='market'){
+       if(key==='ArrowLeft')setKeyboardRegion('chart');
+       else if(key==='ArrowUp'||key==='ArrowDown'){if(!moveKeyboardSymbol(key==='ArrowDown'?1:-1))return;}
+       else return;
+     }else if(keyboardRegion==='custom'){
+       if(key==='ArrowRight')setKeyboardRegion('chart');
+       else if(key==='ArrowUp'||key==='ArrowDown'){if(!moveKeyboardSymbol(key==='ArrowDown'?1:-1))return;}
+       else return;
+     }
+     ev.preventDefault();ev.stopImmediatePropagation();
+   },true);
+   // Expose only read-only diagnostics for automated verification.
+   window.LIQ_KEYBOARD_NAV=Object.freeze({getRegion:()=>keyboardRegion,getCursor:region=>keyboardCursor[region]||null});
+ }
  const MARK_GROUP_ORDER=Object.freeze({yellow:0,purple:1,green:2,blue:3,red:4,orange:5});
  const MID_GROUP_ORDER=Object.freeze({flat:0,flattening:1,rising:2,falling:3});
  let navActive='',navScrollQueued=false,navJumpUntil=0,navPulseTimer=0;
@@ -495,6 +591,7 @@
  function setCustomPage(page,persist=true){
    customPage=Number(page)===2?2:1;
    syncCustomMirrors();updateCustomPanel();
+   if(keyboardRegion==='custom')anchorKeyboardCursor('custom');
    if(persist)window.LIQ_SHARED_STATE?.setLayout?.({customPage});
  }
  const customSave=()=>{try{localStorage.setItem(CUSTOM_KEY,JSON.stringify(customIds()));window.LIQ_SHARED_STATE?.changed?.();}catch(_){/* storage disabled */}};
@@ -633,7 +730,9 @@
    const footer=$('workspaceFooter');
    const fit=()=>{if(closed)return;const bottom=Math.min(innerHeight,footer?.getBoundingClientRect().top??innerHeight);pos.x=clamp(pos.x,4,Math.max(4,Math.floor(innerWidth-panel.getBoundingClientRect().width-4)));pos.y=clamp(pos.y,4,Math.max(4,Math.floor(bottom-panel.getBoundingClientRect().height-4)));panel.style.left=pos.x+'px';panel.style.top=pos.y+'px';};
    const persist=()=>window.LIQ_SHARED_STATE?.setLayout?.({...pos,closed});
-   const visibility=(save=true)=>{panel.hidden=closed;recall.hidden=!closed;if(!closed)fit();if(save)persist();};
+   const visibility=(save=true)=>{panel.hidden=closed;recall.hidden=!closed;if(!closed)fit();
+     else if(keyboardRegion==='custom')setKeyboardRegion('chart');
+     if(save)persist();};
    head.addEventListener('pointerdown',ev=>{if(ev.button!==0||ev.target.closest('button'))return;ev.preventDefault();grab={id:ev.pointerId,x:ev.clientX,y:ev.clientY,px:pos.x,py:pos.y};head.setPointerCapture(ev.pointerId);});
    head.addEventListener('pointermove',ev=>{if(grab?.id!==ev.pointerId)return;pos.x=grab.px+ev.clientX-grab.x;pos.y=grab.py+ev.clientY-grab.y;fit();});
    const end=ev=>{if(grab?.id!==ev.pointerId)return;grab=null;persist();};head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
@@ -1365,7 +1464,7 @@
    setMarketPage();
    const saved=(()=>{try{return localStorage.getItem('liq-v140-active-symbol');}catch(_){return null;}})();
    state.selected=records.some(r=>r.id===saved)?saved:'BTC';
-   setupSideNav();setupCustomSymbols();setNavActive(state.selected);
+   setupSideNav();setupCustomSymbols();setNavActive(state.selected);setupKeyboardNavigation();
    window.LiqMouseSignal?.start(()=>records,()=>syncCustomMirrors(),log);
    window.AxisFlowMA3UI.bindSettings(()=>{for(const r of records){r.ma3State=window.AxisFlowMA3.classify(r.ma3Points);paintPriceMA3(r);}syncCustomMirrors();});
    document.addEventListener('liq-radar-marks-updated',reorderSideNavByMarks);
@@ -1389,7 +1488,7 @@
    // Signal readiness after publishing the complete live records context.
    window.dispatchEvent(new Event('liq-radar-alert-context-ready'));
    window.LIQ_CHART_API={getData:chartPayload,getPrice:chartPricePayload,hasSymbol:id=>records.some(r=>r.id===id),getIdForContract:symbol=>records.find(r=>r.s.pionex===String(symbol||'').toUpperCase())?.id||null,getWeeklySpec:id=>{const r=records.find(x=>x.id===id);return r?{tv:r.s.tv,pionex:r.s.pionex}:null;},updateActiveSelection,loadExtra4H,loadExtraHistory,primeVisibleHistory,getHistoryState:historyState};
-   window.LIQ_TEST={version:'1.0.0-rc.51',setMarketPage,setCustomPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
+   window.LIQ_TEST={version:'1.0.0-rc.70',setMarketPage,setCustomPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
  }
  (window.LIQ_SHARED_STATE?.ready||Promise.resolve()).then(setup).catch(e=>console.error('[Radar setup]',e));
 })();
