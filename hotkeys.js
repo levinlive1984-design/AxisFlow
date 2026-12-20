@@ -1,20 +1,22 @@
 /* AxisFlow keyboard shortcuts — shared by chart, watchlists and settings. */
 (()=>{'use strict';
  const ITEMS=Object.freeze([
-  {id:'customToggle',name:'自由清單顯示／隱藏',group:'自由清單',key:'KeyZ'},
+  {id:'customToggle',name:'自由清單顯示／隱藏',group:'自由清單',key:'KeyA'},
   {id:'customPage1',name:'自由清單第 1 頁',group:'自由清單',key:'Digit1'},
   {id:'customPage2',name:'自由清單第 2 頁',group:'自由清單',key:'Digit2'},
   {id:'focusCustom',name:'直接切到左側自由清單焦點',group:'三區導航',key:'KeyQ'},
-  {id:'focusMarket',name:'直接切到右側主清單焦點',group:'三區導航',key:'KeyE'},
+  {id:'focusMarket',name:'直接切到右側主清單焦點',group:'三區導航',key:'KeyW'},
   {id:'navUp',name:'清單上一檔',group:'三區導航',key:'ArrowUp'},
   {id:'navDown',name:'清單下一檔',group:'三區導航',key:'ArrowDown'},
   {id:'navLeft',name:'圖表上一週期（←；清單時按住 W＋←）',group:'圖表',key:'ArrowLeft'},
   {id:'navRight',name:'圖表下一週期（→；清單時按住 W＋→）',group:'圖表',key:'ArrowRight'},
-  {id:'cycleHold',name:'按住切換圖表週期（搭配 ←／→，循環）',group:'圖表',key:'KeyW'},
-  {id:'drawHorizontal',name:'開始繪製水平線',group:'圖表',key:'KeyH'},
-  {id:'priceAlert',name:'以水平線／游標價位設定提醒',group:'圖表',key:'KeyP'}
+  {id:'cycleHold',name:'按住暫時操作圖表（搭配 ←／→，循環切週期）',group:'圖表',key:'KeyZ'},
+  {id:'drawHorizontal',name:'開始繪製水平線',group:'圖表',key:'KeyX'},
+  {id:'priceAlert',name:'以水平線／游標價位設定提醒',group:'圖表',key:'KeyC'}
  ]);
  const defaults=Object.freeze(Object.fromEntries(ITEMS.map(x=>[x.id,x.key])));
+ // Previous factory defaults only: automatically adopt changed defaults, never overwrite custom R2 bindings.
+ const previousDefaults=Object.freeze({...defaults,customToggle:'KeyZ',focusMarket:'KeyE',cycleHold:'KeyW',drawHorizontal:'KeyH',priceAlert:'KeyP'});
  const legacyIds=['customToggle','customPage1','customPage2','drawHorizontal','periodPrevious','periodNext','priceAlert','navUp','navDown','navLeft','navRight'];
  const localKey='SStateLiquidityRadar.hotkeys.v1';
  const allowed=code=>/^(?:Key[A-Z]|Digit[0-9]|Arrow(?:Up|Down|Left|Right)|Bracket(?:Left|Right)|Minus|Equal|Backquote|Backslash|Semicolon|Quote|Comma|Period|Slash|Space|F(?:2|3|4|6|7|8|9|10|12))$/.test(code);
@@ -41,6 +43,8 @@
  // Migrate rc.73 configurations without losing user-defined keys or overwriting R2.
  // The obsolete [ and ] actions are intentionally removed; Q/E/W are new defaults.
  function normalize(input){
+  if(input&&typeof input==='object'&&!Array.isArray(input)&&Object.keys(input).length===ITEMS.length
+   &&Object.entries(previousDefaults).every(([id,key])=>input[id]===key))return {...defaults};
   if(validate(input).ok)return {...input};
   if(!input||typeof input!=='object'||Array.isArray(input))return null;
   if(Object.keys(input).length!==legacyIds.length||Object.keys(input).some(k=>!legacyIds.includes(k)))return null;
