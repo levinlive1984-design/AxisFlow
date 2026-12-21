@@ -65,14 +65,6 @@ const server=http.createServer((req,res)=>{
    };
    await press('w');assert.equal(await region(),'market');
    await checkShift(1,'market');
-   const zPrior=await page.evaluate(()=>LIQ_WORKSPACE.getActiveWindow().timeframe);
-   await page.keyboard.down('z');
-   try{
-    await press('ArrowRight');
-    await page.waitForFunction(p=>LIQ_WORKSPACE.getActiveWindow().timeframe!==p,zPrior);
-    assert.equal(await region(),'market');
-   }finally{await page.keyboard.up('z');}
-   assert.equal(await page.evaluate(()=>LIQ_KEYBOARD_NAV.getVisualRegion()),'market');
    await press('q');assert.equal(await region(),'custom');assert.equal(await hidden(),false);
    assert.equal(await page.locator('#liq-custom-nav').evaluate(e=>e.classList.contains('liq-keyboard-focus')),true);
    await checkShift(-1,'custom');
@@ -131,6 +123,8 @@ const server=http.createServer((req,res)=>{
    const card=await page.locator('.dw-manager-card').boundingBox();
    assert(card.x>=0&&card.y>=0&&card.x+card.width<=viewport.width+1&&card.y+card.height<=viewport.height+1,JSON.stringify(card));
    await page.screenshot({path:path.join(out,'settings-'+tag+'.png')});
+   await page.locator('[data-hotkey-action="cycleHold"]').scrollIntoViewIfNeeded();
+   await page.screenshot({path:path.join(out,'shift-setting-'+tag+'.png')});
    await page.locator('[data-hotkey-action="focusCustom"]').click();await page.keyboard.press('F8');
    assert.match(await page.locator('#dwHotkeyHelp').innerText(),/F8 顯示並聚焦自由清單/);
    await page.locator('#dwHotkeySave').click();
@@ -138,6 +132,25 @@ const server=http.createServer((req,res)=>{
    await page.locator('#dwManageClose').click();
    await press('F8');assert.equal(await region(),'custom');assert.equal(await hidden(),false);
    await press('F8');assert.equal(await region(),'market');assert.equal(await hidden(),true);
+   await page.locator('#drawingManageButton').click();
+   await page.locator('[data-hotkey-action="cycleHold"]').click();await page.keyboard.press('z');
+   await page.locator('#dwHotkeySave').click();
+   await page.waitForFunction(()=>AxisFlowHotkeys.bindings().cycleHold==='KeyZ');
+   await page.locator('#dwManageClose').click();
+   const prior=await page.evaluate(()=>LIQ_WORKSPACE.getActiveWindow().timeframe);
+   await page.keyboard.down('Shift');await press('ArrowRight');await page.keyboard.up('Shift');
+   assert.equal(await page.evaluate(()=>LIQ_WORKSPACE.getActiveWindow().timeframe),prior);
+   await page.keyboard.down('z');await press('ArrowRight');await page.keyboard.up('z');
+   assert.notEqual(await page.evaluate(()=>LIQ_WORKSPACE.getActiveWindow().timeframe),prior);
+   await page.locator('#drawingManageButton').click();
+   await page.locator('[data-hotkey-action="cycleHold"]').click();await page.keyboard.press('Shift');
+   assert.equal(await page.locator('[data-hotkey-action="cycleHold"]').inputValue(),'Shift');
+   await page.locator('#dwHotkeySave').click();
+   await page.waitForFunction(()=>AxisFlowHotkeys.bindings().cycleHold==='Shift');
+   await page.locator('#dwHotkeyReload').click();
+   await page.waitForFunction(()=>AxisFlowHotkeys.bindings().cycleHold==='Shift');
+   await page.locator('#dwManageClose').click();
+   await checkShift(1,'market');
    assert.deepEqual(errors,[]);
    console.log(JSON.stringify({viewport,geometry:before,settings:card,rows,errors,result:'PASS'}));
    await page.close();

@@ -509,8 +509,7 @@
    // Rebinding the hold key while it is pressed must not strand a temporary focus.
    window.AxisFlowHotkeys?.subscribe?.(()=>releaseCycleHold());
    document.addEventListener('keyup',ev=>{
-     if(ev.key==='Shift'&&temporaryChartFocus&&!cycleHoldPressed){releaseCycleHold();return;}
-     if(cycleHoldPressed&&(ev.code===cycleHoldCode||
+     if(cycleHoldPressed&&((cycleHoldCode==='Shift'&&ev.key==='Shift'&&!ev.shiftKey)||ev.code===cycleHoldCode||
        (window.AxisFlowHotkeys?.bindings?.().cycleHold?.startsWith('Shift+')&&ev.key==='Shift'))){
        releaseCycleHold();
      }
@@ -520,21 +519,13 @@
      if(!hotkeys||keyboardNavBlocked(ev))return;
      // The hold shortcut arms arrow chords without changing list focus.
      if(!cycleHoldPressed&&hotkeys.matches(ev,'cycleHold')&&!ev.repeat){
-       cycleHoldPressed=true;cycleHoldCode=ev.code;
-       return;
-     }
-     // Shift with the physical arrow keys temporarily controls the chart.
-     // Explicitly assigned Shift+arrow shortcuts retain their own behavior.
-     if(!cycleHoldPressed&&ev.shiftKey&&(ev.code==='ArrowLeft'||ev.code==='ArrowRight')&&!hotkeys.actionForEvent(ev)){
-       if(cycleKeyboardTimeframe(ev.code==='ArrowRight'?1:-1,true)){
-         ev.preventDefault();ev.stopImmediatePropagation();
-       }
+       cycleHoldPressed=true;cycleHoldCode=hotkeys.bindings().cycleHold==='Shift'?'Shift':ev.code;
        return;
      }
      if(cycleHoldPressed){
        // Shift+W is a valid user-configurable hold chord. The held Shift
        // modifier must not invalidate an otherwise unmodified arrow mapping.
-       const heldShift=hotkeys.bindings().cycleHold.startsWith('Shift+');
+       const heldShift=hotkeys.bindings().cycleHold==='Shift'||hotkeys.bindings().cycleHold.startsWith('Shift+');
        const heldMatch=id=>hotkeys.matches(ev,id)||(heldShift&&ev.shiftKey&&hotkeys.bindings()[id]===ev.code);
        const left=heldMatch('navLeft');
        const right=heldMatch('navRight');
@@ -1589,7 +1580,7 @@
    // Signal readiness after publishing the complete live records context.
    window.dispatchEvent(new Event('liq-radar-alert-context-ready'));
    window.LIQ_CHART_API={getData:chartPayload,getPrice:chartPricePayload,hasSymbol:id=>records.some(r=>r.id===id),getIdForContract:symbol=>records.find(r=>r.s.pionex===String(symbol||'').toUpperCase())?.id||null,getWeeklySpec:id=>{const r=records.find(x=>x.id===id);return r?{tv:r.s.tv,pionex:r.s.pionex}:null;},updateActiveSelection,loadExtra4H,loadExtraHistory,primeVisibleHistory,getHistoryState:historyState};
-   window.LIQ_TEST={version:'1.0.0-rc.81',setMarketPage,setCustomPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
+   window.LIQ_TEST={version:'1.0.0-rc.82',setMarketPage,setCustomPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
  }
  (window.LIQ_SHARED_STATE?.ready||Promise.resolve()).then(setup).catch(e=>console.error('[Radar setup]',e));
 })();

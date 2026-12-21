@@ -10,7 +10,7 @@
  const observers=new Set();
  const state=()=>({online,dirty,revision,error:lastError});
  function notify(){for(const cb of observers)try{cb(state());}catch(e){console.warn('[Hotkey sync]',e);}}
- function persist(){try{localStorage.setItem(LOCAL,JSON.stringify({bindings:hotkeys.bindings(),dirty,updatedAt:Date.now()}));}catch(_){}}
+ function persist(){try{localStorage.setItem(LOCAL,JSON.stringify({schema:2,bindings:hotkeys.bindings(),dirty,updatedAt:Date.now()}));}catch(_){}}
  async function request(init={}){
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6500);
   try{const r=await fetch(API,{cache:'no-store',...init,signal:ctl.signal});const j=await r.json();if(!r.ok){const e=Error(j.error||'HTTP '+r.status);e.status=r.status;throw e;}return j;}
