@@ -7137,7 +7137,7 @@ var ChartEngine = (() => {
       for (let t2 = n.from; t2 < n.to; t2++) {
         const n2 = i[t2];
         n2.rh !== h2 && (s.fillStyle = n2.rh, h2 = n2.rh);
-        const _2 = Math.round(Math.min(n2.Jo, n2.i_) * r2), u2 = Math.round(Math.max(n2.Jo, n2.i_) * r2), c2 = Math.round(n2.Qo * r2), d2 = Math.round(n2.t_ * r2);
+        const _2 = Math.round(Math.min(n2.Jo, n2.i_) * r2), u2 = Math.round(Math.max(n2.Jo, n2.i_) * r2), c2 = Math.round(Math.min(n2.Qo, n2.t_) * r2), d2 = Math.round(Math.max(n2.Qo, n2.t_) * r2);
         let f2 = Math.round(e2 * n2._t) - l2;
         const p2 = f2 + a2 - 1;
         null !== o2 && (f2 = Math.max(o2 + 1, f2), f2 = Math.min(f2, p2));
