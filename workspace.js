@@ -44,7 +44,7 @@
    button.setAttribute('aria-label','MA3 '+unit+'開關');
  }
  function save(){
-   try{localStorage.setItem(KEY,JSON.stringify({layout:window.LIQ_SHARED_STATE?.getLayout?.()||{},activeId,riskDefaults,windows:windows.map(w=>({id:w.id,symbol:w.symbol,geom:w.geom,toolbarPos:w.toolbarDocked?null:w.toolbarPos,locked:w.locked,minimized:w.minimized,priceScale:w.priceScale,pricePan:w.pricePan,priceView:w.priceView,maximized:w.maximized,haSelected:w.haSelected,timeframe:w.timeframe,displayMode:w.displayMode,viewCount:w.viewCount,viewOffset:w.viewOffset,showMA3:w.showMA3}))}));window.LIQ_SHARED_STATE?.changed?.();}catch(_){/* private mode */}
+   try{localStorage.setItem(KEY,JSON.stringify({layout:window.LIQ_SHARED_STATE?.getLayout?.()||{},activeId,riskDefaults,windows:windows.map(w=>({id:w.id,symbol:w.symbol,geom:w.geom,toolbarPos:w.toolbarDocked?null:w.toolbarPos,locked:w.locked,minimized:w.minimized,priceScale:w.priceScale,pricePan:w.pricePan,priceView:w.priceView,invertPriceScale:w.invertPriceScale,maximized:w.maximized,haSelected:w.haSelected,timeframe:w.timeframe,displayMode:w.displayMode,viewCount:w.viewCount,viewOffset:w.viewOffset,showMA3:w.showMA3}))}));window.LIQ_SHARED_STATE?.changed?.();}catch(_){/* private mode */}
  }
  function announce(msg){
    $('chartWindowMessage').textContent=msg;
@@ -137,7 +137,7 @@
    w.source.textContent=d.source+' · '+w.timeframe+' '+count+'根'+(hist?.phase==='loading'?' · 補載中':hist?.phase==='error'?' · 補載失敗':hist?.phase==='exhausted'?' · 歷史盡頭':'');
    w.source.title=hist?.message||'拖曳或滾輪瀏覽歷史，接近最早 K 線時自動補載';
    if(window.RadarTradingChartKit)w.dwController.render({
-     ...d.chart,weekly:week||[],priceScale:w.priceScale,pricePan:w.pricePan,priceView:w.priceView,
+     ...d.chart,weekly:week||[],priceScale:w.priceScale,pricePan:w.pricePan,priceView:w.priceView,invertPriceScale:w.invertPriceScale,
      timeframe:w.timeframe,displayMode:w.displayMode,viewCount:w.viewCount,viewOffset:w.viewOffset,
      showBB:prefs.showBollinger!==false,showHA:prefs.showHaSteps===true,showMA3:w.showMA3,
      onPriceScaleChange:(scale,reset=false)=>{
@@ -284,7 +284,7 @@
      c.updatePosition(obj.id,local);modal.hidden=true;w.onDrawingChanged?.();};
    $('dwPositionCancel').onclick=()=>{modal.hidden=true;};update();
  }
- function create(symbol,{geom=null,toolbarPos=null,locked=false,minimized=false,id=null,quiet=false,priceScale=1,pricePan=0,priceView=null,maximized=false,haSelected=null,timeframe='4H',displayMode='candles',viewCount=84,viewOffset=0,showMA3=true}={}){
+ function create(symbol,{geom=null,toolbarPos=null,locked=false,minimized=false,id=null,quiet=false,priceScale=1,pricePan=0,priceView=null,invertPriceScale=false,maximized=false,haSelected=null,timeframe='4H',displayMode='candles',viewCount=84,viewOffset=0,showMA3=true}={}){
    if(windows.length>=LIMIT){announce('最多只能開啟 4 張圖表');return null;}
    if(!api.hasSymbol(symbol))return null;
    const uid=id||'chart-'+(++serial);
@@ -298,7 +298,7 @@
    const price=document.createElement('span');price.className='chart-head-price';price.textContent='--';
    label.append(title,timeframeSpan,price);
    const buttons=document.createElement('div');buttons.className='chart-head-buttons';
-   const w={id:uid,symbol,timeframe:['4H','1D','1W'].includes(timeframe)?timeframe:'4H',displayMode:displayMode==='line'?'line':'candles',viewCount:clamp(Number(viewCount)||84,21,270),viewOffset:Number(viewOffset)||0,pricePan:Number(pricePan)||0,priceView:priceView&&Number.isFinite(priceView.hi)&&Number.isFinite(priceView.lo)&&priceView.hi>priceView.lo?{hi:priceView.hi,lo:priceView.lo}:null,isPanning:false,panRaf:0,maximized:!!maximized,timeframeLabel:timeframe,locked:!!locked,minimized:!!minimized,priceScale:clamp(Number(priceScale)||1,.25,16),haSelected:Number.isFinite(Number(haSelected))&&haSelected!==null?Number(haSelected):null,toolbarPos:toolbarPos&&Number.isFinite(toolbarPos.x)&&Number.isFinite(toolbarPos.y)?{x:toolbarPos.x,y:toolbarPos.y}:{x:9,y:68},geom:constrain(geom||defaults(windows.length)),el,head,title,price,tab:null,lockButton:null,plot:null,indicator:null,source:null,dirty:true,timer:0,renderCount:0};
+   const w={id:uid,symbol,timeframe:['4H','1D','1W'].includes(timeframe)?timeframe:'4H',displayMode:displayMode==='line'?'line':'candles',viewCount:clamp(Number(viewCount)||84,21,270),viewOffset:Number(viewOffset)||0,pricePan:Number(pricePan)||0,priceView:priceView&&Number.isFinite(priceView.hi)&&Number.isFinite(priceView.lo)&&priceView.hi>priceView.lo?{hi:priceView.hi,lo:priceView.lo}:null,isPanning:false,panRaf:0,maximized:!!maximized,timeframeLabel:timeframe,locked:!!locked,minimized:!!minimized,priceScale:clamp(Number(priceScale)||1,.25,16),invertPriceScale:invertPriceScale===true,haSelected:Number.isFinite(Number(haSelected))&&haSelected!==null?Number(haSelected):null,toolbarPos:toolbarPos&&Number.isFinite(toolbarPos.x)&&Number.isFinite(toolbarPos.y)?{x:toolbarPos.x,y:toolbarPos.y}:{x:9,y:68},geom:constrain(geom||defaults(windows.length)),el,head,title,price,tab:null,lockButton:null,plot:null,indicator:null,source:null,dirty:true,timer:0,renderCount:0};
    w.timeframeLabel=timeframeSpan;
    w.showMA3=showMA3===true;
    // Toolbar is permanently integrated into the window footer; ignore legacy floating positions.
@@ -406,7 +406,7 @@
      nominalBox.hidden=false;
    };
    w.onDrawingChanged=()=>{updatePosition();w.dirty=true;schedule(w,0);};
-   controller=window.RadarTradingChartKit.attach(w,{refreshHeader:updatePosition,setTool:selectTool,setMagnet:on=>w.el.classList.toggle('dw-magnet-on',on),getDefaultLimit:key=>orderDefaults[key],getDefaultRisk:()=>({...riskDefaults}),onView:()=>{save();maybeHistory(w);},onResume:()=>{w.dirty=true;schedule(w,0);}});
+   controller=window.RadarTradingChartKit.attach(w,{refreshHeader:updatePosition,setTool:selectTool,setMagnet:on=>w.el.classList.toggle('dw-magnet-on',on),getDefaultLimit:key=>orderDefaults[key],getDefaultRisk:()=>({...riskDefaults}),onView:()=>{save();maybeHistory(w);},onPriceScaleInverted:()=>save(),onResume:()=>{w.dirty=true;schedule(w,0);}});
    w.onDrawingChangedPrice=updatePosition;
    w.dwController=controller;w.dwPeriod=period;w.dwMode=mode;w.dwToolButtons=toolButtons;
    updatePosition();
@@ -560,7 +560,7 @@
    const migrating=stored?.layout?.version!==2;
    const migrateGeom=(s,i)=>{if(!migrating)return s.geom;const g=s.geom;if(!g)return defaults(i);const oldLeft=Math.min(365,Math.max(0,$('liq-crypto-nav').offsetWidth+14)),right=chartRight();if(g.x>=oldLeft-24&&g.x+g.w<=right+24&&right>oldLeft+80){const factor=(right-7)/(right-oldLeft);return {...g,x:Math.round(7+(g.x-oldLeft)*factor),w:Math.round(g.w*factor)};}return g;};
    window.LIQ_SHARED_STATE?.setLayout?.({version:2});
-   for(const s of initial)create(s.symbol,{id:s.id,geom:migrateGeom(s,initial.indexOf(s)),toolbarPos:migrating?((storageGet(TOOLBAR_KEY)||{})[s.id]||null):(s.toolbarPos||null),locked:s.locked,minimized:s.minimized,priceScale:s.priceScale,pricePan:s.pricePan,priceView:s.priceView,maximized:s.maximized,haSelected:s.haSelected,timeframe:s.timeframe,displayMode:s.displayMode,viewCount:s.viewCount,viewOffset:s.viewOffset,showMA3:typeof s.showMA3==='boolean'?s.showMA3:ma3Prefs[s.id]!==false,quiet:true});
+   for(const s of initial)create(s.symbol,{id:s.id,geom:migrateGeom(s,initial.indexOf(s)),toolbarPos:migrating?((storageGet(TOOLBAR_KEY)||{})[s.id]||null):(s.toolbarPos||null),locked:s.locked,minimized:s.minimized,priceScale:s.priceScale,pricePan:s.pricePan,priceView:s.priceView,invertPriceScale:s.invertPriceScale,maximized:s.maximized,haSelected:s.haSelected,timeframe:s.timeframe,displayMode:s.displayMode,viewCount:s.viewCount,viewOffset:s.viewOffset,showMA3:typeof s.showMA3==='boolean'?s.showMA3:ma3Prefs[s.id]!==false,quiet:true});
    const chosen=byId(stored?.activeId)||[...windows].reverse().find(w=>!w.minimized)||null;
    if(chosen&&!chosen.minimized)activate(chosen);else{activeId=null;sortStack();updateTabs();save();}
    // Deliberately allow zero windows after user closes all; taskbar remains to add one.
@@ -583,7 +583,7 @@
     getTopWindow(){return windows.filter(w=>!w.minimized&&!w.el.hidden)
       .reduce((top,w)=>!top||(Number(w.el.style.zIndex)||0)>(Number(top.el.style.zIndex)||0)?w:top,null);},
    getActiveWindow(){return byId(activeId)||null;},
-   getWindows(){return windows.map(w=>({id:w.id,symbol:w.symbol,locked:w.locked,minimized:w.minimized,timeframe:w.timeframe,displayMode:w.displayMode,viewCount:w.viewCount,viewOffset:w.viewOffset,haSelected:w.haSelected,bounds:{...w.geom},renderCount:w.renderCount,showMA3:w.showMA3,dirty:w.dirty,priceScale:w.priceScale,pricePan:w.pricePan,priceView:w.priceView,maximized:w.maximized}));},
+   getWindows(){return windows.map(w=>({id:w.id,symbol:w.symbol,locked:w.locked,minimized:w.minimized,timeframe:w.timeframe,displayMode:w.displayMode,viewCount:w.viewCount,viewOffset:w.viewOffset,haSelected:w.haSelected,bounds:{...w.geom},renderCount:w.renderCount,showMA3:w.showMA3,dirty:w.dirty,priceScale:w.priceScale,pricePan:w.pricePan,priceView:w.priceView,invertPriceScale:w.invertPriceScale,maximized:w.maximized}));},
    addWindow(symbol){return create(api.hasSymbol(symbol)?symbol:(byId(activeId)?.symbol||'BTC'))?.id||null;},
    focusWindow:uid=>activate(byId(uid)),tileWindows,closeWindow:uid=>close(byId(uid)),minimizeWindow:uid=>minimize(byId(uid))};
  window.LIQ_PERSISTENT_SETTINGS?.subscribe(({riskDefaults:nextRisk})=>{

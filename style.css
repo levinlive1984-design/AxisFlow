@@ -1622,3 +1622,20 @@ body.radar-workspace{font-size:12px;background:#061523}
 .dw-hotkey-actions button:disabled{opacity:.48;cursor:wait}
 #dwHotkeySave{background:#176075;border-color:#3db3ce;color:#f2ffff}
 @media(max-width:640px){.dw-hotkey-list{grid-template-columns:1fr}}
+
+
+/* Native vertical price-scale inversion, at the lower-right price axis. */
+.radar-workspace .floating-chart .radar-area-4h .tck-scale-invert{
+ position:absolute;right:18px;bottom:6px;z-index:10;display:flex;
+ align-items:center;justify-content:center;width:21px;height:21px;
+ padding:0;border:1px solid #37657a;border-radius:5px;
+ background:#0d2a3d;color:#b9d8e7;font:700 16px/1 Arial,sans-serif;
+ cursor:pointer;box-shadow:0 1px 4px #0009;
+}
+.radar-workspace .floating-chart .radar-area-4h .tck-scale-invert:hover,
+.radar-workspace .floating-chart .radar-area-4h .tck-scale-invert:focus-visible{
+ color:#fff;border-color:#67d5e5;background:#194358;outline:none;
+}
+.radar-workspace .floating-chart .radar-area-4h .tck-scale-invert.active{
+ color:#93f4f2;border-color:#35b8c8;background:#144254;
+}
