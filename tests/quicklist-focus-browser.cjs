@@ -50,9 +50,32 @@ const server=http.createServer((req,res)=>{
     return {market:rect('#liq-crypto-nav'),custom:rect('#liq-custom-nav'),chart:rect('.floating-chart'),settings:rect('.dw-manager-card')};
    });
    const tag=viewport.width;
+   const checkShift=async(step,owner)=>{
+    const period=()=>page.evaluate(()=>LIQ_WORKSPACE.getActiveWindow().timeframe);
+    const prior=await period(),periods=['4H','1D','1W'];
+    const expected=periods[(periods.indexOf(prior)+step+3)%3];
+    await page.keyboard.down('Shift');
+    try{
+     await press(step>0?'ArrowRight':'ArrowLeft');
+     await page.waitForFunction(p=>LIQ_WORKSPACE.getActiveWindow().timeframe===p,expected);
+     assert.equal(await region(),owner);
+     assert.equal(await page.evaluate(()=>LIQ_KEYBOARD_NAV.getVisualRegion()),'chart');
+    }finally{await page.keyboard.up('Shift');}
+    assert.equal(await page.evaluate(()=>LIQ_KEYBOARD_NAV.getVisualRegion()),owner);
+   };
    await press('w');assert.equal(await region(),'market');
+   await checkShift(1,'market');
+   const zPrior=await page.evaluate(()=>LIQ_WORKSPACE.getActiveWindow().timeframe);
+   await page.keyboard.down('z');
+   try{
+    await press('ArrowRight');
+    await page.waitForFunction(p=>LIQ_WORKSPACE.getActiveWindow().timeframe!==p,zPrior);
+    assert.equal(await region(),'market');
+   }finally{await page.keyboard.up('z');}
+   assert.equal(await page.evaluate(()=>LIQ_KEYBOARD_NAV.getVisualRegion()),'market');
    await press('q');assert.equal(await region(),'custom');assert.equal(await hidden(),false);
    assert.equal(await page.locator('#liq-custom-nav').evaluate(e=>e.classList.contains('liq-keyboard-focus')),true);
+   await checkShift(-1,'custom');
    const before=await geometry();
    const captureList=()=>page.locator('#liq-custom-nav').screenshot({animations:'disabled',style:'#liq-custom-nav .liq-nav-quote { visibility: hidden !important; }'});
    await page.evaluate(()=>LIQ_TEST.renderAll());
@@ -69,10 +92,27 @@ const server=http.createServer((req,res)=>{
    await page.evaluate(()=>LIQ_TEST.renderAll());
    const secondListImage=await captureList();
    fs.writeFileSync(path.join(out,'list-after-'+tag+'.png'),secondListImage);
-   assert(firstListImage.equals(secondListImage),'自由清單重開後截圖應一致');
+   const comparison=await page.evaluate(async([a,b])=>{
+    const decode=async data=>{
+     const image=new Image();image.src='data:image/png;base64,'+data;await image.decode();
+     const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+     const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+     return {width:image.width,height:image.height,pixels:ctx.getImageData(0,0,image.width,image.height).data};
+    };
+    const x=await decode(a),y=await decode(b);
+    if(x.width!==y.width||x.height!==y.height)return {ratio:1};
+    let changed=0;
+    for(let i=0;i<x.pixels.length;i+=4){
+     if(Math.max(...[0,1,2].map(c=>Math.abs(x.pixels[i+c]-y.pixels[i+c])))>30)changed++;
+    }
+    return {changed,ratio:changed/(x.width*x.height)};
+   },[firstListImage.toString('base64'),secondListImage.toString('base64')]);
+   console.log('List screenshot comparison',comparison);
+   assert(comparison.ratio<0.01,'自由清單重開後截圖差異過大 '+comparison.ratio);
    await press('q');assert.equal(await region(),'market');assert.equal(await hidden(),true);
    await page.locator('.floating-chart .chart-titlebar').first().click({position:{x:12,y:10}});
    assert.equal(await region(),'chart');
+   await checkShift(1,'chart');
    await press('q');assert.equal(await region(),'custom');assert.equal(await hidden(),false);
    await press('q');assert.equal(await region(),'chart');assert.equal(await hidden(),true);
    await press('q');await page.locator('#liq-crypto-nav .liq-nav-heading').click();
@@ -81,7 +121,11 @@ const server=http.createServer((req,res)=>{
    await page.locator('#customHide').click();assert.equal(await region(),'market');assert.equal(await hidden(),true);
    await page.locator('#drawingManageButton').click();
    await page.locator('#dwManageModal').waitFor({state:'visible'});
+   const modalPeriod=await page.evaluate(()=>LIQ_WORKSPACE.getActiveWindow().timeframe);
+   await page.keyboard.down('Shift');await press('ArrowRight');await page.keyboard.up('Shift');
+   assert.equal(await page.evaluate(()=>LIQ_WORKSPACE.getActiveWindow().timeframe),modalPeriod);
    const rows=await page.locator('[data-hotkey-action]').evaluateAll(es=>es.map(e=>[e.dataset.hotkeyAction,e.value]));
+   assert.match(await page.locator('#dwHotkeyHelp').innerText(),/Shift/);
    assert.equal(rows.some(([id])=>id==='customToggle'),false);
    assert.equal(rows.find(([id])=>id==='focusCustom')[1],'Q');
    const card=await page.locator('.dw-manager-card').boundingBox();

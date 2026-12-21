@@ -71,7 +71,7 @@
  function updateHotkeyHelp(){
    const help=$('dwHotkeyHelp');if(!help||!hotkeys)return;
    const key=id=>hotkeys.display(hotkeyDraft[id]);
-   help.textContent='點擊按鍵框後，直接按下新鍵。'+key('focusCustom')+' 顯示並聚焦自由清單，再按一次隱藏並回到先前的圖表或主清單。清單已顯示時，先按此鍵聚焦。'+key('focusMarket')+' 聚焦右側主清單。圖表有焦點時用 '+key('navLeft')+'／'+key('navRight')+' 切換週期，按 '+key('drawHorizontal')+' 畫水平線、按 '+key('priceAlert')+' 設定價格提醒。清單有焦點時按住 '+key('cycleHold')+' 再按左右鍵暫時切週期。支援單鍵與 Shift + 鍵，Ctrl 吸附、Esc 取消、Ctrl+Z 復原維持原樣。';
+   help.textContent='點擊按鍵框後，直接按下新鍵。'+key('focusCustom')+' 顯示並聚焦自由清單，再按一次隱藏並回到先前的圖表或主清單。清單已顯示時，先按此鍵聚焦。'+key('focusMarket')+' 聚焦右側主清單。圖表有焦點時用 '+key('navLeft')+'／'+key('navRight')+' 切換週期，按 '+key('drawHorizontal')+' 畫水平線、按 '+key('priceAlert')+' 設定價格提醒。清單有焦點時按住 Shift 再按左右鍵暫時切週期，也可按住 '+key('cycleHold')+' 搭配左右鍵。支援單鍵與 Shift + 鍵，Ctrl 吸附、Esc 取消、Ctrl+Z 復原維持原樣。';
  }
  function renderHotkeys(){
    updateHotkeyHelp();
