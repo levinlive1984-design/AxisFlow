@@ -402,7 +402,8 @@
  const navButtons=new Map();
  // Keyboard navigation is an independent logical focus: the chart's displayed
  // symbol (aria-current) must not be mistaken for the region that owns arrows.
- let keyboardRegion='chart';
+ let keyboardRegion='chart',previousCustomRegion='chart';
+ let setCustomVisibility=()=>false;
  const keyboardCursor={market:null,custom:null};
  // Hold-to-peek chart timeframe controls: logical list focus never changes.
  let cycleHoldPressed=false,temporaryChartFocus=false,cycleHoldCode=null;
@@ -431,6 +432,7 @@
  }
  function setKeyboardRegion(region){
    if(region==='custom'&&!visibleCustom())return false;
+   if(region==='custom'&&keyboardRegion!=='custom')previousCustomRegion=keyboardRegion;
    if(region!==keyboardRegion&&region!=='chart')anchorKeyboardCursor(region);
    if(temporaryChartFocus)releaseCycleHold();
    keyboardRegion=region;
@@ -515,7 +517,7 @@
    document.addEventListener('keydown',ev=>{
      const hotkeys=window.AxisFlowHotkeys;
      if(!hotkeys||keyboardNavBlocked(ev))return;
-     // W alone does not move focus or change timeframe; it only arms arrow chords.
+     // The hold shortcut arms arrow chords without changing list focus.
      if(!cycleHoldPressed&&hotkeys.matches(ev,'cycleHold')&&!ev.repeat){
        cycleHoldPressed=true;cycleHoldCode=ev.code;
        return;
@@ -539,8 +541,9 @@
      }
      if(ev.repeat)return;
      if(hotkeys.matches(ev,'focusCustom')){
-       if(setKeyboardRegion('custom')){ev.preventDefault();ev.stopImmediatePropagation();}
-       return;
+       if(keyboardRegion==='custom'&&visibleCustom())setCustomVisibility(false);
+       else if(setCustomVisibility(true))setKeyboardRegion('custom');
+       ev.preventDefault();ev.stopImmediatePropagation();return;
      }
      if(hotkeys.matches(ev,'focusMarket')){
        if(setKeyboardRegion('market')){ev.preventDefault();ev.stopImmediatePropagation();}
@@ -561,7 +564,7 @@
      const key=hotkeys?.matches(ev,'navLeft')?'ArrowLeft':hotkeys?.matches(ev,'navRight')?'ArrowRight':hotkeys?.matches(ev,'navUp')?'ArrowUp':hotkeys?.matches(ev,'navDown')?'ArrowDown':null;
      if(!key||keyboardNavBlocked(ev)||cycleHoldPressed)return;
      if(keyboardRegion==='chart'){
-       // Q/E own navigation; bare left/right now cycle timeframe only in chart.
+       // Bare left/right cycle timeframe only in the chart.
        if(key==='ArrowLeft'||key==='ArrowRight'){
          if(!cycleKeyboardTimeframe(key==='ArrowRight'?1:-1,false))return;
        }else return;
@@ -813,20 +816,27 @@
    const fit=()=>{if(closed)return;const bottom=Math.min(innerHeight,footer?.getBoundingClientRect().top??innerHeight);pos.x=clamp(pos.x,4,Math.max(4,Math.floor(innerWidth-panel.getBoundingClientRect().width-4)));pos.y=clamp(pos.y,4,Math.max(4,Math.floor(bottom-panel.getBoundingClientRect().height-4)));panel.style.left=pos.x+'px';panel.style.top=pos.y+'px';};
    const persist=()=>window.LIQ_SHARED_STATE?.setLayout?.({...pos,closed});
    const visibility=(save=true)=>{panel.hidden=closed;recall.hidden=!closed;if(!closed)fit();
-     else if(keyboardRegion==='custom')setKeyboardRegion('chart');
+     else if(keyboardRegion==='custom')setKeyboardRegion(previousCustomRegion);
      if(save)persist();};
+   setCustomVisibility=show=>{closed=!show;visibility();return true;};
+   const updateCustomShortcutTitles=()=>{
+     const keys=window.AxisFlowHotkeys, key=keys?.display(keys.bindings().focusCustom)||'Q';
+     recall.title='點擊或按 '+key+' 顯示自由清單';
+     $('customHide').title='關閉自由清單（'+key+' 可再次開啟）';
+   };
+   updateCustomShortcutTitles();window.AxisFlowHotkeys?.subscribe(updateCustomShortcutTitles);
+
    head.addEventListener('pointerdown',ev=>{if(ev.button!==0||ev.target.closest('button'))return;ev.preventDefault();grab={id:ev.pointerId,x:ev.clientX,y:ev.clientY,px:pos.x,py:pos.y};head.setPointerCapture(ev.pointerId);});
    head.addEventListener('pointermove',ev=>{if(grab?.id!==ev.pointerId)return;pos.x=grab.px+ev.clientX-grab.x;pos.y=grab.py+ev.clientY-grab.y;fit();});
    const end=ev=>{if(grab?.id!==ev.pointerId)return;grab=null;persist();};head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
    $('customHide').addEventListener('click',()=>{closed=true;visibility();});recall.addEventListener('click',()=>{closed=false;visibility();});
-   // Z toggles the list; 1/2 select pages only while visible. Preserve chart
+   // The focus shortcut toggles the list; 1/2 select pages while visible. Preserve chart
    // shortcuts, text entry, and modal dialogs without intercepting their keys.
    document.addEventListener('keydown',ev=>{
      if(ev.repeat||ev.isComposing||ev.ctrlKey||ev.altKey||ev.metaKey||keyboardNavBlocked(ev))return;
      if(ev.target?.closest?.('input,textarea,select,[contenteditable]')||ev.target?.isContentEditable)return;
      if(!$('customSymbolModal').hidden||!$('customManageModal').hidden)return;
      const hotkeys=window.AxisFlowHotkeys;
-     if(hotkeys?.matches(ev,'customToggle')){ev.preventDefault();closed=!closed;visibility();return;}
      if(!closed&&(hotkeys?.matches(ev,'customPage1')||hotkeys?.matches(ev,'customPage2'))){ev.preventDefault();setCustomPage(hotkeys.matches(ev,'customPage1')?'1':'2');}
    });
    $('customPages').addEventListener('click',ev=>{const button=ev.target.closest('[data-custom-page]');if(button)setCustomPage(button.dataset.customPage);});
@@ -1570,7 +1580,7 @@
    // Signal readiness after publishing the complete live records context.
    window.dispatchEvent(new Event('liq-radar-alert-context-ready'));
    window.LIQ_CHART_API={getData:chartPayload,getPrice:chartPricePayload,hasSymbol:id=>records.some(r=>r.id===id),getIdForContract:symbol=>records.find(r=>r.s.pionex===String(symbol||'').toUpperCase())?.id||null,getWeeklySpec:id=>{const r=records.find(x=>x.id===id);return r?{tv:r.s.tv,pionex:r.s.pionex}:null;},updateActiveSelection,loadExtra4H,loadExtraHistory,primeVisibleHistory,getHistoryState:historyState};
-   window.LIQ_TEST={version:'1.0.0-rc.73',setMarketPage,setCustomPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
+   window.LIQ_TEST={version:'1.0.0-rc.80',setMarketPage,setCustomPage,customIds,compareMarket,updateTabTitle,navDayOpen,applyFastTabQuote,applyWsQuote,records,state,customCoinGlassAliases,addCustomSymbol,removeCustomSymbol,queueStartup,queueMissingProxies,dailyReady,activeChartIds,extractCG,resolveCG,fetchCG,restoreCG,matchedCG,dailyAsOf,dailyHA,classifyHaSemanticDot,dailyMidline,renderRow,renderAll,renderActiveChart,jumpToSymbol,updateDerived,enqueue,log,renderDiag,reorder,chooseSort,sortValue};
  }
  (window.LIQ_SHARED_STATE?.ready||Promise.resolve()).then(setup).catch(e=>console.error('[Radar setup]',e));
 })();

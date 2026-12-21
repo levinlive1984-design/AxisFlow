@@ -68,7 +68,13 @@
    const info=hotkeySync?.state?.();
    hotkeyMessage(info?.dirty?'鍵位已套用本機，但尚未寫入 R2；請重試儲存。':info?.online?'快捷鍵已與 R2 同步，可以跨設備使用。':'無法連接 R2'+(info?.error?'：'+info.error:'；目前使用本機設定。'),!info?.online||!!info?.dirty);
  }
+ function updateHotkeyHelp(){
+   const help=$('dwHotkeyHelp');if(!help||!hotkeys)return;
+   const key=id=>hotkeys.display(hotkeyDraft[id]);
+   help.textContent='點擊按鍵框後，直接按下新鍵。'+key('focusCustom')+' 顯示並聚焦自由清單，再按一次隱藏並回到先前的圖表或主清單。清單已顯示時，先按此鍵聚焦。'+key('focusMarket')+' 聚焦右側主清單。圖表有焦點時用 '+key('navLeft')+'／'+key('navRight')+' 切換週期，按 '+key('drawHorizontal')+' 畫水平線、按 '+key('priceAlert')+' 設定價格提醒。清單有焦點時按住 '+key('cycleHold')+' 再按左右鍵暫時切週期。支援單鍵與 Shift + 鍵，Ctrl 吸附、Esc 取消、Ctrl+Z 復原維持原樣。';
+ }
  function renderHotkeys(){
+   updateHotkeyHelp();
    if(!hotkeys||!hotkeyList)return;
    hotkeyList.replaceChildren();let lastGroup='';
    for(const item of hotkeys.items){
@@ -84,7 +90,7 @@
        if(!next){hotkeyMessage('這個按鍵不支援。請按單鍵或 Shift＋單鍵；Ctrl 保留吸附功能。',true);return;}
        const candidate={...hotkeyDraft,[item.id]:next},valid=hotkeys.validate(candidate);
        if(!valid.ok){hotkeyMessage(valid.error,true);return;}
-       hotkeyDraft=candidate;hotkeyChanged=true;key.value=hotkeys.display(next);key.classList.add('is-pending');updateHotkeyMessage();
+       hotkeyDraft=candidate;hotkeyChanged=true;key.value=hotkeys.display(next);key.classList.add('is-pending');updateHotkeyHelp();updateHotkeyMessage();
      });
      row.append(title,key);hotkeyList.append(row);
    }

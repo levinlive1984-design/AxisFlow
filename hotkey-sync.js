@@ -30,7 +30,7 @@
    const snapshot=hotkeys.bindings();
    for(let attempt=0;attempt<4;attempt++){
     try{
-     const r=await request({method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected_revision:revision,section:'hotkeys',values:snapshot})});
+     const r=await request({method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected_revision:revision,section:'hotkeys',values:hotkeys.toWire(snapshot)})});
      revision=Number(r.revision)||revision+1;online=true;lastError='';
      if(JSON.stringify(hotkeys.bindings())===JSON.stringify(snapshot))dirty=false;
      persist();notify();return !dirty;
