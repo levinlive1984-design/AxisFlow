@@ -5,7 +5,7 @@
  const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;
  root.AxisFlowWeeklyBreakout=api;
 })(globalThis,function(){'use strict';
- const DAY=86400000,WEEK=7*DAY,LOOKBACK=13,LEGACY_MINI=8;
+ const DAY=86400000,WEEK=7*DAY,LOOKBACK=13,LEGACY_MINI=8,LEVEL_TOLERANCE=.25,ALIGN=.001;
  const sign=(a,b)=>Math.abs(a-b)<=16*Number.EPSILON*Math.max(Math.abs(a),Math.abs(b))?0:a>b?1:-1;
  const slopeLabel=d=>d==='up'?'上斜':d==='down'?'下斜':'持平';
  function validateQuote(quote,period){
@@ -28,9 +28,61 @@
    if(i>2){bars[i].prevMa3=bars[i-1].ma3;const s=sign(bars[i].ma3,bars[i-1].ma3);bars[i].direction=s>0?'up':s<0?'down':'flat';}
   }
  }
+ // 同層級檢查：底齊＝帶出一突的那段綠K的起跌點（紅轉綠的交界）。
+ // 「站回底齊」和「突破MA3」是兩件事，所以二突之後只要還守在MA3上，晚幾根站回也算。
+ // 容許誤差跟著這13根K的平常高度走（中位數的四分之一），不綁百分比、不數根數。
+ function levelCheck(bars,first,second){
+  let j=first.i;
+  while(j>0&&bars[j-1].close>=bars[j-1].open)j--;
+  const price=j>0?Math.min(bars[j].open,bars[j-1].close):bars[j].open;
+  const heights=bars.slice(-LOOKBACK).map(b=>b.high-b.low).sort((a,b)=>a-b);
+  const tolerance=heights[(LOOKBACK-1)/2]*LEVEL_TOLERANCE;
+  let best=bars[second.i].close;
+  for(let i=second.i+1;i<bars.length&&bars[i].close>=bars[i].ma3;i++)best=Math.max(best,bars[i].close);
+  const lowOf=(a,b)=>Math.min(...bars.slice(a,b).map(x=>x.low));
+  const kind=best<price-tolerance?'dropped':lowOf(first.i+1,second.i+1)<lowOf(Math.max(0,j-1),first.i+1)?'sweep':'retest';
+  return {price,fromTime:bars[j].time,firstTime:first.time,secondTime:second.time,kind,tolerance};
+ }
+ // 「轉」有沒有站上頂齊：只加註記，不影響二突判定、篩選和排序。
+ // 頂齊＝綠轉紅、實體頂部對齊的一對K（誤差千分之一，同掃轉回進篩選器）。取「掃」之前、
+ // 還沒被收盤突破的頂齊裡最低的一個；找不到就回傳 null，不猜。
+ // days：週線時傳入同一批日K，用來分辨那一週的上影線，是日K實體推的還是幾小時的急拉。
+ function turnCheck(bars,first,second,level,days){
+  if(!level||level.kind==='dropped')return null;
+  const start=bars.length-LOOKBACK,from=bars.findIndex(b=>b.time===level.fromTime);
+  const isTop=i=>bars[i].close>bars[i].open&&bars[i+1].close<bars[i+1].open&&Math.abs(bars[i+1].open-bars[i].close)<=bars[i].close*ALIGN;
+  const isBottom=i=>bars[i].close<bars[i].open&&bars[i+1].close>bars[i+1].open&&Math.abs(bars[i+1].open-bars[i].close)<=bars[i].close*ALIGN;
+  const sweep=level.kind==='sweep',lo=sweep?first.i+1:start,hi=sweep?second.i:first.i;
+  let s=lo;for(let i=lo+1;i<=hi;i++)if(bars[i].low<bars[s].low)s=i;
+  let top=-1;
+  for(let i=Math.max(start,sweep?from:start);i+1<=s;i++){
+   if(!isTop(i)||(top>=0&&bars[i].close>bars[top].close))continue;
+   const price=bars[i].close,between=bars.slice(i+1,s+1);
+   if(between.slice(0,-1).some(b=>b.close>price)||!between.some(b=>b.low<bars[i].low))continue;
+   // 掃完才首破的走法：頂齊前面要真的有一條被掃掉的底齊，才算同一個結構。
+   if(!sweep){
+    let swept=false;
+    for(let j=i-1;j>=0&&!swept;j--)swept=isBottom(j)&&bars[j].close<price&&bars[s].low<bars[j].close&&!bars.slice(j+2,i+1).some(b=>b.low<bars[j].close);
+    if(!swept)continue;
+   }
+   top=i;
+  }
+  if(top<0)return null;
+  const price=bars[top].close,out={price,time:bars[top].time};
+  if(bars.slice(s).some(b=>b.close>price))return {...out,state:'body',label:'實體收上'};
+  if(!days)return bars.slice(s+1).some(b=>b.high>=price)?{...out,state:'wick',label:'只有上影線碰到'}:{...out,state:'none',label:'掃後還沒碰到'};
+  const week=days.filter(d=>d.time>=bars[s].time);
+  let low=0;for(let i=1;i<week.length&&week[i].time<bars[s].time+WEEK;i++)if(week[i].low<week[low].low)low=i;
+  const touched=week.slice(low+1).filter(d=>d.high>=price);
+  if(!touched.length)return {...out,state:'none',label:'掃後還沒碰到'};
+  if(touched.some(d=>d.close>price))return {...out,state:'day-close',label:'日K收上過，週K還沒'};
+  // 日K實體不短於上影線，才算是實體推上去的。
+  if(touched.some(d=>d.close>d.open&&d.close-d.open>=d.high-d.close))return {...out,state:'day-body',label:'日K實體推近，沒收上'};
+  return {...out,state:'wick',label:'日K也只有上影線'};
+ }
  // Shared crossing, pullback and second-cross logic. A 'memory' is an actual
  // crossing inside the LAST 13 candles, not a marker inferred from SVG size.
- function analyze(bars,period){
+ function analyze(bars,period,days=null){
   const weekly=period==='週',last=bars.at(-1),start=bars.length-LOOKBACK;
   const breakouts=[];
   for(let i=start;i<bars.length;i++){
@@ -39,12 +91,13 @@
     breakouts.push({i,time:now.time,direction:now.direction,provisional:i===bars.length-1});
   }
   const lastEvent=breakouts.at(-1)||null;
-  let pair=null;
+  let pair=null,level=null;
   for(let k=breakouts.length-1;k>=1;k--){
    const first=breakouts[k-1],second=breakouts[k];
    const pullback=bars.find((b,i)=>i>first.i&&i<second.i&&b.close<b.ma3);
-   if(pullback){pair={first,second,pullback};break;}
+   if(pullback){level=levelCheck(bars,first,second);if(level.kind!=='dropped')pair={first,second,pullback};break;}
   }
+  const turn=pair?turnCheck(bars,pair.first,pair.second,level,days):null;
   const howOld=idx=>idx===bars.length-1?weekly?'本週·預':'今日·預':`${bars.length-1-idx}${weekly?'週':'根日K'}前`;
   const timeAge=time=>{const i=bars.findIndex(b=>b.time===time);return i<0?'未知':howOld(i);};
   let stage='none',label='無突破記憶',timeline=`近13${weekly?'週':'根日K'}無綠${period}K由下往上突破${period}MA3`;
@@ -56,6 +109,7 @@
   }else if(lastEvent){
    const retest=bars.find((b,i)=>i>lastEvent.i&&b.close<b.ma3);
    timeline=`首破(${timeAge(lastEvent.time)})`+(retest?` → 回落(${timeAge(retest.time)})`:'');
+   if(level)timeline='前次突破後層級已降，重新起算 → '+timeline;
    if(retest){stage='first-failed';label='首破失敗·待二突';}
    else if(lastEvent.i===bars.length-1){stage='first-test';label='首破觀察';}
    else{stage='first-held';label='首破後守住';}
@@ -65,13 +119,15 @@
   const slope=last.direction,gapPct=(last.close/last.ma3-1)*100;
   const tooltip=[`${period}上穿：${breakouts.length}次 / 13${weekly?'週':'根日K'}（含${weekly?'本週':'今日'}盤中）`,timeline,
    `${period}MA3：${slopeLabel(slope)}；現價差 ${gapPct>0?'+':''}${gapPct.toFixed(2)}%`,
+   ...(level?[level.kind==='dropped'?'層級：二突仍在一突的底齊下方，算跌破層級，改記為新的首破。':level.kind==='sweep'?'層級：一突後曾掃過前低，再站回同一條底齊。':'層級：一突後小回踩，仍守在同一個層級。']:[]),
+   ...(turn?[`頂齊：${turn.label}（掃之前最近的頂齊；上影線碰到不算站上）。`]:[]),
    `上穿＝綠${period}K由MA3下方／接觸區收至上方；兩次之間需回落到MA3下方。`,
    `${weekly?'本週週K':'今日日K'}盤中，結果未確認；已收${period}K沿用歷史收盤。`].join('\n');
   const chart=bars.slice(-LOOKBACK).map((b,i)=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close,ma3:b.ma3,
    breakout:breakoutTimes.has(b.time),pullback:!!pullback&&b.time===pullback.time,provisional:i===LOOKBACK-1}));
   return {stage,label,timeline,tooltip,breakoutCount:breakouts.length,breakoutLabel:`${breakouts.length}次 / 13${weekly?'週':'根日K'}`,
    breakouts:breakouts.map(b=>({...b,ageBars:bars.length-1-b.i,ageWeeks:weekly?bars.length-1-b.i:undefined})),
-   chart,maDirection:slope,gapPct};
+   chart,level,turn,maDirection:slope,gapPct};
  }
  function calculate(raw,quote,stamp,Engine,Weekly){
   if(typeof Weekly?.monday!=='function'||typeof Engine?.normalizeKlines!=='function')throw Error('週線聚合引擎未載入');
@@ -89,7 +145,7 @@
   const recent=weeks.slice(-(LOOKBACK+4));
   if(recent.some((w,i)=>i>0&&w.time!==recent[i-1].time+WEEK))throw Error('近期週 K 缺口');
   applyMa3(weeks);
-  const result=analyze(weeks,'週'),last=weeks.at(-1);
+  const result=analyze(weeks,'週',daily),last=weeks.at(-1);
   // Keep the old 8-candle export for older consumers. The actual evaluation,
   // tooltip and the visible 13-candle chart all use the 13-week window above.
   const legacy=weeks.slice(-LEGACY_MINI).map((w,i)=>({...w,
@@ -99,7 +155,7 @@
   return {lookbackWeeks:LOOKBACK,breakoutCount:result.breakoutCount,breakoutLabel:result.breakoutLabel,stage:result.stage,label:result.label,
    timeline:result.timeline,tooltip,weekMA3:last.ma3,weekPrevMA3:last.prevMa3,weekGapPct:result.gapPct,
    maDirection:result.maDirection,weekTime:week,weekOpen:last.open,weekClose:last.close,provisional:true,missingDays,
-   miniWeeks:legacy,chartWeeks:result.chart,breakouts:result.breakouts};
+   miniWeeks:legacy,chartWeeks:result.chart,level:result.level,turn:result.turn,breakouts:result.breakouts};
  }
  function calculateDaily(raw,quote,stamp,Engine){
   validateQuote(quote,'日線');
@@ -111,7 +167,7 @@
    stage:result.stage,label:result.label,timeline:result.timeline,tooltip:result.tooltip,
    dayMA3:last.ma3,dayPrevMA3:last.prevMa3,dayGapPct:result.gapPct,maDirection:result.maDirection,
    dayTime:last.time,dayOpen:last.open,dayClose:last.close,provisional:true,
-   chartDays:result.chart,breakouts:result.breakouts};
+   chartDays:result.chart,level:result.level,turn:result.turn,breakouts:result.breakouts};
  }
  return {calculate,calculateDaily,LOOKBACK};
 });

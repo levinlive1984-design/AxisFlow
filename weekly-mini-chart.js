@@ -20,7 +20,7 @@
    return {x,wickTop:y(w.high),wickBottom:y(w.low),bodyY:top,bodyHeight:Math.max(1,Math.abs(closeY-openY)),
     rising:w.close>w.open,falling:w.close<w.open,breakout:!!w.breakout,pullback:!!w.pullback,provisional:!!w.provisional,time:w.time};
   });
-  return {width:WIDTH,height:HEIGHT,markerY:MARKER_Y,candles,maPoints:weeks.map((w,i)=>({x:candles[i].x,y:y(w.ma3)}))};
+  return {width:WIDTH,height:HEIGHT,markerY:MARKER_Y,candles,priceY:n=>n<min||n>max?null:y(n),maPoints:weeks.map((w,i)=>({x:candles[i].x,y:y(w.ma3)}))};
  }
  function draw(svg,tag,attrs){const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));svg.appendChild(el);return el;}
  // Chart-only daily data: the active day's Scanner OHLC is provisional, the
