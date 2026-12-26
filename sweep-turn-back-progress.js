@@ -31,15 +31,14 @@
  // 回：轉之後的紅K
  const isBack=b=>red(b);
  function track(B,i,o,unit,slack,from){
-  const L=B[i].close,near=L*unit/4,first=firstSweep(B,i,near),r={bottom:i,price:L,near,sweep:-1,turn:-1,back:-1,top:-1,stage:'unbroken',failed:false};
+  const L=B[i].close,near=L*unit/4,first=firstSweep(B,i,near),r={bottom:i,price:L,near,sweep:-1,turn:-1,back:-1,top:-1,stage:'unbroken'};
   if(first<0)return r;
   for(let k=first;k<B.length;k++){const b=B[k];
    if(k===first||isLowerSweep(B,k,r.sweep)){r.sweep=k;r.turn=r.back=-1;r.top=topFor(B,i,k,o,from);} // 再破低就重新從掃開始
    if(r.turn<0){if(r.top>=0&&isTurn(b,B[r.top].close,L,slack))r.turn=k;}
    else if(r.back<0&&isBack(b))r.back=k;
   }
-  // 回踩途中短暫跌破底齊不算壞掉；現在的收盤還在底齊下方，才退回「掃」。
-  if(r.turn>=0&&B[B.length-1].close<L-near){r.failed=true;r.turn=r.back=-1;}
+  // 轉之後跌回底齊下方，只要沒跌破掃的最低價就一直有效（使用者 2026-12-26：「在沒跌破 掃那一根 之前 都有效」）。
   r.stage=r.back>=0?'掃轉回':r.turn>=0?'掃轉':'掃';
   return r;}
  // 同一次掃到的底齊放一組，離掃近的在前
@@ -61,12 +60,12 @@
    const base=seen.find(r=>r.price<=low+r.near)||(under(group[0])?group[0]:null);
    if(!base){why.add('above');continue;}
    const r={...base,mid,micro:microFor(base,all)};
-   r.upper=group.filter(u=>u.bottom<r.bottom&&u.price>r.price+r.near&&!u.failed&&B.slice(u.bottom+2,r.bottom+1).some(b=>b.close<u.price)&&B.slice(s).some(b=>b.close>u.price)&&B[n-1].close>=u.price-u.near&&(mid===null||u.price<=mid))[0]||null;
+   r.upper=group.filter(u=>u.bottom<r.bottom&&u.price>r.price+r.near&&B.slice(u.bottom+2,r.bottom+1).some(b=>b.close<u.price)&&B.slice(s).some(b=>b.close>u.price)&&B[n-1].close>=u.price-u.near&&(mid===null||u.price<=mid))[0]||null;
    live.push(r);}
   // 看圖第一眼：先看圖上最低的影線，左邊有底齊就用它（一樣低的取較近的）。
   // 最低那根左邊沒有合格的底齊，才看其他結構，進度多的優先。
   const lowest=Math.min(...B.slice(-o.look).map(b=>b.low)),atLow=r=>B[r.sweep].low<=lowest*(1+unit/10),rank={掃轉回:0,掃轉:1,掃:2};
-  live.sort((a,b)=>atLow(b)-atLow(a)||(atLow(a)?b.sweep-a.sweep:rank[a.stage]-rank[b.stage]||a.failed-b.failed||a.sweep-b.sweep));
+  live.sort((a,b)=>atLow(b)-atLow(a)||(atLow(a)?b.sweep-a.sweep:rank[a.stage]-rank[b.stage]||a.sweep-b.sweep));
   const pick=live[0]||null;
   return{pick,live,stage:pick?pick.stage:'無',label:pick?pick.stage+(pick.micro?'＋微型'+pick.micro.stage:''):'無',reason:pick?null:['above','old','nomid'].find(x=>why.has(x))||(all.length?'unbroken':'nopair')};}
  // ===== 大結構：先看整體輪廓，再找底齊（使用者 2026-12-26：「先看整體輪廓 才去找 低點 然後往左邊找底齊」）=====
