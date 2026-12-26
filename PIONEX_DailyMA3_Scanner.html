@@ -197,6 +197,10 @@ td.week-chart-cell{padding:6px 8px}
 /* rc.83: 卡片寬度不夠時（例如電腦視窗較窄的兩欄），上方四個欄位改排兩列，
    文字和徽章不再互相壓到。820px 以上的卡片維持原本單列比例。 */
 #rows tr{container-type:inline-size}
+/* rc.87: 現價在本週期中軌的哪一邊，只用文字標在現價下面，上方、下方同一個顏色。 */
+#rows td:nth-child(2){flex-wrap:wrap;align-content:center;gap:2px 8px}
+@media(max-width:380px){#rows .week-stage{font-size:11.5px!important;padding:0 3px;letter-spacing:-.2px}}
+#rows .place-mid{flex:0 0 100%;text-align:right;font-size:13px;line-height:1.25;font-weight:700;color:#9fd3e6}
 @media(min-width:621px){
  #rows .ma3-cell .ma3-tile{width:82px}
  @container (max-width:820px){
@@ -218,17 +222,17 @@ td.week-chart-cell{padding:6px 8px}
 <script src="./symbol-identity.js?v=1.0.0-rc.24"></script>
 <script src="./daily-ma3-engine.js?v=1.0.0-rc.24"></script>
 <script src="./weekly-ma3-engine.js?v=1.0.0-rc.31"></script>
-<script src="./weekly-breakout-memory.js?v=1.0.0-rc.85"></script>
-<script src="./sweep-turn-back-progress.js?v=1.0.0-rc.85"></script>
-<script src="./weekly-mini-chart.js?v=1.0.0-rc.83"></script>
+<script src="./weekly-breakout-memory.js?v=1.0.0-rc.87"></script>
+<script src="./sweep-turn-back-progress.js?v=1.0.0-rc.87"></script>
+<script src="./weekly-mini-chart.js?v=1.0.0-rc.87"></script>
 </head>
 <body><main class="shell">
-<div class="scanner-topline"><header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 × 週 MA3 掃描器 <small class="sm">v1.0.0-rc.85</small></h1></header>
+<div class="scanner-topline"><header class="scanner-heading"><img class="scanner-logo" src="./axisflow-logo.webp" alt="Axis Flow"><h1>PIONEX 全市場日 MA3 × 週 MA3 掃描器 <small class="sm">v1.0.0-rc.87</small></h1></header>
 <div class="controls"><button id="run" class="primary">立即掃描全部</button><button id="stop" disabled>停止</button><button id="csv" disabled>匯出 MA3 CSV</button><div class="midstate-filter" role="group" aria-label="日中軌斜率篩選"><span class="midstate-title">日中軌：</span><label class="sm flat"><input type="checkbox" name="midState" value="flat" checked> 平緩</label><label class="sm up"><input type="checkbox" name="midState" value="rising"> 上斜</label><label class="sm turn"><input type="checkbox" name="midState" value="flattening"> 下降走平</label><label class="sm down"><input type="checkbox" name="midState" value="falling"> 下斜</label></div></div></div>
-<div class="scanner-subline"><p class="subtitle">Axis Flow 共用日 MA3／週 MA3 引擎｜沿用 Pionex 日 K、TradingView PIONEX 盤中行情，依顯示週期在近 13 根 K 線裡找掃、轉、回</p><span id="stamp" class="sm"></span></div>
-<div class="scanner-sortbar" role="group" aria-label="掃描結果排序"><label for="scannerSort">排列方式 <select id="scannerSort" aria-label="掃描器排序"><optgroup label="主要排序"><option value="priceGap">日 MA3 排序</option><option value="weekGapPct">週 MA3 排序</option><option value="weeklyRank" selected>週線進度排序</option></optgroup><optgroup label="原版欄位排序"><option value="symbol">幣種排序</option><option value="price">現價排序</option><option value="midSlope">日中軌斜率排序</option></optgroup></select></label><button type="button" id="sortReverse" title="沿用原版升冪／降冪與黃紫圓點排序規則">升／降切換</button><span class="scan-sort-help">雙欄大圖 · 掃轉回優先 · 滑入圖表顯示虛線</span><button type="button" id="chartPeriodToggle" class="chart-period-toggle" aria-label="切換為13根日線K" title="切換為13根日線K（不重新掃描）">↻ 週線 · 13 根</button></div>
+<div class="scanner-subline"><p class="subtitle">Axis Flow 共用日 MA3／週 MA3 引擎｜沿用 Pionex 日 K、TradingView PIONEX 盤中行情，先看整體輪廓，再找掃、轉、回</p><span id="stamp" class="sm"></span></div>
+<div class="scanner-sortbar" role="group" aria-label="掃描結果排序"><label for="scannerSort">排列方式 <select id="scannerSort" aria-label="掃描器排序"><optgroup label="主要排序"><option value="priceGap">日 MA3 排序</option><option value="weekGapPct">週 MA3 排序</option><option value="weeklyRank" selected>週線進度排序</option></optgroup><optgroup label="原版欄位排序"><option value="symbol">幣種排序</option><option value="price">現價排序</option><option value="midSlope">日中軌斜率排序</option></optgroup></select></label><button type="button" id="sortReverse" title="沿用原版升冪／降冪與黃紫圓點排序規則">升／降切換</button><span class="scan-sort-help">雙欄大圖 · 掃轉回優先 · 滑入圖表顯示虛線</span><button type="button" id="chartPeriodToggle" class="chart-period-toggle" aria-label="切換為日線K" title="切換為日線K（不重新掃描）">↻ 現在看週線</button></div>
 <details class="note"><summary>篩選條件與掃轉回進度說明</summary><div class="note-content"><b>日中軌篩選：</b><span class="yellow">預設僅平緩</span>；上斜／下降走平／下斜可自由複選。日與週 MA3 的數值皆為現價相對 MA3 的差%；<span class="yellow">左下黃點</span>上斜、左中白點持平、左上紫點下斜。<br>
-<b>進度排序：</b>掃轉回最先，再來掃轉，再來掃，什麼都沒有的排最後；同一級裡，現價離頂齊或底齊近的在前，已經衝遠的在後。<b>底齊（黃線，只看做多）：</b>紅K收盤和下一根綠K開盤對齊，而且在同週期中軌（20 根均線）之下。<b style="color:#ff5a4d">掃：</b>價格低於底齊那兩根的最低影線，只有影線也算；收盤明顯跌破底齊也算。標在最低價那一根，並且先看整張圖最低的影線。<b>頂齊（藍虛線）：</b>綠K收盤和下一根紅K開盤對齊。<b style="color:#2fd46f">轉：</b>掃之後綠K收盤到頂齊，只有上影線碰到不算；和掃在同一根也可以。<b style="color:#ffd400">回：</b>轉之後開始跌回來的紅K。轉完直接衝、沒有回的，就停在掃轉。之後收盤又掉到底齊下方，就退回掃。<b>微型掃轉：</b>掃轉回之後又做出一條較小的底齊（細黃線），再被掃、再轉。<b>雙層：</b>上面還有一條底齊也被同一次掃過而且已站回，用黃色細虛線畫。<b>圖表：</b>預設顯示13根週K，可一鍵切換13根日K；綠／紅為漲跌 K，桃紅線為對應週期 MA3，最右側虛線區為本週／今日盤中。滑鼠停在<b id="continuationHelpPeriod">週線進度</b>上可看價位和位置。最新一根還沒收盤，進度可能會變；本頁是第一步篩選，請回主頁確認進場位置。<div class="ma3-legend" id="ma3Legend"></div><div class="sm">日 K 依台灣 08:00 換日、週 K 依 UTC 週一換週；摩擦區 <span id="ma3Width" class="ma3-width">5%</span> 沿用主頁設定，僅供舊 MA3 結構資訊匯出參考。</div></div></details>
+<b>進度排序：</b>掃轉回最先，再來掃轉，再來掃，什麼都沒有的排最後；大小結構取進度較前面的那一個。同一級裡，現價離頂齊或底齊近的在前，已經衝遠的在後。在中軌的上方或下方只寫在現價下面當參考，不影響進度和排序。<br><b>大結構（粗黃線、大字）：</b>先看整體輪廓，找最近 26 根裡之後沒再跌破的低點，看後來突破了左邊哪些頂齊，再往左找底齊。底齊最多從掃再往左 26 根，左邊出現更低的地方就停，不會一直擴展；週線資料約 26 週，更早的看不到。<b>小結構（細黃線、小字）：</b>原本近 13 根裡的那一組，等於大結構裡的微型。<b>連闖頂齊：</b>同一次掃之後，連續站上好幾道頂齊。<br><b>底齊（黃線，只看做多）：</b>紅K收盤和下一根綠K開盤對齊。左邊有平台，中間站上中軌又跌回來時，用右邊新的底齊。<b style="color:#ff5a4d">掃：</b>價格低於底齊那兩根的最低影線，只有影線也算；收盤明顯跌破底齊也算。標在最低價那一根。<b>頂齊（藍虛線）：</b>綠K收盤和下一根紅K開盤對齊。<b style="color:#2fd46f">轉：</b>掃之後綠K實體碰到頂齊就算，只有上影線碰到不算；圖上看起來貼著線（差不到圖高的 1%）也當作碰到；和掃在同一根也可以。<b style="color:#ffd400">回：</b>轉之後開始跌回來的紅K。轉完直接衝、沒有回的，就停在掃轉。小結構之後收盤又掉到底齊下方，就退回掃。<b>微型掃轉：</b>沒有大結構時，掃轉回之後又做出一條較小的底齊（細黃線），再被掃、再轉。<b>雙層：</b>上面還有一條底齊也被同一次掃過而且已站回，用黃色細虛線畫。<b>圖表：</b>預設顯示週K，可一鍵切換日K，平常是 13 根；大結構比較長時，會多放前面的 K 線，淺色底是近 13 根，灰白線是中軌；綠／紅為漲跌 K，桃紅線為對應週期 MA3，最右側虛線區為本週／今日盤中。滑鼠停在<b id="continuationHelpPeriod">週線進度</b>上可看價位和位置。最新一根還沒收盤，進度可能會變；本頁是第一步篩選，請回主頁確認進場位置。<div class="ma3-legend" id="ma3Legend"></div><div class="sm">日 K 依台灣 08:00 換日、週 K 依 UTC 週一換週；摩擦區 <span id="ma3Width" class="ma3-width">5%</span> 沿用主頁設定，僅供舊 MA3 結構資訊匯出參考。</div></div></details>
 <div class="stats">
 <div class="stat"><small>TradingView PIONEX 清單</small><b id="total">—</b></div>
 <div class="stat"><small>已分析</small><b id="done">0</b></div>
@@ -237,9 +241,9 @@ td.week-chart-cell{padding:6px 8px}
 <div class="stat"><small>資料不足／失敗</small><b id="failed">0</b></div>
 </div>
 <progress id="bar" max="100" value="0"></progress><div class="progress" id="status">尚未開始掃描</div>
-<div class="gridbox"><table><thead><tr><th data-sort="symbol" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：幣種">幣種 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="price" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：現價">現價 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="midSlope" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：日中軌斜率">日中軌斜率 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="priceGap" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：黃點先、紫點後，同組百分比由高到低">日 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th class="week-chart-head" scope="col" id="chartHeading">13根週K·MA3</th><th data-sort="weeklyRank" aria-sort="none"><button type="button" class="th-sort" title="掃轉回優先，再來掃轉、掃；同一級離頂齊或底齊近的在前">週線進度 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="weekGapPct" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：黃點先、紫點後，同組百分比由高到低">週 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th></tr></thead><tbody id="rows"><tr><td colspan="7">點擊「立即掃描全部」</td></tr></tbody></table></div>
+<div class="gridbox"><table><thead><tr><th data-sort="symbol" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：幣種">幣種 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="price" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：現價">現價 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="midSlope" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：日中軌斜率">日中軌斜率 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="priceGap" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：黃點先、紫點後，同組百分比由高到低">日 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th class="week-chart-head" scope="col" id="chartHeading">週K·MA3</th><th data-sort="weeklyRank" aria-sort="none"><button type="button" class="th-sort" title="掃轉回優先，再來掃轉、掃；大小結構取進度較前面的，同一級離頂齊或底齊近的在前">週線進度 <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th data-sort="weekGapPct" aria-sort="none"><button type="button" class="th-sort" title="點擊排序：黃點先、紫點後，同組百分比由高到低">週 MA3 <span class="sort-arrow" aria-hidden="true">↕</span></button></th></tr></thead><tbody id="rows"><tr><td colspan="7">點擊「立即掃描全部」</td></tr></tbody></table></div>
 <details><summary>連線紀錄／未取得資料</summary><pre id="diag">尚無紀錄</pre></details>
-<footer>沿用 TradingView PIONEX USDT PERP 清單、原 Worker／R2／Pionex 日 K 批次資料。日線中軌仍沿用原版 5 根日 K 斜率判定；日／週 MA3 均為各自週期 3 根 K 收盤均線。日／週線各自在近 13 根 K 裡找掃、轉、回，含盤中這一根；進度標籤可看價位和位置。日 K 資料缺失可能影響判讀，請回主頁再核對。</footer>
+<footer>沿用 TradingView PIONEX USDT PERP 清單、原 Worker／R2／Pionex 日 K 批次資料。日線中軌仍沿用原版 5 根日 K 斜率判定；日／週 MA3 均為各自週期 3 根 K 收盤均線。日／週線各自找掃、轉、回，含盤中這一根；進度標籤可看價位和位置。日 K 資料缺失可能影響判讀，請回主頁再核對。</footer>
 </main>
 <div id="weeklyTooltip" class="weekly-tooltip" role="tooltip" hidden></div>
 <script src="./ma3-matrix-ui.js?v=1.0.0-rc.27"></script>
@@ -266,7 +270,7 @@ function paintActualWeeklyChart(box,weeks,commonSize,sweep){
  const svg=box?.querySelector('svg');if(!svg)return;
  const w=Math.max(100,commonSize?.width||box.clientWidth),h=CHART_LAYOUT.chart.height;
  const g=Mini.buildGeometry(weeks),settings=CHART_LAYOUT;
- const margin=Math.max(20,Math.min(50,w*.06));
+ const long=weeks.length>13,margin=long?Math.max(12,Math.min(26,w*.035)):Math.max(20,Math.min(50,w*.06));
  const space=(w-margin*2)/(weeks.length-1),x=i=>margin+space*i;
  // 上方留給欄位和「轉」，下方留給「掃」「回」。欄位排成兩列時多留一點。
  const yTop=(w<700?70:52)+settings.chart.plotTop;
@@ -276,6 +280,8 @@ function paintActualWeeklyChart(box,weeks,commonSize,sweep){
  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
  svg.setAttribute('preserveAspectRatio','none');
  svg.replaceChildren();
+ // 加長的圖：淺底是近 13 根，讓大結構和原本的 13 根分得出來。
+ if(long)svg.append(tunedEl('rect',{class:'recent-13',x:x(weeks.length-13)-space/2,y:0,width:space*13,height:h,fill:'#2a6d8d','fill-opacity':.2}));
  if(g.candles.at(-1)?.provisional){
   const fw=Math.min(settings.chart.focusWidth,space*.86);
   svg.append(tunedEl('rect',{x:x(weeks.length-1)-fw/2,y:9,width:fw,height:h-24,rx:8,fill:'none',stroke:'#82aec1','stroke-width':2.3,'stroke-dasharray':`${settings.chart.focusDash} ${settings.chart.focusDash*.72}`,opacity:settings.chart.focusOpacity}));
@@ -284,31 +290,57 @@ function paintActualWeeklyChart(box,weeks,commonSize,sweep){
   const tone=b.rising?'#4be0b5':b.falling?'#f07890':'#bbc8d5';
   const mid=b.bodyY+b.bodyHeight/2;
   const top=yc(b.bodyY,mid),end=yc(b.bodyY+b.bodyHeight,mid);
-  svg.append(tunedEl('line',{x1:x(i),y1:yc(b.wickTop,mid),x2:x(i),y2:yc(b.wickBottom,mid),stroke:tone,'stroke-width':settings.chart.wickWidth,'stroke-opacity':b.provisional?.78:1}));
+  svg.append(tunedEl('line',{x1:x(i),y1:yc(b.wickTop,mid),x2:x(i),y2:yc(b.wickBottom,mid),stroke:tone,'stroke-width':long?1.3:settings.chart.wickWidth,'stroke-opacity':b.provisional?.78:1}));
   const candleWidth=Math.min(settings.chart.candleWidth,space*.72);
-  svg.append(tunedEl('rect',{x:x(i)-candleWidth/2,y:top,width:candleWidth,height:Math.max(2,end-top),rx:1,fill:b.rising?'#126c59':b.falling?'#823149':'#66788b',stroke:tone,'stroke-width':settings.chart.candleStroke,'stroke-opacity':b.provisional?.8:1}));
+  svg.append(tunedEl('rect',{x:x(i)-candleWidth/2,y:top,width:candleWidth,height:Math.max(2,end-top),rx:1,fill:b.rising?'#126c59':b.falling?'#823149':'#66788b',stroke:tone,'stroke-width':long?1.1:settings.chart.candleStroke,'stroke-opacity':b.provisional?.8:1}));
  });
  // Preserve the original MA3 prices and chronological order: only render style changes.
- svg.append(tunedEl('polyline',{points:g.maPoints.map((p,i)=>`${x(i).toFixed(2)},${(y(p.y)+settings.ma3Line.verticalShift).toFixed(2)}`).join(' '),fill:'none',stroke:settings.ma3Line.color,'stroke-width':settings.ma3Line.width,'stroke-linecap':'round','stroke-linejoin':'round',opacity:settings.ma3Line.opacity}));
+ svg.append(tunedEl('polyline',{points:g.maPoints.map(p=>`${x(p.i).toFixed(2)},${(y(p.y)+settings.ma3Line.verticalShift).toFixed(2)}`).join(' '),fill:'none',stroke:settings.ma3Line.color,'stroke-width':long?1.4:settings.ma3Line.width,'stroke-linecap':'round','stroke-linejoin':'round',opacity:settings.ma3Line.opacity}));
+ if(long)paintMid(svg,g,weeks,sweep,x,y);
  paintSweep(svg,g,weeks,sweep,x,y,w);
  svg.append(tunedEl('line',{class:'weekly-hover-guide',x1:2,x2:w-2,y1:yTop,y2:yTop,stroke:'#d3effa','stroke-width':.9,'stroke-dasharray':'4 3','stroke-opacity':settings.chart.hoverOpacity,opacity:0}));
 }
-// 掃轉回：底齊粗黃線、頂齊細藍虛線，掃和回寫在K線下方，轉寫在上方。位置都用 bars 的 time 對應。
+// 中軌只在加長的圖上畫，而且只畫落在圖內的部分，不會把圖壓扁。
+function paintMid(svg,g,weeks,sweep,x,y){
+ const bars=sweep?.bars;if(!bars)return;const from=bars.length-weeks.length;let d='',pen=false;
+ weeks.forEach((b,j)=>{const i=from+j;let v=null;if(i>=19){let sum=0;for(let k=i-19;k<=i;k++)sum+=bars[k].close;v=g.priceY(sum/20);}
+  if(v===null){pen=false;return;}d+=(pen?'L':'M')+x(j).toFixed(2)+' '+y(v).toFixed(2);pen=true;});
+ if(d)svg.append(tunedEl('path',{class:'mid-line',d,fill:'none',stroke:'#d5e2ea','stroke-width':1.2,'stroke-opacity':.7}));
+}
+// 掃轉回：底齊黃線、頂齊細藍虛線，掃和回寫在K線下方，轉寫在上方。位置都用 bars 的 time 對應。
+// 有大結構時，粗黃線和大字是大結構，細黃線和小字是原本 13 根裡的小結構。
 const SWEEP_COLOR={掃:'#ff5a4d',轉:'#2fd46f',回:'#ffd400',底齊:'#ffd400',頂齊:'#6fb4ff'};
 function paintSweep(svg,g,weeks,sweep,x,y,w){
- const p=sweep?.pick;if(!p)return;
- const half=(x(1)-x(0))/2,bars=sweep.bars,at=i=>i>=0?weeks.findIndex(b=>b.time===bars[i].time):-1;
+ const p=sweep?.pick,big=sweep?.big;if(!p&&!big)return;
+ const half=(x(1)-x(0))/2,bars=sweep.bars,at=i=>i>=0?weeks.findIndex(b=>b.time===bars[i].time):-1,used=[];
  const text=(tx,ty,value,color,size,anchor='middle')=>{const t=tunedEl('text',{x:tx,y:ty,fill:color,'font-size':size,'font-weight':700,'text-anchor':anchor,stroke:'#092338','stroke-width':4,'paint-order':'stroke'});t.textContent=value;svg.append(t);};
  const line=(price,i,cls,props)=>{const v=g.priceY(price);if(v===null)return null;const k=at(i);svg.append(tunedEl('line',{class:cls,x1:k<0?2:x(k)-half*.72,x2:w-6,y1:y(v),y2:y(v),...props}));return {y:y(v),outside:k<0};};
- if(p.top>=0)line(bars[p.top].close,p.top,'top-line',{stroke:SWEEP_COLOR.頂齊,'stroke-width':1.5,'stroke-dasharray':'5 4',opacity:.9});
+ // 大小兩組的字可能落在同一根附近，後寫的往外讓開。
+ const mark=(i,word,size)=>{const k=at(i);if(k<0)return;const c=g.candles[k],up=word==='轉',tx=Math.max(size/2,Math.min(w-size/2,x(k)));let ty=up?y(c.wickTop)-7:y(c.wickBottom)+size+2;
+  while(big&&used.some(q=>Math.abs(q[0]-tx)<(q[2]+size)/2&&Math.abs(q[1]-ty)<(q[2]+size)/2))ty+=up?-4:4;
+  used.push([tx,ty,size]);text(tx,ty,word,SWEEP_COLOR[word],size);};
+ const size=w<520?18:22,main={stroke:SWEEP_COLOR.底齊,'stroke-width':3.6,'stroke-linecap':'round',opacity:.95},top={stroke:SWEEP_COLOR.頂齊,'stroke-width':1.5,'stroke-dasharray':'5 4',opacity:.9};
+ if(big){
+  line(big.topPrice,big.top,'top-line',top);
+  if(p&&p.bottom!==big.bottom)line(p.price,p.bottom,'level-line-small',{stroke:SWEEP_COLOR.底齊,'stroke-width':1.5,opacity:.8});
+  line(big.price,big.bottom,'level-line',main);
+  mark(big.sweep,'掃',size);mark(big.turn,'轉',size);mark(big.back,'回',size);
+  if(p&&sweep.mode==='two'){mark(p.sweep,'掃',size-6);mark(p.turn,'轉',size-6);mark(p.back,'回',size-6);}
+  return;
+ }
+ if(p.top>=0)line(bars[p.top].close,p.top,'top-line',top);
  if(p.upper)line(p.upper.price,p.upper.bottom,'level-line-upper',{stroke:SWEEP_COLOR.底齊,'stroke-width':1.6,'stroke-dasharray':'3 5',opacity:.9});
  if(p.micro)line(p.micro.price,p.micro.bottom,'level-line-micro',{stroke:SWEEP_COLOR.底齊,'stroke-width':1.5});
- const main=line(p.price,p.bottom,'level-line',{stroke:SWEEP_COLOR.底齊,'stroke-width':3.6,'stroke-linecap':'round',opacity:.95});
- if(main?.outside)text(5,main.y+15,`底齊在${bars.length-1-p.bottom}${state.chartPeriod==='daily'?'根':'週'}前`,SWEEP_COLOR.底齊,12,'start');
- const mark=(i,word,size)=>{const k=at(i);if(k<0)return;const c=g.candles[k];text(x(k),word==='轉'?y(c.wickTop)-7:y(c.wickBottom)+size+2,word,SWEEP_COLOR[word],size);};
- const size=w<520?18:22;
+ const own=line(p.price,p.bottom,'level-line',main);
+ if(own?.outside)text(5,own.y+15,`底齊在${bars.length-1-p.bottom}${state.chartPeriod==='daily'?'根':'週'}前`,SWEEP_COLOR.底齊,12,'start');
  mark(p.sweep,'掃',size);mark(p.turn,'轉',size);mark(p.back,'回',size);
  if(p.micro){mark(p.micro.sweep,'掃',size-5);mark(p.micro.turn,'轉',size-5);mark(p.micro.back,'回',size-5);}
+}
+// 平常畫 13 根；大結構的底齊或頂齊在 13 根以前，就把前面的 K 線一起放進來。
+function chartBars(sweep,recent){
+ const b=sweep?.big,bars=sweep?.bars;if(!b||recent?.length!==13)return recent;
+ const from=Math.max(0,Math.min(b.bottom,b.top,sweep.pick?.bottom??Infinity)-2);
+ return from>=bars.length-13?recent:bars.slice(from).map((x,i,a)=>({...x,provisional:i===a.length-1}));
 }
 function repaintWeeklyCharts(){
  if(!weeklyPaintQueue.length)return;
@@ -316,7 +348,7 @@ function repaintWeeklyCharts(){
  // synchronous reflows during progressive scanner updates.
  const first=weeklyPaintQueue[0][0],width=first.clientWidth;
  if(width<100)return;
- for(const [box,weeks,sweep] of weeklyPaintQueue)paintActualWeeklyChart(box,weeks,{width},sweep);
+ for(const [box,weeks,sweep] of weeklyPaintQueue)if(box.paintedWidth!==width){paintActualWeeklyChart(box,weeks,{width},sweep);box.paintedWidth=width;}
 }
 if(typeof ResizeObserver==='function')new ResizeObserver(()=>requestAnimationFrame(repaintWeeklyCharts)).observe(document.querySelector('.gridbox'));
 else window.addEventListener('resize',()=>requestAnimationFrame(repaintWeeklyCharts));
@@ -390,22 +422,34 @@ function fmtPct(x){return Number.isFinite(x)?(x>0?'+':'')+x.toFixed(2)+'%':'—'
 const midText={rising:'↑ 上斜',flat:'→ 平緩',flattening:'↘ 下降走平中',falling:'↓ 下斜'};
 const midClass={rising:'up',flat:'flat',flattening:'turn',falling:'down'};
 const numericKeys=new Set(['price','midSlope','priceGap','weekGapPct','weeklyRank']);
-// 掃轉回進度：每一檔都直接算，不看有沒有突破 MA3。規則在 sweep-turn-back-progress.js。
+// 掃轉回進度：每一檔都直接算，不看有沒有突破 MA3，也不看在中軌的哪一邊。規則在 sweep-turn-back-progress.js。
 const SWEEP_RANK={掃轉回:0,掃轉:1,掃:2,無:3};
-const SWEEP_REASON={above:'底齊在{p}中軌之上，做多不算',old:'上一次掃在 13 根以前',nomid:'K線還不夠 20 根，{p}中軌算不出來',unbroken:'有底齊，但還沒被掃過',nopair:'找不到底齊'};
+const SWEEP_REASON={old:'上一次掃在 13 根以前',unbroken:'有底齊，但還沒被掃過',nopair:'找不到底齊'};
 function sweepOf(bars,period){
  if(!bars?.length)return null;
- const r=Sweep.analyze(bars),p=r.pick,unit=period==='週'?'週':'根日K',last=bars.length-1,price=bars[last].close;
- const ago=i=>i===last?(period==='週'?'本週':'今日'):`${last-i}${unit}前`,out={...r,bars,rank:SWEEP_RANK[r.stage],distance:null,near:null,lines:[]};
- if(!p){out.lines=[(SWEEP_REASON[r.reason]||'沒有掃轉回').replace('{p}',period)+'。'];return out;}
- const top=p.top>=0?bars[p.top].close:null;
- for(const [name,v] of [['頂齊',top],['底齊',p.price],['雙層底齊',p.upper?.price],['微型底齊',p.micro?.price]])if(v>0){const gap=(price/v-1)*100;if(out.near===null||Math.abs(gap)<Math.abs(out.near.gap))out.near={name,gap};}
+ const {small:r,big,mode,best}=Sweep.layers(bars),p=r.pick,unit=period==='週'?'週':'根日K',last=bars.length-1,price=bars[last].close;
+ const ago=i=>i===last?(period==='週'?'本週':'今日'):`${last-i}${unit}前`;
+ // tag 是標籤上的字：另有更大的一次掃，大小都寫；同一次掃連闖更高的頂齊，只寫一組。
+ const tag=mode==='two'?`大：${big.stage}${p?`　小：${r.stage}`:''}`:mode==='more'?`進度：${big.stage}${big.tops>1?`　連闖 ${big.tops} 道頂齊`:''}`:`進度：${r.label}`;
+ const out={...r,small:r.label,big,mode,best,tag,bars,rank:SWEEP_RANK[best],distance:null,near:null,lines:[]};
+ if(!p&&!big){out.lines=[(SWEEP_REASON[r.reason]||'沒有掃轉回')+'。'];return out;}
+ const top=p?.top>=0?bars[p.top].close:null;
+ for(const [name,v] of [[mode==='two'?'大結構的頂齊':'頂齊',big?.topPrice],[mode==='two'?'大結構的底齊':'底齊',big?.price],...(big?[['小結構的頂齊',mode==='two'?top:null],[mode==='two'?'小結構的底齊':'近一點的底齊',p?.price]]:[['頂齊',top],['底齊',p.price],['雙層底齊',p.upper?.price],['微型底齊',p.micro?.price]])])if(v>0){const gap=(price/v-1)*100;if(out.near===null||Math.abs(gap)<Math.abs(out.near.gap))out.near={name,gap};}
  out.distance=Math.abs(out.near.gap);
  const walk=q=>`掃 ${ago(q.sweep)}`+(q.turn>=0?` → 轉 ${ago(q.turn)}`:'')+(q.back>=0?` → 回 ${ago(q.back)}`:'');
- out.lines=[walk(p),`底齊：${fmtPrice(p.price)}（${ago(p.bottom)}）`+(p.upper?`；雙層的上面那條 ${fmtPrice(p.upper.price)}`:''),`頂齊：${top?fmtPrice(top):'還沒有'}`,
-  ...(p.micro?[`微型：${walk(p.micro)}；小底齊 ${fmtPrice(p.micro.price)}`]:[]),
+ // 只寫圖上畫得到的線，大小各兩行。
+ out.lines=[...(big?[`${mode==='two'?'大結構：':''}${walk(big)}`,`${mode==='two'?'大結構':''}底齊：${fmtPrice(big.price)}（${ago(big.bottom)}）；頂齊：${fmtPrice(big.topPrice)}`+(big.tops>1?`，連闖 ${big.tops} 道頂齊`:''),
+   ...(p&&mode==='two'?[`小結構：${walk(p)}`,`小結構底齊：${fmtPrice(p.price)}（${ago(p.bottom)}）；頂齊：${top?fmtPrice(top):'還沒有'}`]:p&&p.bottom!==big.bottom?[`近一點的底齊（細線）：${fmtPrice(p.price)}（${ago(p.bottom)}）`]:[])]
+  :[walk(p),`底齊：${fmtPrice(p.price)}（${ago(p.bottom)}）`+(p.upper?`；雙層的上面那條 ${fmtPrice(p.upper.price)}`:''),`頂齊：${top?fmtPrice(top):'還沒有'}`,...(p.micro?[`微型：${walk(p.micro)}；小底齊 ${fmtPrice(p.micro.price)}`]:[])]),
   `現價在${out.near.name}${out.near.gap<0?'下方':'上方'} ${Math.abs(out.near.gap).toFixed(1)}%`,`最新一根${period}K還沒收盤，進度可能會變。`];
  return out;
+}
+// 現價在本週期中軌（20 根均線）的哪一邊、差幾 %，只當參考，不影響進度和排序。用已經抓到的K線算，不另外抓資料。
+function placeOf(bars,period){
+ const c=bars?.slice(-20).map(b=>b.close);
+ if(!c||c.length<20)return {gap:null,text:`${period}中軌：未滿20${period==='週'?'週':'根'}`,title:`K線還不夠 20 根，算不出${period}中軌`};
+ const price=c[19],mid=c.reduce((x,y)=>x+y,0)/20,gap=(price/mid-1)*100,g=Math.abs(gap);
+ return {gap,text:`${period}中軌${gap>0?'上方':'下方'} ${g<10?g.toFixed(1):g.toFixed(0)}%`,title:`${period}中軌 ${fmtPrice(mid)}，現價 ${fmtPrice(price)}。只當參考，不影響進度和排序`};
 }
 function visibleRows(){const states=new Set([...document.querySelectorAll('input[name="midState"]:checked')].map(input=>input.value));return state.matched.filter(x=>states.has(x.midState));}
 function sortedMatches(){
@@ -455,9 +499,9 @@ function setSort(key){
 }
 function updateChartPeriodUI(){
  const weekly=state.chartPeriod==='weekly',period=weekly?'週':'日',button=$('chartPeriodToggle');
- button.textContent=`↻ ${weekly?'週線':'日線'} · 13 根`;button.title=`切換為13根${weekly?'日':'週'}線K（不重新掃描）`;
- button.setAttribute('aria-label',`切換為13根${weekly?'日':'週'}線K`);button.setAttribute('aria-pressed',weekly?'false':'true');
- $('chartHeading').textContent=`13根${period}K·MA3`;
+ button.textContent=`↻ 現在看${weekly?'週線':'日線'}`;button.title=`切換為${weekly?'日':'週'}線K（不重新掃描）`;
+ button.setAttribute('aria-label',`切換為${weekly?'日':'週'}線K`);button.setAttribute('aria-pressed',weekly?'false':'true');
+ $('chartHeading').textContent=`${period}K·MA3`;
  const stageName=`${period}線進度`;
  const rankOption=$('scannerSort')?.querySelector('option[value="weeklyRank"]');if(rankOption)rankOption.textContent=stageName+'排序';
  const th=document.querySelector('th[data-sort="weeklyRank"]');if(th){const btn=th.querySelector('button');btn.childNodes[0].textContent=stageName+' ';btn.title=`點擊排序：依${stageName}，掃轉回優先，同一級離頂齊或底齊近的在前`;} 
@@ -468,32 +512,33 @@ function render(){const arr=sortedMatches();weeklyPaintQueue=[];
  for(const a of arr){const tr=document.createElement('tr');
   const node=(v,cls='')=>{const td=document.createElement('td');if(cls)td.className=cls;td.textContent=v;tr.append(td);return td;};
   const td=document.createElement('td');const link=document.createElement('a');link.textContent=a.base;link.href='https://www.pionex.com/zh-TW/futures/'+encodeURIComponent(a.symbol.replace(/_USDT_PERP$/, ''))+'.PERP_USDT/Manual';link.target='_blank';link.rel='noopener noreferrer';link.title=`${a.source}｜${a.gap?'日 K 非每日齊全，請核對':'歷史日 K 完整'}`;td.append(link);if(a.gap){const warn=document.createElement('span');warn.className='warning';warn.textContent=' *';warn.title=link.title;td.append(warn);}tr.append(td);
-  node(fmtPrice(a.price),'cyan');
+  const priceTd=node(fmtPrice(a.price),'cyan'),place=state.chartPeriod==='weekly'?placeOf(a.weekly?.bars,'週'):placeOf(a.daily?.bars,'日'),placeTag=document.createElement('span');placeTag.className='place-mid';placeTag.textContent=place.text;placeTag.title=place.title;priceTd.append(placeTag);
   const m=node(midText[a.midState],`mid-slope-cell ${midClass[a.midState]}`);m.title=`${midText[a.midState]} ${fmtPct(a.midSlope)}｜日 BB20 中軌：${fmtPrice(a.mid)}；原版5根日K回歸斜率 %/日`;
   const mg=node('');const cell=document.createElement('div');cell.className='ma3-cell';const tile=UI.create();UI.paint(tile,a.ma3PriceState);tile.title=`現價 ${fmtPrice(a.price)} / 日MA3 ${fmtPrice(a.ma3)}｜${a.ma3PriceState.direction==='up'?'上斜':a.ma3PriceState.direction==='down'?'下斜':'平緩'}｜${a.ma3PriceState.name}`;cell.append(tile);mg.append(cell);
   const chartTd=document.createElement('td');chartTd.className='week-chart-cell';
   const weeklyView=state.chartPeriod==='weekly',period=weeklyView?'週':'日';
-  chartTd.dataset.chartLabel=`近13${weeklyView?'週':'日'} ${period}K + MA3`;
-  const bars=weeklyView?a.weekly?.chartWeeks:a.chartDays;
-  const miniLabel=bars?.length===13?`${a.base} 最近13根${period}K與${period}MA3；最右為${weeklyView?'本週':'今日'}盤中`:`${a.base}：${period} K 資料不足`;
-  if(bars?.length===13){
-   try{const wide=Mini.render(bars.map(b=>({...b,breakout:false,pullback:false})),{label:miniLabel});chartTd.append(wide);weeklyPaintQueue.push([wide,bars,weeklyView?a.weekSweep:a.daySweep]);}
+  const bars=chartBars(weeklyView?a.weekSweep:a.daySweep,weeklyView?a.weekly?.chartWeeks:a.chartDays),long=bars?.length>13;
+  chartTd.dataset.chartLabel=`近${bars?.length||13}${weeklyView?'週':'日'} ${period}K + MA3`;
+  const miniLabel=bars?.length>=13?`${a.base} 最近${bars.length}根${period}K與${period}MA3；最右為${weeklyView?'本週':'今日'}盤中`:`${a.base}：${period} K 資料不足`;
+  if(bars?.length>=13){
+   // 掃描途中會一直重排名單，同一檔的圖沒變就沿用，不重畫。
+   try{const kept=a.chartNodes??={},wide=kept[period]??=Mini.render(bars.map(b=>({...b,breakout:false,pullback:false})),{label:miniLabel});Mini.hideGuide(wide);chartTd.append(wide);weeklyPaintQueue.push([wide,bars,weeklyView?a.weekSweep:a.daySweep]);}
    catch(e){const missing=document.createElement('span');missing.className='weekly-mini-missing';missing.textContent='—';missing.setAttribute('aria-label',`13根${period}K資料不足：`+e.message);chartTd.append(missing);}
   }else{const missing=document.createElement('span');missing.className='weekly-mini-missing';missing.textContent='—';missing.setAttribute('aria-label',`13根${period}K資料不足：`+(weeklyView?a.weeklyError||'週 K 歷史不足':'日 K 歷史不足'));chartTd.append(missing);}
   tr.append(chartTd);
   const w=a.weekly,active=weeklyView?a.weekSweep:a.daySweep;
   const stageCell=node('');
-  const badge=document.createElement('span');badge.tabIndex=0;badge.className='week-stage';badge.dataset.stage=active?.stage??'unavailable';
-  if(active){badge.append('進度：');for(const c of active.label){const cls={掃:'s',轉:'t',回:'b'}[c];if(cls){const i=document.createElement('span');i.className=cls;i.textContent=c;badge.append(i);}else badge.append(c);}}
+  const badge=document.createElement('span');badge.tabIndex=0;badge.className='week-stage';badge.dataset.stage='unavailable';
+  if(active){badge.dataset.stage=active.best;for(const c of active.tag){const cls={掃:'s',轉:'t',回:'b'}[c];if(cls){const i=document.createElement('span');i.className=cls;i.textContent=c;badge.append(i);}else badge.append(c);}}
   else badge.textContent=`${period}資料不足`;
   const missingDays=weeklyView&&w?.missingDays?['注意：部分週K缺少日資料（可能休市），請到主頁核對。']:[];
   badge.dataset.tip=active?[...active.lines,...missingDays].join('\n'):`${period}線進度資料不足：${(weeklyView?a.weeklyError:a.dailyError)||'未知錯誤'}`;
-  badge.dataset.heading=`${period}線${badge.textContent}`;
+  badge.dataset.heading=`${period}線　${badge.textContent}`;
   badge.setAttribute('aria-label',badge.dataset.heading+'。'+badge.dataset.tip);stageCell.append(badge);
   const weekMa=node('');const weekCell=document.createElement('div');weekCell.className='ma3-cell';const weekTile=UI.create();
-  UI.paint(weekTile,w?{mode:'week-price',kind:'week',direction:w.maDirection,side:w.weekGapPct>0?1:w.weekGapPct<0?-1:0,gapPct:w.weekGapPct,price:w.weekClose,ma:w.weekMA3,interpretation:a.weekSweep?.label??''}:{mode:'week-price',kind:'missing',direction:'none'});
+  UI.paint(weekTile,w?{mode:'week-price',kind:'week',direction:w.maDirection,side:w.weekGapPct>0?1:w.weekGapPct<0?-1:0,gapPct:w.weekGapPct,price:w.weekClose,ma:w.weekMA3,interpretation:a.weekSweep?.tag??''}:{mode:'week-price',kind:'missing',direction:'none'});
   weekTile.title=w?`週MA3 ${fmtPrice(w.weekMA3)}｜${w.maDirection==='up'?'上斜':w.maDirection==='down'?'下斜':'平緩'}｜現價差 ${fmtPct(w.weekGapPct)}`:`週MA3資料不足：${a.weeklyError||'未知錯誤'}`;weekCell.append(weekTile);weekMa.append(weekCell);
-  const legend=document.createElement('span');legend.className='scan-chart-legend';legend.textContent=`━ ${period} MA3  ·  右側虛框為${weeklyView?'本週':'今日'}盤中`;chartTd.append(legend);
+  const legend=document.createElement('span');legend.className='scan-chart-legend';legend.textContent=long?`━ ${period}MA3  ─ 中軌  ·  淺底是近13${weeklyView?'週':'日'}`:`━ ${period} MA3  ·  右側虛框為${weeklyView?'本週':'今日'}盤中`;chartTd.append(legend);
   root.append(tr);
  }
  $('csv').disabled=false;
@@ -543,8 +588,8 @@ document.querySelectorAll('input[name="midState"]').forEach(input=>input.addEven
 $('run').addEventListener('click',run);$('stop').addEventListener('click',()=>{state.cancel=true;status('正在停止…');});
 $('csv').addEventListener('click',()=>{
  if(!visibleRows().length)return;
- const fields=[['幣種','現價','日中軌斜率狀態','日中軌斜率%','現價與日MA3差%','日MA3方向','現價與週MA3差%','週MA3方向','週線進度','週線說明','週底齊','週頂齊','週線最近距離%','本週K狀態','日MA3','週MA3','日K來源','日K非每日齊全','週K資料狀態','日線進度','日線說明','日底齊','日頂齊','日線最近距離%'],
- ...sortedMatches().map(x=>{const w=x.weekly,cols=s=>[s?.label??'資料不足',s?.lines.join('；')??'',s?.pick?.price??'',s?.pick?.top>=0?s.bars[s.pick.top].close:'',s?.near?s.near.gap.toFixed(2):''];return [x.base,x.price,midText[x.midState],x.midSlope,x.priceGap,x.ma3PriceState.direction,w?.weekGapPct??'',w?.maDirection??'',...cols(x.weekSweep),w?'本週盤中·預':'資料不足',x.ma3,w?.weekMA3??'',x.source,x.gap?'是':'否',w?(w.missingDays?'日資料缺口提醒':'可分析'):(x.weeklyError||'不足'),...cols(x.daySweep)];})];
+ const fields=[['幣種','現價','日中軌斜率狀態','日中軌斜率%','現價與日MA3差%','日MA3方向','現價與週MA3差%','週MA3方向','週線進度','週線說明','週底齊','週頂齊','週線最近距離%','本週K狀態','日MA3','週MA3','日K來源','日K非每日齊全','週K資料狀態','日線進度','日線說明','日底齊','日頂齊','日線最近距離%','週線大結構','週大結構底齊','週大結構頂齊','週大結構連闖頂齊數','現價與週中軌差%','日線大結構','日大結構底齊','日大結構頂齊','日大結構連闖頂齊數','現價與日中軌差%'],
+ ...sortedMatches().map(x=>{const w=x.weekly,bigs=(s,bars,p)=>[s?.big?.stage??'',s?.big?.price??'',s?.big?.topPrice??'',s?.big?.tops??'',placeOf(bars,p).gap?.toFixed(2)??''],cols=s=>[s?.tag.replace('進度：','')??'資料不足',s?.lines.join('；')??'',s?.pick?.price??'',s?.pick?.top>=0?s.bars[s.pick.top].close:'',s?.near?s.near.gap.toFixed(2):''];return [x.base,x.price,midText[x.midState],x.midSlope,x.priceGap,x.ma3PriceState.direction,w?.weekGapPct??'',w?.maDirection??'',...cols(x.weekSweep),w?'本週盤中·預':'資料不足',x.ma3,w?.weekMA3??'',x.source,x.gap?'是':'否',w?(w.missingDays?'日資料缺口提醒':'可分析'):(x.weeklyError||'不足'),...cols(x.daySweep),...bigs(x.weekSweep,x.weekly?.bars,'週'),...bigs(x.daySweep,x.daily?.bars,'日')];})];
  const csv='\ufeff'+fields.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
  const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='PIONEX_DailyWeeklyMA3_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
 });

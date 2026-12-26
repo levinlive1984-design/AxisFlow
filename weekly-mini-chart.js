@@ -7,11 +7,13 @@
  const NS='http://www.w3.org/2000/svg';
  const WIDTH=232,HEIGHT=72,TOP=5,BOTTOM=58,MARKER_Y=67;
  function buildGeometry(weeks){
-  if(!Array.isArray(weeks)||![8,13].includes(weeks.length))throw Error('迷你週K需要完整8週或13根資料');
-  for(const w of weeks){
-   if(![w.time,w.open,w.high,w.low,w.close,w.ma3].every(Number.isFinite)||w.open<=0||w.close<=0||w.low<=0||w.ma3<=0||w.high<Math.max(w.open,w.close)||w.low>Math.min(w.open,w.close))throw Error('迷你週K或MA3數值無效');
+  // 大結構比 13 根長時，會多放前面的 K 線；資料最前面兩根還沒有 MA3，只在加長時允許。
+  if(!Array.isArray(weeks)||!([8,13].includes(weeks.length)||weeks.length>13&&weeks.length<=80))throw Error('迷你週K需要完整8週或13根以上資料');
+  for(const [i,w] of weeks.entries()){
+   const noMa=weeks.length>13&&i<2&&w.ma3===undefined;
+   if(![w.time,w.open,w.high,w.low,w.close].every(Number.isFinite)||!noMa&&!(Number.isFinite(w.ma3)&&w.ma3>0)||w.open<=0||w.close<=0||w.low<=0||w.high<Math.max(w.open,w.close)||w.low>Math.min(w.open,w.close))throw Error('迷你週K或MA3數值無效');
   }
-  const low=Math.min(...weeks.map(w=>Math.min(w.low,w.ma3))),high=Math.max(...weeks.map(w=>Math.max(w.high,w.ma3)));
+  const low=Math.min(...weeks.map(w=>Math.min(w.low,w.ma3??w.low))),high=Math.max(...weeks.map(w=>Math.max(w.high,w.ma3??w.high)));
   const pad=Math.max((high-low)*.09,high*.000001);
   const min=low-pad,max=high+pad;
   const y=n=>Math.max(TOP,Math.min(BOTTOM,TOP+(max-n)/(max-min)*(BOTTOM-TOP)));
@@ -20,7 +22,7 @@
    return {x,wickTop:y(w.high),wickBottom:y(w.low),bodyY:top,bodyHeight:Math.max(1,Math.abs(closeY-openY)),
     rising:w.close>w.open,falling:w.close<w.open,breakout:!!w.breakout,pullback:!!w.pullback,provisional:!!w.provisional,time:w.time};
   });
-  return {width:WIDTH,height:HEIGHT,markerY:MARKER_Y,candles,priceY:n=>n<min||n>max?null:y(n),maPoints:weeks.map((w,i)=>({x:candles[i].x,y:y(w.ma3)}))};
+  return {width:WIDTH,height:HEIGHT,markerY:MARKER_Y,candles,priceY:n=>n<min||n>max?null:y(n),maPoints:weeks.map((w,i)=>({i,x:candles[i].x,y:w.ma3===undefined?null:y(w.ma3)})).filter(p=>p.y!==null)};
  }
  function draw(svg,tag,attrs){const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));svg.appendChild(el);return el;}
  // Chart-only daily data: the active day's Scanner OHLC is provisional, the
