@@ -40,6 +40,8 @@
    const button=w.ma3Button;if(!button)return;
    const unit=w.timeframe==='1W'?'週線':'日線';
    button.setAttribute('aria-pressed',String(w.showMA3));
+   // Same off state as the midline and HA capsules: dimmed, grey and struck through.
+   button.classList.toggle('dw-indicator-hidden',!w.showMA3);
    button.title='MA3 '+unit+'（3 根收盤價簡單平均）｜點擊'+(w.showMA3?'隱藏':'顯示');
    button.setAttribute('aria-label','MA3 '+unit+'開關');
  }

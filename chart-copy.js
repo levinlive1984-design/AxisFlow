@@ -63,6 +63,10 @@ function paintText(ctx,node,s,at){
   if(shadow){ctx.shadowColor=shadow[1];ctx.shadowOffsetX=+shadow[2];ctx.shadowOffsetY=+shadow[3];ctx.shadowBlur=+shadow[4];}
   ctx.fillText(text,rect.left-at.left,rect.top-at.top+(rect.height-up-down)/2+up);
   ctx.shadowColor='transparent';ctx.shadowBlur=ctx.shadowOffsetX=ctx.shadowOffsetY=0;
+  if(/line-through/.test(s.textDecorationLine||s.textDecoration||'')){
+   const size=px(s.fontSize);
+   ctx.fillRect(rect.left-at.left,rect.top-at.top+(rect.height-up-down)/2+up-size*.32,rect.width,Math.max(1,size/12));
+  }
  }
 }
 function paintSvg(ctx,svg,at){
@@ -98,6 +102,7 @@ function paint(ctx,e,at){
  if(e.namespaceURI===SVG){if(e.tagName==='svg')paintSvg(ctx,e,at);return;}
  ctx.save();
  if(s.opacity!=='')ctx.globalAlpha*=Number(s.opacity);
+ if(/grayscale/.test(s.filter||''))ctx.filter=s.filter;
  if(e.matches('input[type=checkbox]'))paintCheckbox(ctx,e,s,b);
  else{
   if(b.w>0&&(b.h>0||px(s.borderTopWidth)))paintBox(ctx,s,b);
