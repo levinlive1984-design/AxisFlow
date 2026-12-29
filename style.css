@@ -1639,3 +1639,36 @@ body.radar-workspace{font-size:12px;background:#061523}
 .radar-workspace .floating-chart .radar-area-4h .tck-scale-invert.active{
  color:#93f4f2;border-color:#35b8c8;background:#144254;
 }
+
+/* rc.90: one-click copy of a single chart window, directly after the MA3 capsule. */
+.radar-workspace .floating-chart .chart-copy{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;
+  width:22px;height:20px;padding:0;border:1px solid #3f7d94;border-radius:5px;
+  background:#12384c;color:#dff3fb;cursor:pointer;
+}
+.radar-workspace .floating-chart .chart-copy:hover{background:#1a5068;border-color:#67d5e5}
+.radar-workspace .floating-chart .chart-copy:focus-visible{outline:2px solid #8df3ff;outline-offset:1px}
+.radar-workspace .floating-chart .chart-copy path{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.radar-workspace .floating-chart .chart-copy .copy-done{display:none;stroke-width:2.2}
+.radar-workspace .floating-chart .chart-copy[data-state="copied"]{background:#147a68;border-color:#4fe3c4;color:#fff}
+.radar-workspace .floating-chart .chart-copy[data-state="copied"] .copy-shape{display:none}
+.radar-workspace .floating-chart .chart-copy[data-state="copied"] .copy-done{display:block}
+.radar-workspace .floating-chart .chart-copy[data-state="saved"]{background:#7a5a14;border-color:#e3c14f}
+.radar-workspace .floating-chart .chart-copy[data-state="failed"]{background:#6b2433;border-color:#e36b7a}
+/* Reserve the extra 26px so MA3 and the copy button are never clipped by the fixed slot. */
+@container (min-width:661px){
+  .radar-workspace .floating-chart>.chart-titlebar .chart-indicator-group{flex-basis:174px;width:174px;max-width:174px}
+}
+/* Just above the two-row breakpoint, take those 26px from the empty end of the timeframe slot. */
+@container (min-width:1131px) and (max-width:1200px){
+  .radar-workspace .floating-chart>.chart-titlebar .chart-head-label{flex-basis:258px;width:258px;max-width:258px}
+  .radar-workspace .floating-chart>.chart-titlebar .chart-head-label .chart-timeframe{flex-basis:86px;width:86px}
+}
+/* Narrow windows have no room beside MA3: keep the button at the plot's upper right instead. */
+@container (max-width:660px){
+  .radar-workspace .floating-chart .chart-copy{position:absolute;z-index:7;top:3px;right:104px}
+}
+@container (max-width:470px){
+  .radar-workspace .floating-chart>.chart-titlebar .chart-indicator-group{display:contents}
+  .radar-workspace .floating-chart .chart-indicator-group>:not(.chart-copy){display:none}
+}

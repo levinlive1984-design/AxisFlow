@@ -2,7 +2,7 @@
  * View-only: market calculations, RR and Signal Spotlight are never modified here.
  */
 (function(root){'use strict';
-const NS='http://www.w3.org/2000/svg',CFG={fib:[0,.5,.618,.786,1,1.236,1.5,1.572,1.618,2]};
+const NS='http://www.w3.org/2000/svg',CFG={fib:[0,.191,.236,.382,.5,.618,.786,1,1.236,1.5,1.572,1.618,2]};
 const rootUrl=String(root.SSTATE_CONFIG?.workerUrl||'https://axisflow.levinlive1984.workers.dev').replace(/\/$/,'');
 const API=rootUrl+'/api/monitor/radar/drawings',LOCAL='SStateLiquidityRadar.drawings.v2.';
 const documents=new Map(),subscribers=new Set(),controllers=new WeakMap(),loading=new Map(),writing=new Map();
@@ -143,7 +143,7 @@ function place(g,obj,proj,selected,live){
   g=node(g,'g',{class:'dw-fib-group',
     'data-dw-fib-minx':anchorLeft,'data-dw-fib-maxx':anchorRight,
     visibility:anchorSpanVisible?'visible':'hidden'});
-  for(const r of CFG.fib){const price=p1*Math.pow(p0/p1,r),yy=y(price),tone=[.618,.786,2].includes(r)?'#23cdeb':[1.236,1.5,1.572,1.618].includes(r)?'#f2d34f':'#b6bcca';
+  for(const r of CFG.fib){const price=p1*Math.pow(p0/p1,r),yy=y(price),tone=[.382,.618,.786,2].includes(r)?'#23cdeb':[.191,.236,1.236,1.5,1.572,1.618].includes(r)?'#f2d34f':'#b6bcca';
    node(g,'line',{...hit,x1:left,x2:right,y1:yy,y2:yy,stroke:tone,'stroke-width':selected?2:1.25,'stroke-dasharray':'5 5'});
    // Level labels belong to the Fib's TIME endpoint and move with it during
    // both fast-pan preview and the redraw after pointerup. They never stick

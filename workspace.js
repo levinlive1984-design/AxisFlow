@@ -323,7 +323,21 @@
    w.ma3Button=makeButton('chart-ma3-toggle','MA3','MA3 開關',()=>{
      w.showMA3=!w.showMA3;syncMA3(w);saveMA3();w.dirty=true;schedule(w,0);
    });
-   syncMA3(w);indicators.append(w.indicator,w.ma3Button);
+   syncMA3(w);
+   // One click copies THIS chart window only; floating lists and other charts live outside its DOM.
+   let copying=false,copyReset=0;
+   w.copyButton=makeButton('chart-copy','','複製圖表（只含這張圖，可直接貼上）',async()=>{
+     if(copying)return;copying=true;clearTimeout(copyReset);
+     let state='failed';
+     try{
+       if(!window.AxisFlowChartCopy)throw Error('複製模組未載入，請重新整理頁面');
+       state=await window.AxisFlowChartCopy.copy(w);
+       announce(state==='copied'?'已複製 '+window.AxisFlowSymbol.display(w.symbol)+' '+w.timeframe+' 圖表，可直接貼上':'瀏覽器不允許複製圖片，已改存成圖檔');
+     }catch(e){announce('複製失敗：'+String(e?.message||e));}
+     finally{copying=false;w.copyButton.dataset.state=state;copyReset=setTimeout(()=>{delete w.copyButton.dataset.state;},1600);}
+   });
+   w.copyButton.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path class="copy-shape" d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"/><path class="copy-done" d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+   indicators.append(w.indicator,w.ma3Button,w.copyButton);
    head.append(label,indicators);
    w.plot=document.createElement('div');w.plot.className='radar-area radar-area-4h';w.plot.dataset.chartPlot=uid;
    el.append(w.plot,head);
