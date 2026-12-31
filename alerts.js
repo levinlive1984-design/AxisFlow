@@ -37,14 +37,17 @@
    return {id:String(row.id||''),symbol,type:row.type==='SPOT'?'SPOT':'PERP',target_price:price,direction:String(row.direction||'').toUpperCase()==='BELOW'?'BELOW':'ABOVE',source:(row.source==='MA3_LIVE'||row.source==='MA3_4H')?'MA3_LIVE':'PRICE',note:String(row.note||''),armed:row.armed===true,last_price:Number(row.last_price)||null,pending_baseline:(row.source==='MA3_LIVE'||row.source==='MA3_4H')&&!(Number(row.last_price)>0)};
  }
  function setAlerts(rows){state.alerts=new Map((Array.isArray(rows)?rows:[]).map(normalizeAlert).filter(Boolean).map(x=>[x.symbol,x]));refreshBells();}
+ // The bell hint always names the key that is bound right now in the settings page.
+ const alertKey=()=>{const keys=window.AxisFlowHotkeys;return keys?.display(keys.bindings().priceAlert)||'C';};
  function refreshBells(){
+   const key=alertKey();
    // The same contract may appear in both the market and custom lists. Their
    // buttons share one Worker record; mirrored DOM rows are read-only views.
    for(const bell of document.querySelectorAll('.liq-alert-bell')){
      const symbol=String(bell.dataset.alertSymbol||'').toUpperCase();if(!symbol)continue;
      const alert=state.alerts.get(symbol),name=window.AxisFlowSymbol.fromContract(symbol);
      bell.classList.toggle('active',Boolean(alert));
-     const label=alert?`${name} · 提醒啟用中\n${alert.source==='MA3_LIVE'?'日 MA3(即時)':'現價'} ${alert.direction==='BELOW'?'下穿':'上穿'} ${formatPrice(alert.target_price)}${alert.note?'\n備註：'+alert.note:''}${alert.pending_baseline?'\n等待即時 MA3 基準':''}\n如需修改，請在圖表選定價位後按 P`:`${name} · 尚無提醒\n請在圖表選定價位後按 P 新增`;
+     const label=alert?`${name} · 提醒啟用中\n${alert.source==='MA3_LIVE'?'日 MA3(即時)':'現價'} ${alert.direction==='BELOW'?'下穿':'上穿'} ${formatPrice(alert.target_price)}${alert.note?'\n備註：'+alert.note:''}${alert.pending_baseline?'\n等待即時 MA3 基準':''}\n如需修改，請在圖表選定價位後按 ${key}`:`${name} · 尚無提醒\n請在圖表選定價位後按 ${key} 新增`;
      bell.title=label;bell.setAttribute('aria-label',label);
    }
  }
@@ -159,6 +162,7 @@
    });
    document.addEventListener('liq-radar-chart-alert-request',e=>{const symbol=chartSymbolToContract(e.detail?.symbol);if(symbol)openModal(symbol,{price:e.detail?.price});});
    installAlertDrag();
+   window.AxisFlowHotkeys?.subscribe(refreshBells);
    for(const id of ['liq-crypto-list','liq-custom-list']){const list=$(id);if(list)new MutationObserver(()=>refreshBells()).observe(list,{childList:true,subtree:true});}
    $('liq-alert-close').addEventListener('click',closeModal);
    $('liq-alert-cancel').addEventListener('click',closeModal);
